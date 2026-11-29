@@ -8,8 +8,8 @@
 
 ## Purpose And Authority
 
-This document is the shared visual source of truth for the Android app (`android/NoteEditorAndroid/`)
-and the iOS app (`ios/NoteEditorIOS/`). One product, one visual language: both apps use the same
+This document is the shared visual source of truth for the Android app (`android/`)
+and the iOS app (`ios/`). One product, one visual language: both apps use the same
 semantic tokens, typography roles, spacing scale, and component contracts, rendered with each
 platform's native mechanisms.
 
@@ -28,7 +28,7 @@ generated mockup.
 
 ## Code Sources
 
-| Concern | Android (`android/NoteEditorAndroid/`) | iOS (`ios/NoteEditorIOS/`) |
+| Concern | Android (`android/`) | iOS (`ios/`) |
 |---------|----------------------------------------|----------------------------|
 | Semantic colors | `app/src/main/java/com/example/notesapp/ui/theme/AppColors.kt` | `NotesTakingAppiOS/DesignSystem/ThemeColors.swift` |
 | Theme wiring | `app/src/main/java/com/example/notesapp/ui/theme/Theme.kt` | SwiftUI environment / theme provider |

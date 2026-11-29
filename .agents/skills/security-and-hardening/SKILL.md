@@ -20,8 +20,8 @@ concrete controls, APIs, and release hardening:
 
 | Platform | Rule | Skill |
 |----------|------|-------|
-| Android | `android/NoteEditorAndroid/.agents/rules/android-security.md` | `android/NoteEditorAndroid/.agents/skills/security-and-hardening/` |
-| iOS | `ios/NoteEditorIOS/.agents/rules/ios-security.md` | `ios/NoteEditorIOS/.agents/skills/security-and-hardening/` |
+| Android | `android/.agents/rules/android-security.md` | `android/.agents/skills/security-and-hardening/` |
+| iOS | `ios/.agents/rules/ios-security.md` | `ios/.agents/skills/security-and-hardening/` |
 
 The platform rule is the authoritative baseline and evidence contract; skills provide operational
 guidance and must not weaken, suppress, or replace it.

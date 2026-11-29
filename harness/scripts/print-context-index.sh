@@ -51,12 +51,12 @@ done
 
 [ -n "$FEATURE_DIR" ] && [ -n "$SLICE_ID" ] || usage
 
-# Common rules live in this repo's .agents/rules/; platform rules live in each app submodule.
+# Common rules live in this repo's .agents/rules/; platform rules live in each app folder (android/, ios/).
 # Without --platform the index keeps the single-repo layout (all rules under .agents/rules/).
 case "$PLATFORM" in
   "") PLATFORM_RULES="" ; ARCH_RULE="android-architecture.md" ; SUI_RULE="compose-rules.md" ; SEC_RULE="android-security.md" ;;
-  android) PLATFORM_RULES="android/NoteEditorAndroid/.agents/rules" ; ARCH_RULE="android-architecture.md" ; SUI_RULE="compose-rules.md" ; SEC_RULE="android-security.md" ;;
-  ios) PLATFORM_RULES="ios/NoteEditorIOS/.agents/rules" ; ARCH_RULE="ios-architecture.md" ; SUI_RULE="swiftui-rules.md" ; SEC_RULE="ios-security.md" ;;
+  android) PLATFORM_RULES="android/.agents/rules" ; ARCH_RULE="android-architecture.md" ; SUI_RULE="compose-rules.md" ; SEC_RULE="android-security.md" ;;
+  ios) PLATFORM_RULES="ios/.agents/rules" ; ARCH_RULE="ios-architecture.md" ; SUI_RULE="swiftui-rules.md" ; SEC_RULE="ios-security.md" ;;
   *) fail "--platform must be android or ios" ;;
 esac
 

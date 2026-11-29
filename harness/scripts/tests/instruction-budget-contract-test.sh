@@ -28,11 +28,11 @@ sum_bytes() {
 # L1 per platform: common index + platform index + platform architecture rule + common testing strategy.
 for platform in android ios; do
   case "$platform" in
-    android) APP=android/NoteEditorAndroid; ARCH=android-architecture.md ;;
-    ios) APP=ios/NoteEditorIOS; ARCH=ios-architecture.md ;;
+    android) APP=android; ARCH=android-architecture.md ;;
+    ios) APP=ios; ARCH=ios-architecture.md ;;
   esac
   if [ ! -f "$PROJECT_ROOT/$APP/AGENTS.md" ]; then
-    echo "SKIP: $APP is not checked out; run git submodule update --init" >&2
+    echo "SKIP: $APP is not present in this checkout" >&2
     continue
   fi
   L1_BYTES=$(sum_bytes \
@@ -57,8 +57,8 @@ fi
 # docs/product/design_system.md is a product artifact; it counts when present.
 for platform in android ios; do
   case "$platform" in
-    android) APP=android/NoteEditorAndroid; ARCH=android-architecture.md; SUI=compose-rules.md; P=android ;;
-    ios) APP=ios/NoteEditorIOS; ARCH=ios-architecture.md; SUI=swiftui-rules.md; P=ios ;;
+    android) APP=android; ARCH=android-architecture.md; SUI=compose-rules.md; P=android ;;
+    ios) APP=ios; ARCH=ios-architecture.md; SUI=swiftui-rules.md; P=ios ;;
   esac
   [ -f "$PROJECT_ROOT/$APP/AGENTS.md" ] || continue
   DESIGN_SYSTEM=""

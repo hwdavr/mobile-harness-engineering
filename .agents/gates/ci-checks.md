@@ -11,7 +11,7 @@ passes only when the common checks and the platform checks of **every affected p
 
 Each app owns its full gate list in its own `.agents/gates/ci-checks.md`, run from that app's root:
 
-| Check | Android (`android/NoteEditorAndroid/`) | iOS (`ios/NoteEditorIOS/`) |
+| Check | Android (`android/`) | iOS (`ios/`) |
 |-------|----------------------------------------|----------------------------|
 | Build | `./gradlew assembleDebug` | `xcodebuild … build` |
 | Unit + integration tests | `./gradlew testDebugUnitTest` | `xcodebuild … test` |

@@ -82,7 +82,7 @@ tree — required `testTag`s present, in order, with bounds within the contract 
 | UI-01 | `app/src/test/java/<package>/roborazzi/<Feature>ReviewCaptureTest.kt#<state>` | `app/src/test/java/<package>/<Feature>StructureTest.kt#<state>` | `./gradlew testDebugUnitTest -Proborazzi.test.record=true --tests "<package>.<Feature>StructureTest" --tests "<package>.roborazzi.<Feature>ReviewCaptureTest"` |
 
 Android example shown. For iOS rows, use the review-capture and structural tests and command defined by
-the iOS `ui-verification` skill (`ios/NoteEditorIOS/.agents/skills/ui-verification/`).
+the iOS `ui-verification` skill (`ios/.agents/skills/ui-verification/`).
 
 ## Test Cases
 

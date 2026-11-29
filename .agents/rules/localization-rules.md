@@ -3,8 +3,8 @@
 ## Purpose
 Platform-neutral rules for all user-visible text in both apps. The concrete APIs, file
 locations, and examples are in each app's `.agents/rules/localization-rules.md`
-(`android/NoteEditorAndroid/` — `strings.xml` / `stringResource()`;
-`ios/NoteEditorIOS/` — String Catalog / `LocalizedStringKey`).
+(`android/` — `strings.xml` / `stringResource()`;
+`ios/` — String Catalog / `LocalizedStringKey`).
 
 ---
 

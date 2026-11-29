@@ -2,7 +2,7 @@
 Read this index, then the platform index of each app you change, then the workflow. Keep it under 120 lines.
 ## Project
 Notes app for Android and iOS; treat it as a production product, not a demo. This repo holds the **common** harness.
-Apps are submodules with their own platform index, rules, skills, and gates: `android/NoteEditorAndroid/` and `ios/NoteEditorIOS/`. A change to both apps loads both indexes and keeps one `.scratch/` workspace here.
+Apps live in `android/` and `ios/`, each with its own platform index, rules, skills, and gates. A change to both apps loads both indexes and keeps one `.scratch/` workspace here.
 ## Context Loading — L1 / L2 / L3
 | Layer | When | What to load |
 |-------|------|-------------|
@@ -49,7 +49,7 @@ Before any task, identify its type and platform(s), read the matching workflow o
 | Harness documentation, rule, gate, or evidence changes | `.agents/skills/harness-retrospective/SKILL.md` |
 | App-side analytics event contracts | `.agents/skills/analytics-event-validator/SKILL.md` |
 | Controlled REST/GraphQL responses during mobile QA | `.agents/skills/api-mocking/SKILL.md` (WireMock) |
-| Port Android behavior or UI to iOS | `ios/NoteEditorIOS/.agents/workflows/android-to-ios-migration.md` |
+| Port Android behavior or UI to iOS | `ios/.agents/workflows/android-to-ios-migration.md` |
 
 ## Skills Index (`.agents/skills/`; platform skills are listed in each platform index)
 - **Planning & Requirements**: `spec-driven-development`, `feature-specification`, `implementation-plan`
@@ -85,4 +85,4 @@ Platform indexes name the concrete APIs.
 - **Fix instruction mismatches through a PR** to the authoritative source (common here, platform in the app repo). Fix harness bugs immediately; log recurring risks in `docs/knowledge/pitfalls/`.
 - **Product docs** — follow `.agents/rules/product-documentation.md`; `archive-change.py` merges the `.scratch/` spec after delivery; keep `docs/product/product.md` current.
 
-Build/test commands are in each platform index. Fetch apps: `git submodule update --init`.
+Build/test commands are in each platform index.

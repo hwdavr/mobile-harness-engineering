@@ -13,7 +13,7 @@ stage order, role assignments, gates, approval stops, and completion criteria.
 
 - Resolve every path below from the consuming application's repository root.
   Common instructions live in this repo's `.agents/` and `harness/`; platform rules, skills,
-  and gates live in each app submodule (`android/NoteEditorAndroid/`, `ios/NoteEditorIOS/`).
+  and gates live in each app folder (`android/`, `ios/`).
 - Read the root `AGENTS.md`, the platform `AGENTS.md`, the platform architecture rule (`android-architecture.md` / `ios-architecture.md` in each affected app), and
   `.agents/rules/testing-strategy.md` once per session. The consuming project's
   explicit routing instructions take precedence over a shared harness index.

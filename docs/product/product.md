@@ -1,7 +1,7 @@
 # Product — Notes App (Android & iOS)
 
 Capability index and lifecycle tracker for the notes app. The Android app lives in
-`android/NoteEditorAndroid/` and the iOS app in `ios/NoteEditorIOS/`; both share this tracker,
+`android/` and the iOS app in `ios/`; both share this tracker,
 `docs/product/requirements/`, and `sharedContracts/`.
 
 | Section | Purpose |

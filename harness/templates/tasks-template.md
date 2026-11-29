@@ -15,7 +15,7 @@ acceptance tests. The analyze gate checks that all three agree.
 
 ## Format
 
-`- [ ] T### [P?] [US-n] [RULE?] <Description> in <exact/file/path.ext>` (path inside the affected app, e.g. `android/NoteEditorAndroid/app/src/...kt` or `ios/NoteEditorIOS/NotesTakingAppiOS/...swift`; tasks for both apps are separate lines)
+`- [ ] T### [P?] [US-n] [RULE?] <Description> in <exact/file/path.ext>` (path inside the affected app, e.g. `android/app/src/...kt` or `ios/NotesTakingAppiOS/...swift`; tasks for both apps are separate lines)
 
 - `T###` — sequential task ID in execution order; never renumber after approval.
 - `[P]` — may run in parallel: different files and no dependency on an unfinished task.

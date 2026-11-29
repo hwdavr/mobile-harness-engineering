@@ -35,8 +35,8 @@ Read the active specification's Rule Applicability matrix first. Run the baselin
 below and the checks needed for every `Required` row; retain explicit non-applicable
 and exception rationales. Do not add analytics or logs merely to change a decision.
 
-Execute the baseline checks from **each affected app root** (`android/NoteEditorAndroid/`,
-`ios/NoteEditorIOS/`). Each app's `*-code-quality-checks` skill explains its individual checks.
+Execute the baseline checks from **each affected app root** (`android/`,
+`ios/`). Each app's `*-code-quality-checks` skill explains its individual checks.
 
 **Android**
 ```bash

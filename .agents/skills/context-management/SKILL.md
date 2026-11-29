@@ -62,10 +62,10 @@ frame the user names adds the `design-to-ui` steps.
 
 | Directory | Contains |
 |-----------|----------|
-| `android/NoteEditorAndroid/app/src/main/java/...` | Android app code (`ui/`, `domain/`, `data/`) |
-| `android/NoteEditorAndroid/app/src/test/`, `…/androidTest/` | Android unit/integration (JVM) and instrumented UI tests |
-| `ios/NoteEditorIOS/NotesTakingAppiOS/` | iOS app code (Views, ViewModels, Domain, Data) |
-| `ios/NoteEditorIOS/NotesTakingAppiOSTests/`, `…UITests/` | iOS unit/integration and XCUITest UI tests |
+| `android/app/src/main/java/...` | Android app code (`ui/`, `domain/`, `data/`) |
+| `android/app/src/test/`, `…/androidTest/` | Android unit/integration (JVM) and instrumented UI tests |
+| `ios/NotesTakingAppiOS/` | iOS app code (Views, ViewModels, Domain, Data) |
+| `ios/NotesTakingAppiOSTests/`, `…UITests/` | iOS unit/integration and XCUITest UI tests |
 | `sharedContracts/` | API specs and shared JSON test scenarios |
 | `docs/knowledge/` | Historical decisions and known pitfalls |
 

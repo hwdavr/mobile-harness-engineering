@@ -112,7 +112,7 @@ Gate: `bash harness/scripts/check-quick-change.sh "$CHANGE_DIR"` exits 0.
 ## Stage 3 — Gates
 
 Run from the affected app root; `$CHANGE_DIR` is the absolute workspace path. Android
-(`android/NoteEditorAndroid/`):
+(`android/`):
 
 ```bash
 bash harness/scripts/check-quick-change.sh "$CHANGE_DIR"
@@ -120,7 +120,7 @@ bash harness/scripts/check-full-source-rules.sh
 ./gradlew testDebugUnitTest ktlintCheck detekt assembleDebug
 ```
 
-iOS (`ios/NoteEditorIOS/`):
+iOS (`ios/`):
 
 ```bash
 bash harness/scripts/check-quick-change.sh "$CHANGE_DIR"

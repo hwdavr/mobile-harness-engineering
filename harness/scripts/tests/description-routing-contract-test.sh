@@ -92,9 +92,9 @@ done
 assert_file_contains .agents/skills/context-management/SKILL.md 'Appearance-only'
 assert_file_contains .agents/skills/context-management/SKILL.md 'quick-change.*appearance'
 assert_file_contains .agents/workflows/quick-change.md 'appearance'
-assert_file_contains android/NoteEditorAndroid/.agents/skills/design-to-ui/SKILL.md 'quick-change'
+assert_file_contains android/.agents/skills/design-to-ui/SKILL.md 'quick-change'
 for f in AGENTS.md README.md .agents/skills/harness-router/SKILL.md .agents/skills/android-ui-layer/SKILL.md \
-  .agents/skills/context-management/SKILL.md .agents/workflows/harness-planning.md android/NoteEditorAndroid/.agents/skills/design-to-ui/SKILL.md; do
+  .agents/skills/context-management/SKILL.md .agents/workflows/harness-planning.md android/.agents/skills/design-to-ui/SKILL.md; do
   assert_file_not_contains "$f" 'direct[- ]lane'
 done
 assert_file_not_contains .agents/skills/context-management/SKILL.md 'create-ui-and-verify'
@@ -102,6 +102,6 @@ assert_file_not_contains .agents/skills/bug-fixing/SKILL.md 'create-ui-and-verif
 assert_contains .agents/skills/ui-verification/SKILL.md 'UI.*visual'
 assert_contains .agents/skills/security-and-hardening/SKILL.md 'Android.*security'
 assert_contains .agents/skills/api-contract-update/SKILL.md 'API.*contract'
-assert_contains android/NoteEditorAndroid/.agents/skills/android-test-review/SKILL.md 'test.*review'
+assert_contains android/.agents/skills/android-test-review/SKILL.md 'test.*review'
 
 echo "PASS: $DESCRIPTION_COUNT descriptions are compact and retain routing distinctions ($TOTAL_CHARS characters)."
