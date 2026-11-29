@@ -32,7 +32,7 @@ tests, the comparison-image tool, and its validators — run from that app's roo
 | Platform | Skill |
 |----------|-------|
 | Android | `android/NoteEditorAndroid/.agents/skills/ui-verification/SKILL.md` (Roborazzi captures, `check-ui-contract.py`, `compose-ui-comparison.py`) |
-| iOS | `ios/NoteEditorIOS/.agents/skills/ui-verification/SKILL.md` (simulator / XCUITest captures, `compare-visual-evidence.sh`) |
+| iOS | `ios/NoteEditorIOS/.agents/skills/ui-verification/SKILL.md` (XCUITest simulator captures, `check-ui-contract.py`, `ui-comparison.py`) |
 
 Store captures and comparison images where the platform skill specifies (its validators read those
 paths). Never resize a capture or a design export to make them match — a size mismatch is a contract

@@ -33,7 +33,7 @@ an approved `ui_verification.json`; other kinds delete those. `archive-change.py
 - [x] UI (behavior, appearance): registered design-system components and tokens only (exceptions approved and listed); behavior needs no new frame and contradicts no approved one; appearance follows its design source (otherwise not applicable — tick)
 - [x] The kind's scenario rule holds (behavior: one capability, ≤1 ADDED requirement, ≤3 new `AC-###`)
 - [x] Bug fixes: a JVM unit test reproduces the defect (otherwise not applicable — tick)
-- [x] Production Kotlin files: ≤12 (behavior), ≤5 (refactor, bug-fix, appearance), none (test-only)
+- [x] Production source files (one app): ≤12 (behavior), ≤5 (refactor, bug-fix, appearance), none (test-only)
 
 ## Scenario Affected
 
@@ -83,7 +83,7 @@ the frame's `layout.json` or the design-system token.
 ## Tests
 
 - `<TestClass.testName>` — <scenario or preserved behavior it proves>
-- `<Feature>StructureTest.<state>` — structural check: required `testTag`s present and ordered (behavior with screen edits, appearance)
+- `<Feature>StructureTest.<state>` — structural check: required test identifiers (`testTag` / `accessibilityIdentifier`) present and ordered (behavior with screen edits, appearance)
   - RED: <command → failing result> (behavior, bug-fix)
   - GREEN: <command → passing result>
 

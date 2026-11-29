@@ -4,8 +4,8 @@ Sliced lane only. Use this `## Acceptance Test Cases` section in place of the co
 
 > **Platform note**: test paths and commands below are Android examples. For iOS work use the iOS
 > app's equivalents (`NotesTakingAppiOSTests/` / XCUITest `NotesTakingAppiOSUITests/`,
-> `xcodebuild test … -only-testing:<Target>/<Class>[/<method>]`). The iOS platform gates for this
-> section may not be ported yet — record a missing gate as **missing (not run)**, never PASS.
+> `xcodebuild test … -only-testing:<Target>/<Class>[/<method>]`); the iOS gates validate the same
+> section with Swift paths.
 
 ## Acceptance Test Cases
 

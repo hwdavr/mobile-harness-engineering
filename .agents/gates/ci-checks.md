@@ -23,7 +23,7 @@ Each app owns its full gate list in its own `.agents/gates/ci-checks.md`, run fr
 | UI conformance / keyboard state (when UI is in scope) | `check-visual-evidence-contract.sh`, `check-keyboard-mockup-contract.sh` | same names |
 | Production journeys | `check-journey-registry.sh` | same name |
 | On-device UI tests (when UI or navigation changed) | `run-android-instrumented-tests.sh --all` | XCUITest via `xcodebuild … test` |
-| Quick-change scope | `check-quick-change.sh` | not ported yet — record as **missing (not run)** |
+| Quick-change scope | `check-quick-change.sh` | same name |
 
 A platform check that a common workflow names but the app does not provide is recorded as
 **missing (not run)**; it is never PASS.
