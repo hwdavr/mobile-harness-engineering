@@ -92,9 +92,9 @@ done
 assert_file_contains .agents/skills/context-management/SKILL.md 'Appearance-only'
 assert_file_contains .agents/skills/context-management/SKILL.md 'quick-change.*appearance'
 assert_file_contains .agents/workflows/quick-change.md 'appearance'
-assert_file_contains android/.agents/skills/design-to-ui/SKILL.md 'quick-change'
+assert_file_contains .agents/skills/design-to-ui/SKILL.md 'quick-change'
 for f in AGENTS.md README.md .agents/skills/harness-router/SKILL.md .agents/skills/android-ui-layer/SKILL.md \
-  .agents/skills/context-management/SKILL.md .agents/workflows/harness-planning.md android/.agents/skills/design-to-ui/SKILL.md; do
+  .agents/skills/context-management/SKILL.md .agents/workflows/harness-planning.md .agents/skills/design-to-ui/SKILL.md; do
   assert_file_not_contains "$f" 'direct[- ]lane'
 done
 assert_file_not_contains .agents/skills/context-management/SKILL.md 'create-ui-and-verify'

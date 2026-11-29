@@ -20,7 +20,7 @@ capability file under `docs/product/requirements/` (behavior or bug-fix kinds), 
 `android-unit-test` / `ios-unit-test` skill. A `behavior` change that edits a screen also loads
 the platform UI-framework rule (`compose-rules.md` / `swiftui-rules.md`), `docs/product/design_system.md`
 (Component Registry), and `localization-rules.md` when copy changes. An `appearance` change loads the
-UI-framework rule, the design system, and the `ui-verification` skill, plus (Android) the `design-to-ui`
+UI-framework rule, the design system, and the `ui-verification` skill, plus the `design-to-ui`
 skill when its design source is a frame. Load any other rule only for a `Required` row. Do not
 load the router scope check, the Harness Feature Tracker, `harness-planning`, `bug-fixing`, or the
 plan/test-plan templates.
