@@ -2,6 +2,7 @@
 __pycache__/
 *.pyc
 .DS_Store
+.scratch/
 
 # Raw QA run output; cite results in workspace summaries instead (see .agents/rules/artifact-retention.md)
 .qa-artifacts/
