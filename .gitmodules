@@ -1,0 +1,6 @@
+[submodule "ios/NoteEditorIOS"]
+	path = ios/NoteEditorIOS
+	url = https://github.com/hwdavr/NoteEditorIOS.git
+[submodule "android/NoteEditorAndroid"]
+	path = android/NoteEditorAndroid
+	url = https://github.com/hwdavr/NoteEditorAndroid.git

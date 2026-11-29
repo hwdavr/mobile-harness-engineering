@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "workspace": ".scratch/<YYYY-MM-DD>-<feature-id>/",
+  "design_system": "docs/product/design_system.md",
+  "method": "Conformance review: each UI_contract.md state is rendered at its Viewport (the Pen frame's dp size and density) by its review-capture test, shown beside the approved design, checked structurally on the semantics tree, and approved by the user. No screenshot golden is recorded or compared.",
+  "capture": {
+    "renderer": "robolectric",
+    "density": "<e.g. xhdpi — must match the Pen export scale>",
+    "theme": "light",
+    "locale": "en-US",
+    "font_scale": 1.0
+  },
+  "build_and_static_checks": {
+    "assembleDebug": "PASS",
+    "lintDebug": "PASS",
+    "ktlintCheck": "PASS",
+    "compose_rules": "PASS"
+  },
+  "state_results": [
+    {
+      "screen": "<screen from UI_contract.md>",
+      "state_id": "<state ID from UI_contract.md>",
+      "design_image": "design/<approved state image>.png",
+      "review_capture": "evidence/ui/<state-id>.png",
+      "comparison_image": "evidence/ui/compare/<state-id>.png",
+      "review_capture_test": "app/src/test/java/<package>/roborazzi/<Feature>ReviewCaptureTest.kt#<method>",
+      "structural_check": "app/src/test/java/<package>/<Feature>StructureTest.kt#<method>",
+      "structural_result": "PASS",
+      "reused_components": [
+        "<registered component from UI_contract.md>"
+      ],
+      "review_decision": "approved",
+      "approved_by": "<user>",
+      "approved_on": "YYYY-MM-DD",
+      "review_notes": "<differences accepted during review, e.g. font rasterization; or None>",
+      "result": "PASS"
+    }
+  ]
+}

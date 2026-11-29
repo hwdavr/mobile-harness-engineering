@@ -1,0 +1,97 @@
+# CI Checks
+
+## Purpose
+Defines the minimum set of checks that must pass before a change is considered ready to merge.
+Checks are split into **common** checks (this repo) and **platform** checks (each app repo). A change
+passes only when the common checks and the platform checks of **every affected platform** pass.
+
+---
+
+## Platform Checks (run in each affected app)
+
+Each app owns its full gate list in its own `.agents/gates/ci-checks.md`, run from that app's root:
+
+| Check | Android (`android/NoteEditorAndroid/`) | iOS (`ios/NoteEditorIOS/`) |
+|-------|----------------------------------------|----------------------------|
+| Build | `./gradlew assembleDebug` | `xcodebuild … build` |
+| Unit + integration tests | `./gradlew testDebugUnitTest` | `xcodebuild … test` |
+| Coverage (80% overall, 90% new ViewModels/use cases) | `check-coverage.sh` on Kover XML | `check-coverage.sh` on `.xcresult` |
+| Formatting / static analysis / lint | ktlint, detekt, Android Lint | SwiftLint |
+| Full source rules bundle (architecture, UI framework, localization, navigation, assertions, AI/security) | `bash harness/scripts/check-full-source-rules.sh` | `bash harness/scripts/check-full-source-rules.sh` |
+| Stage artifacts, acceptance-test traceability, evaluation/fix lifecycle | `check-stage-artifacts.sh`, `check-acceptance-test-traceability.sh`, `check-evaluation-fix-contract.sh` | same names |
+| Platform capability evidence (when a platform boundary is in scope) | `check-platform-evidence.sh` | same name |
+| UI conformance / keyboard state (when UI is in scope) | `check-visual-evidence-contract.sh`, `check-keyboard-mockup-contract.sh` | same names |
+| Production journeys | `check-journey-registry.sh` | same name |
+| On-device UI tests (when UI or navigation changed) | `run-android-instrumented-tests.sh --all` | XCUITest via `xcodebuild … test` |
+| Quick-change scope | `check-quick-change.sh` | not ported yet — record as **missing (not run)** |
+
+A platform check that a common workflow names but the app does not provide is recorded as
+**missing (not run)**; it is never PASS.
+
+---
+
+## Common Checks (run from this repo root)
+
+### 1. Spec ↔ plan consistency
+```bash
+bash harness/scripts/check-spec-plan-consistency.sh "$FEATURE_DIR"
+bash harness/scripts/tests/spec-plan-consistency-contract-test.sh
+```
+**Must pass.** Every lane works in one `.scratch/<YYYY-MM-DD>-<feature-id>/` workspace; the plan must
+match the approved intent/design/specs hashes.
+
+### 2. Feature lifecycle
+```bash
+bash harness/scripts/check-feature-lifecycle.sh
+bash harness/scripts/tests/feature-lifecycle-contract-test.sh
+```
+**Must pass** before selecting tracked work and after every tracker transition.
+
+### 3. Evidence receipts and harness metrics
+```bash
+bash harness/scripts/tests/evidence-receipt-contract-test.sh
+bash harness/scripts/tests/harness-metrics-contract-test.sh
+```
+**Must pass.** Reused evidence is accepted only through `check-evidence-receipt.sh`.
+
+### 4. Product docs and change archive
+```bash
+python3 harness/scripts/tests/product-docs-contract-test.py
+bash harness/scripts/tests/archive-change-contract-test.sh
+```
+**Must pass** when product docs, the archive step, or the tracker format change.
+
+### 5. Design tooling (when Pen / OpenPencil artifacts change)
+```bash
+bash harness/scripts/tests/pen-export-log-contract-test.sh
+python3 harness/scripts/tests/openpencil-preservation-contract-test.py
+python3 harness/scripts/tests/design-layout-adapter-contract-test.py
+```
+
+### 6. QA regression registry (when exploratory QA promotes a regression)
+```bash
+bash harness/scripts/tests/qa-regression-registry-contract-test.sh
+```
+
+### 7. Instruction and routing contracts (when `.agents/`, `AGENTS.md`, or templates change)
+```bash
+bash harness/scripts/tests/agent-routing-contract-test.sh
+bash harness/scripts/tests/description-routing-contract-test.sh
+bash harness/scripts/tests/instruction-budget-contract-test.sh
+bash harness/scripts/tests/instruction-change-approval-contract-test.sh
+bash harness/scripts/tests/role-profile-contract-test.sh
+bash harness/scripts/tests/plan-template-fragments-contract-test.sh
+bash harness/scripts/tests/clean-state-checklist-contract-test.sh
+python3 harness/scripts/tests/api-mocking-routing-contract-test.py
+bash harness/scripts/tests/context-index-contract-test.sh
+```
+**Must pass.** Instruction changes also require the approval rule in `AGENTS.md`.
+
+### 8. Generators and artifact retention (when generator or retention scripts change)
+```bash
+bash harness/scripts/tests/auto-harness-generator-contract-test.sh
+bash harness/scripts/tests/generator-lane-selection-contract-test.sh
+bash harness/scripts/tests/prune-harness-artifacts-contract-test.sh
+bash harness/scripts/tests/visual-target-prompt-contract-test.sh
+bash harness/scripts/tests/test_wiremock_jar_resolution.sh
+```

@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "case_id": "PAYMENT_002",
+      "title": "Duplicate payment prevention",
+      "feature": "payment",
+      "ac_ids": ["PAY-AC-07"],
+      "expected_source": {
+        "path": "docs/product/requirements/payment.md",
+        "section": "Idempotent submission"
+      },
+      "origin": {
+        "finding_id": "F-01",
+        "suite_id": "20261201-payment-android-01",
+        "run_id": "20261201-payment-android-01-payment001-a01"
+      },
+      "fix": {
+        "pr": "https://github.com/<owner>/<repo>/pull/<number>",
+        "regression_test": "app/src/test/java/<package>/PaymentRepositoryIdempotencyTest.kt"
+      },
+      "promoted_from": {
+        "suite_id": "20261205-payment-android-01",
+        "run_id": "20261205-payment-android-01-payment002-a01",
+        "result": "PASS"
+      },
+      "replay": {
+        "path": "qa-regression/payment/PAYMENT_002.ad",
+        "sha256": "<sha256 of the committed replay>"
+      },
+      "status": "active"
+    }
+  ]
+}
