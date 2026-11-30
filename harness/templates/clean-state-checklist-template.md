@@ -40,7 +40,7 @@ Include when NAV is Required/excepted or the diff changes routes, destinations, 
 back-stack, deep links, or post-return behavior.
 
 - [ ] The declared production-entry journey passes through real UI gestures and visible outcome.
-- [ ] `bash harness/scripts/check-journey-registry.sh --run-all` exits 0.
+- [ ] `bash harness/scripts/check-journey-registry.sh --platform <android|ios> --run-all` exits 0.
 
 ## Conditional: UI
 

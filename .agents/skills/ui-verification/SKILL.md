@@ -82,8 +82,8 @@ platform semantics/accessibility tree, plus the review capture (platform skill g
 Copy `harness/templates/ui-verification-template.json` to `$FEATURE_DIR/ui_verification.json` and fill
 one `state_results` entry per `UI_contract.md` state (capture, review-capture test,
 structural check and result, reused components, decision, approver, date, notes, result). Validate
-with the platform validators from each app root (`check-ui-verification-artifact.sh`,
-`check-visual-evidence-contract.sh --evaluate`), then the workflow's `ui-verification` stage gate.
+with the common validators from the repo root (`check-ui-verification-artifact.sh "$FEATURE_DIR"`,
+`check-visual-evidence-contract.sh --platform <android|ios> "$FEATURE_DIR" --evaluate`), then the workflow's `ui-verification` stage gate.
 Record command results in the summary.
 
 ## Done When

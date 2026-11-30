@@ -18,15 +18,26 @@ Each app owns its full gate list in its own `.agents/gates/ci-checks.md`, run fr
 | Coverage (80% overall, 90% new ViewModels/use cases) | `check-coverage.sh` on Kover XML | `check-coverage.sh` on `.xcresult` |
 | Formatting / static analysis / lint | ktlint, detekt, Android Lint | SwiftLint |
 | Full source rules bundle (architecture, UI framework, localization, navigation, assertions, AI/security) | `bash harness/scripts/check-full-source-rules.sh` | `bash harness/scripts/check-full-source-rules.sh` |
-| Stage artifacts, acceptance-test traceability, evaluation/fix lifecycle | `check-stage-artifacts.sh`, `check-acceptance-test-traceability.sh`, `check-evaluation-fix-contract.sh` | same names |
-| Platform capability evidence (when a platform boundary is in scope) | `check-platform-evidence.sh` | same name |
-| UI conformance / keyboard state (when UI is in scope) | `check-visual-evidence-contract.sh`, `check-keyboard-mockup-contract.sh` | same names |
-| Production journeys | `check-journey-registry.sh` | same name |
 | On-device UI tests (when UI or navigation changed) | `run-android-instrumented-tests.sh --all` | XCUITest via `xcodebuild … test` |
-| Quick-change scope | `check-quick-change.sh` | same name |
 
 A platform check that a common workflow names but the app does not provide is recorded as
 **missing (not run)**; it is never PASS.
+
+### Workflow gates (common scripts, run from this repo root once per affected platform)
+
+The workflow gates live in this repo's `harness/scripts/` and take `--platform <android|ios>`. Each
+app's facts (test paths, runner commands, source checker) live in `<app>/harness/platform_adapter.py`.
+
+| Check | Command |
+|-------|---------|
+| Stage artifacts, acceptance-test traceability, evaluation/fix lifecycle | `check-stage-artifacts.sh`, `check-acceptance-test-traceability.sh`, `check-evaluation-fix-contract.sh` |
+| Platform capability evidence (when a platform boundary is in scope) | `check-platform-evidence.sh` |
+| UI conformance / keyboard state (when UI is in scope) | `check-visual-evidence-contract.sh`, `check-keyboard-mockup-contract.sh`, `check-ui-contract.py` |
+| Production journeys | `check-journey-registry.sh` |
+| Quick-change scope | `check-quick-change.sh` |
+
+Their contract tests: `bash harness/scripts/tests/run-platform-gate-tests.sh` (per-platform fixtures)
+plus the platform-neutral gate tests below, which run once per platform.
 
 ---
 

@@ -113,9 +113,9 @@ Run the narrowest relevant checks, then the project gates affected by the change
 ```bash
 bash -n <changed-shell-scripts>
 bash harness/scripts/check-feature-lifecycle.sh
-bash harness/scripts/check-stage-artifacts.sh <workflow> <stage> <feature-dir>
-bash harness/scripts/check-platform-evidence.sh <feature-dir> --planning
-bash harness/scripts/check-platform-evidence.sh <feature-dir> --evaluate
+bash harness/scripts/check-stage-artifacts.sh --platform <android|ios> <workflow> <stage> <feature-dir>
+bash harness/scripts/check-platform-evidence.sh --platform <android|ios> <feature-dir> --planning
+bash harness/scripts/check-platform-evidence.sh --platform <android|ios> <feature-dir> --evaluate
 bash harness/scripts/tests/<relevant-contract-test>.sh
 git diff --check
 ```

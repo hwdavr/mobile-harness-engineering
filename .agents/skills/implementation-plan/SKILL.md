@@ -115,7 +115,7 @@ procedures only — results go to the summary.
 ### 4. Analyze
 
 ```bash
-bash harness/scripts/check-stage-artifacts.sh harness-planning analyze .scratch/<YYYY-MM-DD>-<feature-id>
+bash harness/scripts/check-stage-artifacts.sh --platform <android|ios> harness-planning analyze .scratch/<YYYY-MM-DD>-<feature-id>
 ```
 
 (`bug-fixing analyze` for bugs.) Fix every inconsistency at its source: a requirement gap returns to
@@ -144,7 +144,7 @@ On approval:
      row, moves it to `In Progress`, and starts the first `not_started` slice. Do not set
      `In Progress` yourself.
 3. Run the post-approval gate:
-   `bash harness/scripts/check-stage-artifacts.sh <workflow> implementation-plan .scratch/<YYYY-MM-DD>-<feature-id>`.
+   `bash harness/scripts/check-stage-artifacts.sh --platform <android|ios> <workflow> implementation-plan .scratch/<YYYY-MM-DD>-<feature-id>`.
 
 **APPROVED →** single lane continues to Implementation. Sliced lane ends the session: tell the user
 to start the generator (`bash harness/scripts/<agent>-harness-generator.sh`, the scheduled

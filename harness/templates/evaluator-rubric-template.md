@@ -71,7 +71,7 @@ not only a changed-file checker invocation.
 Before changing the tracker status, run:
 
 ```bash
-bash harness/scripts/check-evaluation-fix-contract.sh "$FEATURE_DIR" --evaluation
+bash harness/scripts/check-evaluation-fix-contract.sh --platform <android|ios> "$FEATURE_DIR" --evaluation
 ```
 
 This hard gate verifies arithmetic score routing, successful non-contradictory

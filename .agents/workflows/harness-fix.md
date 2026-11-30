@@ -97,17 +97,17 @@ Never introduce lint/static-analysis suppressions (Android `@Suppress`, `@Suppre
 
 ### Fix-Stage 4 — Re-verify
 Before recording the fix pass, run the acceptance-test traceability validator in
-evaluation mode, from each affected app root. It must prove every acceptance Test ID still maps to a real test
+evaluation mode, from this repo root once per affected app (`--platform`). It must prove every acceptance Test ID still maps to a real test
 method, a suite-scoped command, its declared scenario, and successful evidence:
 
-    bash harness/scripts/check-acceptance-test-traceability.sh "$FEATURE_DIR" --evaluate
+    bash harness/scripts/check-acceptance-test-traceability.sh --platform <android|ios> "$FEATURE_DIR" --evaluate
 
 *   **Action**:
     1. Validate an existing successful receipt with `bash harness/scripts/check-evidence-receipt.sh <receipt.json> --source <hash> --build-config <hash> --command <hash> --runtime <hash>`. Reuse it only when the validator passes; otherwise re-run, **one by one**, each affected verification command listed in the slice's `. If any command fails, record its command, exit status, and raw output; keep the feature non-passing and stop the pipeline.
     2. Re-run the global quality gates of each affected platform (Android: `./gradlew ktlintCheck`, `./gradlew detekt`, `./gradlew lint`, `./gradlew koverLog`; iOS: `swiftlint`, xcresult coverage) and `bash harness/scripts/check-full-source-rules.sh` from each app root (coverage ≥ 80% overall; ≥ 90% for ViewModel & Use Case). The full-source bundle is mandatory and must not be replaced by changed-file checker invocations.
     3. Attach objective evidence (command + exit status + fix attempts) to each Test ID's `evidence` field in `$FEATURE_DIR/feature_list.json`. All slices must remain `passing`.
-    4. Run `bash harness/scripts/check-platform-evidence.sh "$FEATURE_DIR" --evaluate`. Missing matrices, unavailable/pending/skipped environments, and fake-only platform tests remain hard failures; record them as `Unresolved ⚠️` rather than passing them through.
-    5. When the slice owns the conformance review, re-run `ui-verification` for affected states and `bash harness/scripts/check-visual-evidence-contract.sh "$FEATURE_DIR" --evaluate`: captures at each state's Viewport, passing structural checks, registered components, and fresh user approval for any state whose appearance changed. Device evidence proves behavior and platform boundaries only.
+    4. Run `bash harness/scripts/check-platform-evidence.sh --platform <android|ios> "$FEATURE_DIR" --evaluate`. Missing matrices, unavailable/pending/skipped environments, and fake-only platform tests remain hard failures; record them as `Unresolved ⚠️` rather than passing them through.
+    5. When the slice owns the conformance review, re-run `ui-verification` for affected states and `bash harness/scripts/check-visual-evidence-contract.sh --platform <android|ios> "$FEATURE_DIR" --evaluate`: captures at each state's Viewport, passing structural checks, registered components, and fresh user approval for any state whose appearance changed. Device evidence proves behavior and platform boundaries only.
     6. Reconcile the in-report statuses with re-verification: any finding whose verification command still fails must read `Unresolved ⚠️` in the report (not `Fixed ✅`).
     7. Reconcile all Rule Applicability rows again. A rule newly triggered by a fix must be recorded in the specification and both review reports before the feature can proceed.
     8. Mark Fix-Stage 4 ✅ in `$FEATURE_DIR/summary_{feature_id}.md` detailing test counts, coverage percentages, and platform/visual evidence.
@@ -116,7 +116,7 @@ method, a suite-scoped command, its declared scenario, and successful evidence:
 ### Fix-Stage 5 — Finalize & Exit
 Before transitioning the tracker, run the evaluation/fix lifecycle contract:
 
-    bash harness/scripts/check-evaluation-fix-contract.sh "$FEATURE_DIR" --fix
+    bash harness/scripts/check-evaluation-fix-contract.sh --platform <android|ios> "$FEATURE_DIR" --fix
 
 This hard gate rejects blocked or incomplete Fix-Stage rows, unresolved or stale
 review verdicts, missing in-report statuses, contradictory successful evidence, and

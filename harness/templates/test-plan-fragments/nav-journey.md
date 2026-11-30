@@ -21,7 +21,7 @@ Append to `test-plan.md` when the `NAV` Rule Applicability row is `Required` (si
 - Return boundary: `<back/pop/destination selection and resulting return>`
 - Post-return assertion: `<visible result asserted after returning>`
 
-The stage gate invokes `bash harness/scripts/check-journey-test-contract.sh` for the
+The stage gate invokes `bash harness/scripts/check-journey-test-contract.sh --platform <android|ios>` for the
 declared file and method. Direct ViewModel, internal UiState, manually invoked
 callback, and Content-only tests remain supplemental and do not satisfy this section.
 

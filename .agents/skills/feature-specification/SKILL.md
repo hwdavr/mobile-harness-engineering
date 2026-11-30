@@ -95,7 +95,7 @@ Repeat until no `[NEEDS CLARIFICATION` remains and every Review Checklist item h
 ### 7. Gate
 
 ```bash
-bash harness/scripts/check-stage-artifacts.sh harness-planning specify .scratch/<YYYY-MM-DD>-<feature-id>
+bash harness/scripts/check-stage-artifacts.sh --platform <android|ios> harness-planning specify .scratch/<YYYY-MM-DD>-<feature-id>
 ```
 
 Record the stage in `summary.md` with the delta file paths and a one-line excerpt.

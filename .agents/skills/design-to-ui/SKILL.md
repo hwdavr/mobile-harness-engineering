@@ -49,13 +49,13 @@ In `$WS` create:
 - `test-plan.md`: only `## UI State Verification` (Stage ID, review capture, structural check,
   command), naming the existing capture and structural tests for each stage.
 
-Validate before implementation, from the app root with the platform gate
-(`<app>/harness/scripts/check-ui-contract.py`), passing the common
-`docs/product/design_system.md` as `--design-system` and the app root as `--project-root`:
+Validate before implementation, from the repo root with the common gate
+(`harness/scripts/check-ui-contract.py --platform <app>`), passing
+`docs/product/design_system.md` as `--design-system` and the app checkout as `--project-root`:
 
 ```bash
-python3 harness/scripts/check-ui-contract.py "$WS/UI_contract.md" \
-  --design-system <common-root>/docs/product/design_system.md --project-root .
+python3 harness/scripts/check-ui-contract.py --platform <android|ios> "$WS/UI_contract.md" \
+  --design-system docs/product/design_system.md --project-root <android|ios>
 ```
 
 ## 3. Implement

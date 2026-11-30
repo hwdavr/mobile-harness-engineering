@@ -23,14 +23,14 @@ Reconcile all ten triggers in requirements/planning/review; implementation follo
 | `.agents/rules/`, `.agents/skills/` | Platform-neutral rules and stage guides; platform ones live in each app's `.agents/`. |
 | `.agents/gates/` | CI and review/release checklists. |
 | `harness/templates/` | Output formats for plans, reviews, tests. |
-| `harness/scripts/` | Common checks (specs, plans, lifecycle, evidence, design, generators); platform gates live in `<app>/harness/scripts/`. |
+| `harness/scripts/` | Common checks and workflow gates (specs, plans, lifecycle, evidence, design, generators); app checks: `<app>/harness/scripts/`. |
 | `.scratch/<YYYY-MM-DD>-<feature-id>/` | Dated workspace per feature/bug fix: plans, summary, design, evidence. |
 | `docs/product/requirements/` | One file per capability (delivered behavior); a change's spec is its `intent.md`, `design.md`, `specs/`. |
 | `docs/knowledge/` | Past bugs, pitfalls, architecture decisions (L3). |
 | `docs/changes/` | Audit trail — one directory per delivered change. |
 | `docs/product/product.md` | Capabilities and the authoritative Harness Feature Tracker. |
 
-A `harness/scripts/<name>` path resolves to this repo when the script exists here (run from this root); otherwise it is the platform gate in `<app>/harness/scripts/`, run from that app's root.
+A `harness/scripts/<name>` path is this repo's when the script exists here (run from this root; workflow gates take `--platform <android|ios>`); otherwise it is the app's, run from `<app>/`.
 ## Agent Roles
 Planner, Implementer, Tester, Evaluator; workflows own assignment, stages, approvals, and gates.
 Claude Code: `.claude/agents/`; other clients use equivalent roles from `.agents/agents/`.

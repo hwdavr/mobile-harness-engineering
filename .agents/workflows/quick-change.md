@@ -11,9 +11,9 @@ appearance-only changes to an existing screen (`appearance` kind).
 One agent runs every stage; no separate planner, tester, or evaluator role is used. The user's
 go-ahead in Stage 1 and the mechanical gates in Stage 3 are the controls.
 
-**Platform**: a quick change touches one app. Its mandatory gate is that app's `check-quick-change.sh`,
-run from the app root (it diffs the app repo; the record stays in this repo's `.scratch/`). A change to
-both apps uses `harness-planning`.
+**Platform**: a quick change touches one app. Its mandatory gate is the common `check-quick-change.sh
+--platform <app>`, run from this repo root (it diffs the app repo; the record stays in this repo's
+`.scratch/`). A change to both apps uses `harness-planning`.
 
 Load only: root `AGENTS.md`, the platform `AGENTS.md` and architecture rule, the one affected living
 capability file under `docs/product/requirements/` (behavior or bug-fix kinds), and the
@@ -91,7 +91,7 @@ as that workflow's intent or bug-context input.
 5. Show the user the record. ⛔ STOP for go-ahead. Then set
    `**Status**: Approved — <user, YYYY-MM-DD>`. No tracker row is created.
 
-Gate: `bash harness/scripts/check-quick-change.sh "$CHANGE_DIR"` exits 0.
+Gate: `bash harness/scripts/check-quick-change.sh --platform <android|ios> "$CHANGE_DIR"` exits 0.
 
 ## Stage 2 — Implement
 
@@ -111,11 +111,12 @@ Gate: `bash harness/scripts/check-quick-change.sh "$CHANGE_DIR"` exits 0.
 
 ## Stage 3 — Gates
 
-Run from the affected app root; `$CHANGE_DIR` is the absolute workspace path. Android
-(`android/`):
+`$CHANGE_DIR` is the absolute workspace path. The scope gate runs from this repo root; the platform
+checks run from the affected app root. Android (`android/`):
 
 ```bash
-bash harness/scripts/check-quick-change.sh "$CHANGE_DIR"
+bash harness/scripts/check-quick-change.sh --platform android "$CHANGE_DIR"   # from this repo root
+cd android
 bash harness/scripts/check-full-source-rules.sh
 ./gradlew testDebugUnitTest ktlintCheck detekt assembleDebug
 ```
@@ -123,7 +124,8 @@ bash harness/scripts/check-full-source-rules.sh
 iOS (`ios/`):
 
 ```bash
-bash harness/scripts/check-quick-change.sh "$CHANGE_DIR"
+bash harness/scripts/check-quick-change.sh --platform ios "$CHANGE_DIR"   # from this repo root
+cd ios
 bash harness/scripts/check-full-source-rules.sh
 swiftlint
 xcodebuild -project NotesTakingAppiOS.xcodeproj -scheme NotesTakingAppiOS -destination 'platform=iOS Simulator,name=iPhone 16' -derivedDataPath Build test -enableCodeCoverage YES
@@ -154,7 +156,7 @@ holds. Record commands, exit codes, counts, and `Self-check: pass` under `## Res
 
 1. `behavior`: `python3 harness/scripts/archive-change.py "$CHANGE_DIR"` merges the delta and sets
    `intent.md` to `Archived`. Other kinds: set `**Status**: Archived — YYYY-MM-DD` by hand.
-2. Gate: `bash harness/scripts/check-quick-change.sh "$CHANGE_DIR" --complete` exits 0 (`appearance`
+2. Gate: `bash harness/scripts/check-quick-change.sh --platform <android|ios> "$CHANGE_DIR" --complete` exits 0 (`appearance`
    also needs `ui_verification.json` with every state approved and PASS).
 3. Screen edits (`behavior` with screen edits, `appearance`): install on the affected platform (Android `./gradlew installDebug` on every connected device; iOS `xcrun simctl install booted <App.app>`); record device IDs and exit
    status under `## Result` (no device → report Blocked, not done).

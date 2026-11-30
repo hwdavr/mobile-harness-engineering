@@ -39,7 +39,7 @@ collect only evidence the finding lacks. Otherwise, for runtime-dependent bugs, 
 `agent-device` (open, follow the path, inspect UI and logs, close) and record device, build, steps,
 and results.
 
-Gate: `bash harness/scripts/check-stage-artifacts.sh bug-fixing bug-context "$FEATURE_DIR"` exits 0.
+Gate: `bash harness/scripts/check-stage-artifacts.sh --platform <android|ios> bug-fixing bug-context "$FEATURE_DIR"` exits 0.
 
 ### Stage 2 — Bug Reproduction
 
@@ -73,7 +73,7 @@ Layer, Run result `FAILED ✓`, key failure message), and mark the `Bug Reproduc
 `summary.md`.
 
 Gate: the test fails RED for the stated root cause with no application code changed;
-`bash harness/scripts/check-stage-artifacts.sh bug-fixing bug-reproduction "$FEATURE_DIR"` exits 0.
+`bash harness/scripts/check-stage-artifacts.sh --platform <android|ios> bug-fixing bug-reproduction "$FEATURE_DIR"` exits 0.
 ⛔ If no test can reproduce the root cause, surface it to the user.
 
 ### Stage 3 — Fix Plan ⛔
@@ -83,9 +83,9 @@ to remove, and Rule Applicability re-checked against the fix, with every `Requir
 `test-plan.md`. UI fixes add `## UI State Verification`; boundary sections follow
 testing-runtime-evidence.
 
-Gate: `check-stage-artifacts.sh bug-fixing analyze "$FEATURE_DIR"` exits 0. ⛔ Present the Fix Plan
+Gate: `check-stage-artifacts.sh --platform <android|ios> bug-fixing analyze "$FEATURE_DIR"` exits 0. ⛔ Present the Fix Plan
 and test plan; wait for explicit approval. Then set the plan Status, move the tracker to
-`In Progress`, and run `check-stage-artifacts.sh bug-fixing implementation-plan "$FEATURE_DIR"`.
+`In Progress`, and run `check-stage-artifacts.sh --platform <android|ios> bug-fixing implementation-plan "$FEATURE_DIR"`.
 
 ### Stage 4 — Implementation
 
@@ -99,7 +99,7 @@ the platform UI-framework rule (`compose-rules.md` / `swiftui-rules.md`), `local
 database schema change ships a migration (Android Room `AppDatabase` version; iOS SwiftData schema
 version). Remove the reproduction test's skip marker.
 Gate: the affected app builds (`./gradlew assembleDebug` / `xcodebuild … build`). UI bugs then apply `ui-verification` to the touched
-states and run the platform `check-stage-artifacts.sh bug-fixing ui-verification "$FEATURE_DIR"` from the app root.
+states and run `check-stage-artifacts.sh --platform <android|ios> bug-fixing ui-verification "$FEATURE_DIR"` from the repo root.
 
 ### Stage 5 — Testing
 
@@ -117,8 +117,8 @@ replaced by an off-device or fake test. Cap: 2 revision rounds, then surface the
 
 Gate: the reproduction test and selected related tests pass GREEN with
 non-zero executed counts; required on-device boundaries pass on the declared runtime. When `NAV`
-is `Required` or the fix touches UI/IME, run `check-stage-artifacts.sh bug-fixing testing "$FEATURE_DIR"`;
-rich-text fixes also run `bash harness/scripts/check-rendered-output-contract.sh`.
+is `Required` or the fix touches UI/IME, run `check-stage-artifacts.sh --platform <android|ios> bug-fixing testing "$FEATURE_DIR"`;
+rich-text fixes also run `bash harness/scripts/check-rendered-output-contract.sh --platform <android|ios>`.
 
 ### Stage 6 — Code Quality Fix
 

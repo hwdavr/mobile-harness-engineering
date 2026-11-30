@@ -4,9 +4,10 @@ description: Migrate Android behavior, logic, and UI interactions to iOS with ve
 
 # Workflow: Android → iOS Migration
 
-**Where commands run.** iOS gate scripts (under `ios/harness/scripts/`), `xcodebuild`, and `swiftlint`
-run from `ios/` (the app root); the gates resolve the project root from the current directory.
-Common scripts such as `archive-change.py` run from the repo root. `$FEATURE_DIR` is an absolute path to
+**Where commands run.** Workflow gates (`check-stage-artifacts.sh`, traceability, visual evidence) are
+common scripts: run them from the repo root with `--platform ios`. iOS source-rule scripts (under
+`ios/harness/scripts/`), `xcodebuild`, and `swiftlint` run from `ios/` (the app root). Other common
+scripts such as `archive-change.py` also run from the repo root. `$FEATURE_DIR` is an absolute path to
 `.scratch/<YYYY-MM-DD>-<feature-id>/` under the repo root.
 
 ## When to use
@@ -55,7 +56,7 @@ its own dated workspace, because the gates read one `implementation-plan.md` and
 Copy the approved Android `intent.md`, `design.md`, and `specs/` into it, and record each source path and
 SHA-256 under `## Reused Android Planning` in `android_logic_map.md`. Never edit the Android workspace.
 
-Gate: `bash harness/scripts/check-stage-artifacts.sh android-to-ios-migration android-analysis "$FEATURE_DIR"`.
+Gate: `bash harness/scripts/check-stage-artifacts.sh --platform ios android-to-ios-migration android-analysis "$FEATURE_DIR"`.
 
 ### Stage 2 — Specify ⛔ STOP
 Ask the user every material open question (scope, repository wiring, fixture policy, navigation handoff,
@@ -67,7 +68,7 @@ With reused Android planning, Specify only adds iOS parity edge cases and platfo
 deltas (and iOS notes in `design.md` when visible UI differs), and asks only the questions Stage 1 left open.
 The user still approves the spec once for iOS; record that approval in `intent.md`.
 
-Gate: `check-stage-artifacts.sh harness-planning specify "$FEATURE_DIR"` (and `ui-contract` / `ux-design` for UI).
+Gate: `check-stage-artifacts.sh --platform ios harness-planning specify "$FEATURE_DIR"` (and `ui-contract` / `ux-design` for UI).
 **STOP — obtain explicit scope approval.**
 
 ### Stage 3 — Plan & Analyze ⛔ STOP
@@ -78,7 +79,7 @@ iOS API the parity tests target. A `delete` of a source-rendered component must
 cite the approved rationale. Always write new iOS plan files, never copies of Android's; decide all ten Rule
 Applicability rows again for iOS.
 
-Gate: `check-stage-artifacts.sh harness-planning analyze "$FEATURE_DIR"` and `… implementation-plan "$FEATURE_DIR"`.
+Gate: `check-stage-artifacts.sh --platform ios harness-planning analyze "$FEATURE_DIR"` and `… implementation-plan "$FEATURE_DIR"`.
 **STOP — no tests or production code until the user approves the plan.**
 
 ### Stage 4 — Implementation
@@ -92,8 +93,8 @@ Testing unit tests for projections, validation, and state transitions; integrati
 repository and data-layer fixes, backed by `sharedContracts/test-scenarios/`; XCUITests for every mapped
 user-facing state and control, asserting presence separately from enabled/action behavior and using stable
 `accessibilityIdentifier`s. Then run the common single/sliced-lane Testing stage gates (`check-acceptance-test-traceability.sh`,
-`check-stage-artifacts.sh <lane> testing`) and, for UI scope, the conformance review
-(`check-visual-evidence-contract.sh "$FEATURE_DIR" --evaluate`). Coverage ≥ 80% overall, ≥ 90% new
+`check-stage-artifacts.sh --platform ios <lane> testing`) and, for UI scope, the conformance review
+(`check-visual-evidence-contract.sh --platform ios "$FEATURE_DIR" --evaluate`). Coverage ≥ 80% overall, ≥ 90% new
 ViewModel/domain logic (`check-coverage.sh` on the `.xcresult`).
 
 ### Stage 6 — Code Quality Fix

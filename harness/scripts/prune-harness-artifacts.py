@@ -8,7 +8,7 @@ that an open workspace still references.
   python3 harness/scripts/prune-harness-artifacts.py                 # report only
   python3 harness/scripts/prune-harness-artifacts.py --apply         # prune
   python3 harness/scripts/prune-harness-artifacts.py --apply \
-      --rotate-log ~/Library/Logs/com.notesapp.harness-generator.log  # also rotate the scheduler log
+      --rotate-log ~/Library/Logs/com.mobile.<project-slug>.harness-generator.log  # also rotate the scheduler log
 
 Exit codes: 0 success, 1 configuration error (tracker missing or unreadable).
 """

@@ -14,7 +14,7 @@ Read and follow Product documentation flow (rule `PRODUCT-DOCS`).
 
 A single-lane feature (no user stories) whose plan package passed
 [`harness-planning`](harness-planning.md) Stage 3:
-`check-stage-artifacts.sh harness-planning implementation-plan "$FEATURE_DIR"` exits 0. Sliced-lane
+`check-stage-artifacts.sh --platform <android|ios> harness-planning implementation-plan "$FEATURE_DIR"` exits 0. Sliced-lane
 features use [`sliced-lane-generator`](sliced-lane-generator.md) instead.
 
 Stages continue the numbering of `harness-planning` (Stages 1–3). `summary.md` adds the
@@ -41,10 +41,10 @@ planned tests and verify them GREEN (no separate RED stage).
 
 Gate: every selected test passes with a non-zero executed count; required instrumented boundaries
 pass on the declared runtime. Record commands and counts in `summary.md`, then run
-`check-stage-artifacts.sh single-lane-generator testing "$FEATURE_DIR"`,
-`bash harness/scripts/check-journey-registry.sh --validate`, and `--run-one <journey-id>` for each
+`check-stage-artifacts.sh --platform <android|ios> single-lane-generator testing "$FEATURE_DIR"`,
+`bash harness/scripts/check-journey-registry.sh --platform <android|ios> --validate`, and `--run-one <journey-id>` for each
 affected registered journey. Rich-text appearance claims run
-`bash harness/scripts/check-rendered-output-contract.sh` for the named span-style test.
+`bash harness/scripts/check-rendered-output-contract.sh --platform <android|ios>` for the named span-style test.
 
 ### Stage 6 — UI Verification ↩ *(UI scope; otherwise record N/A)*
 
@@ -52,7 +52,7 @@ affected registered journey. Rich-text appearance claims run
 Viewport, run the structural check, present the capture beside the approved design, and record the
 user's decision in `$FEATURE_DIR/ui_verification.json`. Changes requested → fix and repeat; after 3
 loops stop and surface the differences. No screenshot golden is recorded or compared.
-Gate: `check-stage-artifacts.sh single-lane-generator ui-verification "$FEATURE_DIR"`.
+Gate: `check-stage-artifacts.sh --platform <android|ios> single-lane-generator ui-verification "$FEATURE_DIR"`.
 
 ### Stage 7 — Code Quality Fix
 

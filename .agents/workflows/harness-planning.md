@@ -48,7 +48,7 @@ for Stages 1–3 in both lanes. Execution stages are added only by the selected 
 `specs/<capability>.md` delta per affected capability in the workspace, resolves every `[NEEDS CLARIFICATION]`, decides the lane, and creates
 the workspace, `summary.md`, and the tracker row.
 
-Gate: `bash harness/scripts/check-stage-artifacts.sh harness-planning specify "$FEATURE_DIR"`.
+Gate: `bash harness/scripts/check-stage-artifacts.sh --platform <android|ios> harness-planning specify "$FEATURE_DIR"`.
 Sliced lane: ⛔ STOP for specification approval. Single lane: continue; approval comes at Stage 3.
 
 ### Stage 2 — UX Design *(UI scope; otherwise record N/A)*
@@ -58,11 +58,11 @@ Sliced lane: ⛔ STOP for specification approval. Single lane: continue; approva
 
 1. Write `$FEATURE_DIR/UI_contract.md` (every state, viewport = design frame size, controls, fixtures,
    IME behavior; design references and reused components may be `Pending`). Gate:
-   `check-stage-artifacts.sh harness-planning ui-contract "$FEATURE_DIR"`.
+   `check-stage-artifacts.sh --platform <android|ios> harness-planning ui-contract "$FEATURE_DIR"`.
 2. **INVOKE** `ui-design-tool` with that contract; it drives the tool set in `UX/design-tool.json`
    (pen.dev or OpenPencil). Follow the `ux-design` common-component reuse rule; record each state's design node,
    export, and reused components. Gate:
-   `check-stage-artifacts.sh harness-planning ux-design "$FEATURE_DIR"`.
+   `check-stage-artifacts.sh --platform <android|ios> harness-planning ux-design "$FEATURE_DIR"`.
 
 Sliced lane: ⛔ STOP for design approval. Single lane: continue; the design is approved with the
 plans. Visual feedback updates only design artifacts; a behavior or state-inventory change returns
@@ -75,7 +75,7 @@ to Stage 1.
 package, and on approval records the artifact SHA-256 values, sets Status, moves the tracker, and runs:
 
 ```bash
-bash harness/scripts/check-stage-artifacts.sh harness-planning implementation-plan "$FEATURE_DIR"
+bash harness/scripts/check-stage-artifacts.sh --platform <android|ios> harness-planning implementation-plan "$FEATURE_DIR"
 ```
 
 Mark the `Approval` row complete in `summary.md` only after this command exits 0.

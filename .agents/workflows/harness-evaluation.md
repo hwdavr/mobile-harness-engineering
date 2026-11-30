@@ -32,7 +32,7 @@ Run the acceptance-test traceability validator in evaluation mode before review 
 It runs from each affected app's root and must prove every acceptance Test ID maps to a real test method, a suite-scoped
 command, any declared shared scenario, and successful evidence:
 
-    bash harness/scripts/check-acceptance-test-traceability.sh "$FEATURE_DIR" --evaluate
+    bash harness/scripts/check-acceptance-test-traceability.sh --platform <android|ios> "$FEATURE_DIR" --evaluate
 
 Read the active feature specification and independently reconcile its complete Rule
 Applicability matrix against the submitted diff. Missing rows, triggered Not applicable
@@ -41,8 +41,8 @@ decisions, and unapproved exceptions are review failures.
 - Select the active non-complete `FEATURE_DIR` from the Harness Feature Tracker in `docs/product/product.md`. Do not infer lifecycle state by scanning product directories.
 - Read the approved change artifacts (`intent.md`, `design.md`, `specs/`) in `$FEATURE_DIR` (requirements, scenarios, out of scope), `$FEATURE_DIR/implementation-plan.md` (Rule Applicability, design, file list), the slice's `### US-n` section and journey row in `$FEATURE_DIR/test-plan.md`, and its `tasks.md` phase.
 - Read `$FEATURE_DIR/feature_list.json` to verify the target feature definition and its current status.
-- Validate the platform contract with `bash harness/scripts/check-platform-evidence.sh "$FEATURE_DIR" --evaluate`. The platform capability matrix exists only for platform-bound features (`platform_validation.required: true`); for those, a missing matrix, missing required API row, pending/unavailable/skipped environment, or non-zero real-boundary test is a review failure. Non-platform features must declare `required: false` with an explicit `reason` in `feature_list.json`. Do not convert any failure into a pass because the environment is inconvenient.
-- When `feature_list.json` declares the conformance-review owner (`requires_visual_verification: true`), run `bash harness/scripts/check-visual-evidence-contract.sh "$FEATURE_DIR" --evaluate`: every `UI_contract.md` state needs a review capture at its Viewport, a passing structural check, its registered components called from the changed UI files, and the user's approval. Rich-text appearance rows must pass the rendered-output (span-style) contract. A screenshot golden recorded from the implementation is a review finding, not evidence.
+- Validate the platform contract with `bash harness/scripts/check-platform-evidence.sh --platform <android|ios> "$FEATURE_DIR" --evaluate`. The platform capability matrix exists only for platform-bound features (`platform_validation.required: true`); for those, a missing matrix, missing required API row, pending/unavailable/skipped environment, or non-zero real-boundary test is a review failure. Non-platform features must declare `required: false` with an explicit `reason` in `feature_list.json`. Do not convert any failure into a pass because the environment is inconvenient.
+- When `feature_list.json` declares the conformance-review owner (`requires_visual_verification: true`), run `bash harness/scripts/check-visual-evidence-contract.sh --platform <android|ios> "$FEATURE_DIR" --evaluate`: every `UI_contract.md` state needs a review capture at its Viewport, a passing structural check, its registered components called from the changed UI files, and the user's approval. Rich-text appearance rows must pass the rendered-output (span-style) contract. A screenshot golden recorded from the implementation is a review finding, not evidence.
 - If the change affects UI, read `docs/product/design_system.md`, `$FEATURE_DIR/UI_contract.md`, its canonical Pen source, and mapped exports. Treat unexplained deviations from the global design system as review findings.
 
 ---
@@ -88,7 +88,7 @@ non-zero result as a review failure, including pre-existing findings.
 After recording the score-based tracker transition, run the evaluation/fix lifecycle
 contract as a hard gate:
 
-    bash harness/scripts/check-evaluation-fix-contract.sh "$FEATURE_DIR" --evaluation
+    bash harness/scripts/check-evaluation-fix-contract.sh --platform <android|ios> "$FEATURE_DIR" --evaluation
 
 Do not claim an evaluation pass if this command rejects the arithmetic score,
 contradictory evidence, acceptance traceability, hard-gate routing, or required
