@@ -1,6 +1,7 @@
 # Stage Profile — Single-Lane Generator
 
-Append these rows below the `harness-planning` rows in a single-lane `summary.md`.
+`record-stage.py` lists these rows after the `harness-planning` rows when the workspace has no
+`feature_list.json`.
 
 | Stage | Status | Timestamp | Notes |
 |---|---|---|---|

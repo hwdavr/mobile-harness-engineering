@@ -489,7 +489,12 @@ case "$WORKFLOW/$STAGE" in
       echo "FAIL: sliced-lane-generator/orient requires the selected slice id to validate its summary." >&2
       exit 2
     fi
-    require_file "summary_${FEATURE_ID}.md" "slice evidence record"
+    require_file "summary.md" "stage evidence record"
+    if ! grep -Eq "^## Slice ${FEATURE_ID}([[:space:]]|$)" "$SUMMARY"; then
+      echo "FAIL: summary.md has no '## Slice ${FEATURE_ID}' section (slice evidence record)." >&2
+      exit 1
+    fi
+    echo "OK: $SUMMARY ## Slice ${FEATURE_ID}"
     ;;
   harness-planning/specify)
     require_tracker_row
@@ -508,6 +513,7 @@ case "$WORKFLOW/$STAGE" in
       fi
     else
       echo "N/A: design.md has no Screen States (no UI scope)."
+      STAGE_NA_REASON="design.md has no Screen States (no UI scope)"
     fi
     ;;
   harness-planning/analyze|bug-fixing/analyze|harness-planning/implementation-plan|bug-fixing/implementation-plan)
@@ -528,6 +534,7 @@ case "$WORKFLOW/$STAGE" in
       require_ui_verification
     else
       echo "N/A: no UI scope; UI verification does not apply."
+      STAGE_NA_REASON="no UI scope; UI verification does not apply"
     fi
     ;;
   single-lane-generator/testing|bug-fixing/testing)
@@ -560,5 +567,35 @@ case "$WORKFLOW/$STAGE" in
     exit 2
     ;;
 esac
+
+# A passing gate records its own stage receipt and regenerates summary.md's Stage Progress table
+# (harness/scripts/record-stage.py). Gate stages without a summary row (ui-contract) record nothing.
+RECEIPT_STAGE=""
+RECEIPT_SCOPE=""
+case "$WORKFLOW/$STAGE" in
+  harness-planning/specify) RECEIPT_STAGE="Specify & Clarify" ;;
+  harness-planning/ux-design) RECEIPT_STAGE="UX Design" ;;
+  harness-planning/analyze|bug-fixing/analyze) RECEIPT_STAGE="Implementation Plan & Analyze" ;;
+  harness-planning/implementation-plan|bug-fixing/implementation-plan) RECEIPT_STAGE="Approval" ;;
+  single-lane-generator/testing|bug-fixing/testing) RECEIPT_STAGE="Testing" ;;
+  single-lane-generator/ui-verification|bug-fixing/ui-verification) RECEIPT_STAGE="UI Verification" ;;
+  bug-fixing/bug-context) RECEIPT_STAGE="Bug Context & Root Cause" ;;
+  bug-fixing/bug-reproduction) RECEIPT_STAGE="Bug Reproduction" ;;
+  android-to-ios-migration/android-analysis) RECEIPT_STAGE="Android Analysis" ;;
+  sliced-lane-generator/orient) RECEIPT_STAGE="Orient"; RECEIPT_SCOPE="$FEATURE_ID" ;;
+esac
+if [ -n "$RECEIPT_STAGE" ]; then
+  set -- --stage "$RECEIPT_STAGE" --platform "$HARNESS_PLATFORM" --source gate
+  [ -n "$RECEIPT_SCOPE" ] && set -- "$@" --slice "$RECEIPT_SCOPE"
+  if [ -n "${STAGE_NA_REASON:-}" ]; then
+    set -- "$@" --na "$STAGE_NA_REASON"
+  else
+    set -- "$@" --note "gate: check-stage-artifacts.sh $WORKFLOW $STAGE" -- true
+  fi
+  if ! python3 "$HARNESS_COMMON_SCRIPTS/record-stage.py" "$DOCS_DIR" "$@"; then
+    echo "FAIL: stage '$WORKFLOW/$STAGE' passed but its receipt could not be recorded." >&2
+    exit 1
+  fi
+fi
 
 echo "Stage '$WORKFLOW/$STAGE' artifacts present."

@@ -98,7 +98,8 @@ Repeat until no `[NEEDS CLARIFICATION` remains and every Review Checklist item h
 bash harness/scripts/check-stage-artifacts.sh --platform <android|ios> harness-planning specify .scratch/<YYYY-MM-DD>-<feature-id>
 ```
 
-Record the stage in `summary.md` with the delta file paths and a one-line excerpt.
+The `specify` gate records the stage when it passes. Add its evidence in `summary.md`: the delta
+file paths and a one-line excerpt.
 
 ## Approval
 

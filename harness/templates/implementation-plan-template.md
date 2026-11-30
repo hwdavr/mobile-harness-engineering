@@ -144,7 +144,7 @@ plus the fragments its triggers select).
 - **Single lane**: this plan, [`test-plan.md`](test-plan.md), and [`summary.md`](summary.md)
   (plus `UI_contract.md` for UI). One approval covers the spec block, design, and both plans.
 - **Sliced lane**: adds [`tasks.md`](tasks.md) and [`feature_list.json`](feature_list.json) (one
-  slice per user story); each slice records evidence in `summary_<FEATURE_ID>.md`.
+  slice per user story); each slice records evidence in its `## Slice <FEATURE_ID>` section of `summary.md`.
 
 ## Risks & Migration Notes
 

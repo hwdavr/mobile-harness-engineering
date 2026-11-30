@@ -1,5 +1,8 @@
 # Stage Profile — Complex Feature Generator
 
+`record-stage.py` lists these rows once per slice in `feature_list.json` (Scope = slice id), after
+the `harness-planning` rows.
+
 | Stage | Status | Timestamp | Notes |
 |---|---|---|---|
 | Orient | Pending | — | |

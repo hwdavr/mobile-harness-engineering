@@ -100,7 +100,7 @@ Only run if the contract change involves a tricky mapping, a breaking change, a 
 - Updated domain models and use cases (if affected)
 - Updated screens/ViewModels (if UI scope)
 - Integration tests for every changed endpoint using shared JSON scenarios
-- `$FEATURE_DIR/summary.md` with all completed stages marked and their evidence
+- `$FEATURE_DIR/summary.md` with every stage recorded through its gate or `record-stage.py`, and its evidence
 - Rule Applicability decisions preserved with evidence for every Required row
 
 ---
@@ -115,6 +115,6 @@ Only run if the contract change involves a tricky mapping, a breaking change, a 
 - [ ] Navigation and coverage harness checks pass when their rules are triggered
 - [ ] Build passes on every affected app (`./gradlew assembleDebug` / `xcodebuild … build`)
 - [ ] Unit + integration tests pass on every affected app (`./gradlew testDebugUnitTest` / `xcodebuild … test`)
-- [ ] `$FEATURE_DIR/summary.md` marks all executed stages as complete with artifact references
+- [ ] `python3 harness/scripts/record-stage.py "$FEATURE_DIR" --check --require-complete` exits 0, and `summary.md` cites each stage's artifact
 
 **APPROVED →** This skill is complete. Return control to the caller or close the task.

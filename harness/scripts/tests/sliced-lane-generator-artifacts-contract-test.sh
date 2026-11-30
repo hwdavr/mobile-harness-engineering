@@ -35,18 +35,28 @@ expect_failure() {
 
 missing_summary="$FIXTURE_ROOT/.scratch/2026-11-09-missing-summary"
 mkdir -p "$missing_summary"
-expect_failure "no 'summary_US-1.md'" \
+expect_failure "no 'summary.md'" \
   bash "$STAGE_GATE" sliced-lane-generator orient "$missing_summary" US-1
 
 with_summary="$FIXTURE_ROOT/.scratch/2026-11-09-with-summary"
 mkdir -p "$with_summary"
-touch "$with_summary/summary_US-1.md"
+printf '# Summary\n\n**Status**: x\n\n## Slice US-1\n\nContext.\n' > "$with_summary/summary.md"
+printf '{"features":[{"id":"US-1","priority":1,"status":"in_progress"},{"id":"US-2","priority":2,"status":"not_started"}]}\n' \
+  > "$with_summary/feature_list.json"
 bash "$STAGE_GATE" sliced-lane-generator orient "$with_summary" US-1 >/dev/null
 
-expect_failure "no 'summary_US-2.md'" \
+# The passing gate records the slice's Orient stage and regenerates the Stage Progress table.
+grep -q '"stage": "Orient"' "$with_summary/evidence/stage-receipts.jsonl" ||
+  fail "a passing orient gate must record an Orient receipt"
+grep -Eq '^\| Orient \| US-1 \| '"$HARNESS_PLATFORM"' \| Complete \|' "$with_summary/summary.md" ||
+  fail "summary.md must show the slice's Orient stage as Complete"
+grep -Eq '^\| Orient \| US-2 \| — \| Pending \|' "$with_summary/summary.md" ||
+  fail "summary.md must list the next slice's stages as Pending"
+
+expect_failure "no '## Slice US-2' section" \
   bash "$STAGE_GATE" sliced-lane-generator orient "$with_summary" US-2
 
 expect_failure "requires the selected slice id" \
   bash "$STAGE_GATE" sliced-lane-generator orient "$with_summary"
 
-echo "PASS: sliced-lane-generator Stage 1 requires the exact selected-slice summary file."
+echo "PASS: sliced-lane-generator Stage 1 requires the selected slice's section in summary.md and records Orient."

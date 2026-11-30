@@ -120,7 +120,7 @@ bash harness/scripts/check-stage-artifacts.sh --platform <android|ios> harness-p
 
 (`bug-fixing analyze` for bugs.) Fix every inconsistency at its source: a requirement gap returns to
 `feature-specification`; a design gap returns to UX Design; plan and test gaps are fixed here.
-Record the stage in `summary.md`.
+The passing `analyze` gate records the stage; add its evidence in `summary.md`.
 
 ## Approval — ⛔ MANDATORY STOP
 

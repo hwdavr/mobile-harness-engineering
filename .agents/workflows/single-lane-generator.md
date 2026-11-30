@@ -17,9 +17,13 @@ A single-lane feature (no user stories) whose plan package passed
 `check-stage-artifacts.sh --platform <android|ios> harness-planning implementation-plan "$FEATURE_DIR"` exits 0. Sliced-lane
 features use [`sliced-lane-generator`](sliced-lane-generator.md) instead.
 
-Stages continue the numbering of `harness-planning` (Stages 1–3). `summary.md` adds the
+Stages continue the numbering of `harness-planning` (Stages 1–3). `summary.md`'s Stage Progress
+table is generated from receipts with the
 [`single-lane-generator` stage profile](../../harness/templates/summary-profiles/single-lane-generator.md)
-rows below the planning rows.
+rows below the planning rows; never edit it. A stage gate records its stage when it passes; record
+every other stage with `python3 harness/scripts/record-stage.py "$FEATURE_DIR" --stage "<Stage>"
+--platform <android|ios> -- <verifying command>` (recorded only on exit 0), or `--evidence <path>`,
+`--na "<reason>"`, `--blocked "<reason>"`. Write each stage's evidence lines in `summary.md`.
 
 ```text
 Implementation → Testing → [UI Verification ↩] → Code Quality → Product Docs → Install
@@ -32,6 +36,7 @@ Implementation → Testing → [UI Verification ↩] → Code Quality → Produc
 **INVOKE** the platform `implementation` skill (`android-implementation` / `ios-implementation`). Implement the approved plan before testing; reuse the
 registered components named in UI State Stages.
 Gate: each affected app builds (`./gradlew assembleDebug` / `xcodebuild … build`) and all layer rules hold.
+Record `--stage Implementation` per platform with the build as its command.
 
 ### Stage 5 — Testing
 
@@ -41,7 +46,7 @@ planned tests and verify them GREEN (no separate RED stage).
 
 Gate: every selected test passes with a non-zero executed count; required instrumented boundaries
 pass on the declared runtime. Record commands and counts in `summary.md`, then run
-`check-stage-artifacts.sh --platform <android|ios> single-lane-generator testing "$FEATURE_DIR"`,
+`check-stage-artifacts.sh --platform <android|ios> single-lane-generator testing "$FEATURE_DIR"` (records Testing),
 `bash harness/scripts/check-journey-registry.sh --platform <android|ios> --validate`, and `--run-one <journey-id>` for each
 affected registered journey. Rich-text appearance claims run
 `bash harness/scripts/check-rendered-output-contract.sh --platform <android|ios>` for the named span-style test.
@@ -58,7 +63,8 @@ Gate: `check-stage-artifacts.sh --platform <android|ios> single-lane-generator u
 
 **INVOKE** `code-quality-fix`. Gate: each affected platform's format/static-analysis/lint commands
 (Android `ktlintCheck`, `detekt`, `lintDebug`; iOS `swiftlint`) and all custom check scripts (including
-the UI-framework "Registered design-system components" rule) exit 0.
+the UI-framework "Registered design-system components" rule) exit 0. Record `--stage "Code Quality Fix"`
+per platform with `-- bash <android|ios>/harness/scripts/check-full-source-rules.sh`.
 
 ### Stage 8 — Product Document Update
 
@@ -82,7 +88,8 @@ python3 harness/scripts/check-product-docs.py --change-dir "$FEATURE_DIR" --summ
 bash harness/scripts/check-feature-lifecycle.sh
 ```
 
-Set the tracker row to `Complete` only after these pass. Then apply rule `RETENTION` with
+Record `--stage "Product Document Update"` with the `check-product-docs.py` command above as its
+command. Set the tracker row to `Complete` only after these pass. Then apply rule `RETENTION` with
 `python3 harness/scripts/prune-harness-artifacts.py --apply`; record the results its logs backed in `summary.md` before that.
 A prune failure is reported, not blocking.
 
@@ -90,8 +97,9 @@ A prune failure is reported, not blocking.
 
 When the feature affects UI, needs on-device/platform verification, or the user asks: install on
 each affected platform (Android `./gradlew installDebug` on every connected device; iOS
-`xcrun simctl install booted <App.app>`); record command, device IDs, and exit status in
-`summary.md`. Otherwise record a feature-specific N/A. Failure or no connected device is Blocked.
+`xcrun simctl install booted <App.app>`); record `--stage "Install App To Device"` per platform with
+the install as its command, and device IDs in `summary.md`. Otherwise record `--na` with a
+feature-specific reason. Failure or no connected device is `--blocked`.
 
 ---
 

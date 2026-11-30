@@ -34,11 +34,13 @@ Specify & Clarify → [UX Design] → Implementation Plan & Analyze → ⛔ Appr
 | | Single lane (no user stories) | Sliced lane (two or more stories) |
 |---|---|---|
 | Approvals | One: block + design + both plans | Block; design (UI); plans + slices |
-| Artifacts | `implementation-plan.md`, `test-plan.md`, `summary.md` (+ `UI_contract.md`) | adds `tasks.md`, `feature_list.json`, `summary_<slice>.md` |
+| Artifacts | `implementation-plan.md`, `test-plan.md`, `summary.md` (+ `UI_contract.md`) | adds `tasks.md`, `feature_list.json`, a `## Slice <ID>` section per slice in `summary.md` |
 | Execution | [`single-lane-generator`](single-lane-generator.md) | [`sliced-lane-generator`](sliced-lane-generator.md) / `harness-evaluation` / `harness-fix` |
 
-`summary.md` uses the [`harness-planning` stage profile](../../harness/templates/summary-profiles/harness-planning.md)
-for Stages 1–3 in both lanes. Execution stages are added only by the selected generator.
+`summary.md`'s Stage Progress table is generated from receipts by `harness/scripts/record-stage.py`
+with the [`harness-planning` stage profile](../../harness/templates/summary-profiles/harness-planning.md)
+for Stages 1–3 in both lanes; never edit it. Each stage gate below records its stage when it passes;
+a stage with no UI scope records `--na`. Execution stages follow the selected generator.
 
 ---
 
@@ -78,7 +80,7 @@ package, and on approval records the artifact SHA-256 values, sets Status, moves
 bash harness/scripts/check-stage-artifacts.sh --platform <android|ios> harness-planning implementation-plan "$FEATURE_DIR"
 ```
 
-Mark the `Approval` row complete in `summary.md` only after this command exits 0.
+This command records the `Approval` stage when it exits 0; never mark it by hand.
 
 ---
 

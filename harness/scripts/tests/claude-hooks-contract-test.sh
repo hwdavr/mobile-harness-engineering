@@ -1,0 +1,169 @@
+#!/usr/bin/env bash
+# Contract test for the Claude Code hooks (harness/scripts/claude_hooks.py), their wiring in
+# .claude/settings.json, and the Claude launcher's permission/budget settings.
+# Invariant: AGENTS.md approval and completion rules are enforced by the harness, not by memory —
+# instruction-file and unapproved source edits cannot pass silently, unattended runs cannot be
+# approved by nobody, and a dirty session cannot stop with failing gates (bounded retries).
+set -euo pipefail
+
+PROJECT_ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
+HOOKS="$PROJECT_ROOT/harness/scripts/claude_hooks.py"
+TEST_ROOT=$(mktemp -d "${TMPDIR:-/tmp}/claude-hooks-contract.XXXXXX")
+trap 'rm -rf "$TEST_ROOT"' EXIT
+SESSION="contract-$$-$RANDOM"
+unset HARNESS_UNATTENDED
+
+fail() { echo "FAIL: $1" >&2; exit 1; }
+
+# make_project <dir> [tracker:valid|invalid]
+make_project() {
+  local dir="$1" tracker="${2:-valid}"
+  mkdir -p "$dir/docs/product" "$dir/.scratch"
+  ln -s "$PROJECT_ROOT/harness" "$dir/harness"
+  if [ "$tracker" = valid ]; then
+    cat > "$dir/docs/product/product.md" <<'MD'
+# Product
+<!-- HARNESS_TRACKER_START -->
+| ID | Feature | Workspace | Status | Updated | Notes |
+|---|---|---|---|---|---|
+| demo | Demo | [.scratch/2026-01-01-demo/](../../.scratch/2026-01-01-demo/) | Planning | 2026-01-01 | Fixture. |
+<!-- HARNESS_TRACKER_END -->
+MD
+    mkdir -p "$dir/.scratch/2026-01-01-demo"
+    printf '# demo\n' > "$dir/.scratch/2026-01-01-demo/intent.md"
+  else
+    printf '# Product\nno tracker here\n' > "$dir/docs/product/product.md"
+  fi
+  git -C "$dir" init -q
+  git -C "$dir" -c user.email=t@t -c user.name=t add -A >/dev/null
+  git -C "$dir" -c user.email=t@t -c user.name=t commit -qm init
+}
+
+# hook <project> <event> <json> → stdout in $OUT, exit code in $CODE, stderr in $ERR
+hook() {
+  local project="$1" event="$2" json="$3"
+  set +e
+  OUT=$(printf '%s' "$json" | CLAUDE_PROJECT_DIR="$project" python3 "$HOOKS" "$event" 2>"$TEST_ROOT/err")
+  CODE=$?
+  set -e
+  ERR=$(cat "$TEST_ROOT/err")
+}
+
+edit_event() {  # edit_event <project> <relative-path> <permission_mode>
+  printf '{"session_id":"%s","tool_name":"Edit","permission_mode":"%s","cwd":"%s","tool_input":{"file_path":"%s/%s"}}' \
+    "$SESSION" "$3" "$1" "$1" "$2"
+}
+
+decision() { printf '%s' "$OUT" | python3 -c 'import json,sys; d=sys.stdin.read().strip(); print(json.loads(d)["hookSpecificOutput"]["permissionDecision"] if d else "allow")'; }
+
+expect_decision() {  # expect_decision <project> <path> <mode> <expected> <label>
+  hook "$1" pre-edit "$(edit_event "$1" "$2" "$3")"
+  [ "$CODE" -eq 0 ] || fail "$5: pre-edit exited $CODE ($ERR)"
+  local got; got=$(decision)
+  [ "$got" = "$4" ] || fail "$5: expected '$4', got '$got' ($OUT)"
+}
+
+P="$TEST_ROOT/project"; make_project "$P"
+
+# --- pre-edit: instruction files ---------------------------------------------
+expect_decision "$P" .agents/rules/navigation-rules.md default ask "common rule edit asks the user"
+expect_decision "$P" .agents/workflows/quick-change.md acceptEdits ask "workflow edit asks even in acceptEdits"
+expect_decision "$P" ios/.agents/skills/x/SKILL.md default ask "app skill edit asks the user"
+expect_decision "$P" .agents/skills/x/SKILL.md bypassPermissions deny "bypass mode cannot edit instructions"
+expect_decision "$P" .agents/skills/x/SKILL.md dontAsk deny "dontAsk mode cannot edit instructions"
+HARNESS_UNATTENDED=1 expect_decision "$P" .agents/rules/x.md acceptEdits deny "launcher-unattended run cannot edit instructions"
+expect_decision "$P" .agents/gates/ci-checks.md default allow "gates are not instruction files under the approval rule"
+
+# --- pre-edit: production source needs an approved plan or quick-change intent ----
+ANDROID_SRC="android/$(python3 "$PROJECT_ROOT/harness/scripts/lib/harness_platform.py" android get MAIN_SOURCE_DIR)/java/x/Foo.kt"
+IOS_SRC="ios/$(python3 "$PROJECT_ROOT/harness/scripts/lib/harness_platform.py" ios get MAIN_SOURCE_DIR)/Foo.swift"
+expect_decision "$P" "$ANDROID_SRC" default ask "unapproved Android source edit asks"
+expect_decision "$P" "$IOS_SRC" default ask "unapproved iOS source edit asks"
+expect_decision "$P" "$ANDROID_SRC" bypassPermissions deny "unattended unapproved source edit is denied"
+expect_decision "$P" android/app/src/test/x/FooTest.kt default allow "test sources are not gated (RED reproduction)"
+expect_decision "$P" README.md default allow "ordinary repo file is allowed"
+hook "$P" pre-edit '{"tool_name":"Edit","permission_mode":"default","tool_input":{"file_path":"/etc/hosts"}}'
+[ "$CODE" -eq 0 ] && [ -z "$OUT" ] || fail "paths outside the project must not be gated"
+
+mkdir -p "$P/.scratch/2026-01-01-quick"
+printf '# q\n\n**Status**: Archived — 2026-01-01\n\n## Entry Check\n' > "$P/.scratch/2026-01-01-quick/intent.md"
+expect_decision "$P" "$ANDROID_SRC" default ask "archived quick change does not authorize edits"
+printf '# q\n\n**Status**: Approved — user, 2026-01-01\n\n## Entry Check\n' > "$P/.scratch/2026-01-01-quick/intent.md"
+expect_decision "$P" "$ANDROID_SRC" default allow "approved quick-change intent authorizes edits"
+rm -rf "$P/.scratch/2026-01-01-quick"
+mkdir -p "$P/.scratch/2026-01-01-feat"
+printf '# Plan\n\n**Status**: Draft\n' > "$P/.scratch/2026-01-01-feat/implementation-plan.md"
+expect_decision "$P" "$ANDROID_SRC" default ask "draft plan does not authorize edits"
+printf '# Plan\n\n**Status**: Approved — user, 2026-01-01\n' > "$P/.scratch/2026-01-01-feat/implementation-plan.md"
+expect_decision "$P" "$ANDROID_SRC" bypassPermissions allow "approved plan authorizes edits"
+rm -rf "$P/.scratch/2026-01-01-feat"
+
+# --- post-edit: syntax feedback goes back to the model (exit 2 + stderr) -----
+printf 'if then fi\n' > "$P/bad.sh"
+hook "$P" post-edit "$(edit_event "$P" bad.sh default)"
+[ "$CODE" -eq 2 ] && printf '%s' "$ERR" | grep -q "Syntax error after editing bad.sh" || fail "broken shell script must be reported (code $CODE: $ERR)"
+printf '{"a": }\n' > "$P/bad.json"
+hook "$P" post-edit "$(edit_event "$P" bad.json default)"
+[ "$CODE" -eq 2 ] && printf '%s' "$ERR" | grep -q "bad.json:1" || fail "broken JSON must be reported with its location"
+printf 'def f(:\n' > "$P/bad.py"
+hook "$P" post-edit "$(edit_event "$P" bad.py default)"
+[ "$CODE" -eq 2 ] || fail "broken Python must be reported"
+printf 'echo ok\n' > "$P/good.sh"
+hook "$P" post-edit "$(edit_event "$P" good.sh default)"
+[ "$CODE" -eq 0 ] || fail "valid shell script must pass ($ERR)"
+
+# --- stop: gates only on a dirty tree; never re-enter; bounded retries -------
+C="$TEST_ROOT/clean-invalid"; make_project "$C" invalid
+hook "$C" stop "{\"session_id\":\"$SESSION-clean\"}"
+[ "$CODE" -eq 0 ] && [ -z "$OUT" ] || fail "read-only session must stop freely even with a broken tracker"
+echo dirty > "$C/new-file.txt"
+hook "$C" stop "{\"session_id\":\"$SESSION-dirty\",\"stop_hook_active\":true}"
+[ -z "$OUT" ] || fail "stop hook must not re-enter while stop_hook_active"
+for attempt in 1 2; do
+  hook "$C" stop "{\"session_id\":\"$SESSION-dirty\"}"
+  printf '%s' "$OUT" | grep -q '"decision": "block"' || fail "dirty session with failing lifecycle must be blocked (attempt $attempt): $OUT"
+  printf '%s' "$OUT" | grep -q "check-feature-lifecycle.sh" || fail "block reason must name the failing gate"
+done
+hook "$C" stop "{\"session_id\":\"$SESSION-dirty\"}"
+printf '%s' "$OUT" | grep -q '"systemMessage"' && ! printf '%s' "$OUT" | grep -q '"decision"' ||
+  fail "circuit breaker must release the stop after MAX_STOP_BLOCKS attempts: $OUT"
+rm -f "${TMPDIR:-/tmp}"/claude-harness-stop-"$SESSION"-*.count
+echo dirty > "$P/new-file.txt"
+hook "$P" stop "{\"session_id\":\"$SESSION-ok\"}"
+[ -z "$OUT" ] || fail "dirty session with passing gates must stop freely: $OUT"
+
+# --- session-start: status bar computed by code ------------------------------
+hook "$PROJECT_ROOT" session-start '{"source":"startup"}'
+printf '%s' "$OUT" | grep -q "<harness_status>" && printf '%s' "$OUT" | grep -q "Lifecycle tracker:" ||
+  fail "session-start must print the harness status bar"
+hook "$C" session-start '{"source":"compact"}'
+printf '%s' "$OUT" | grep -q "Lifecycle tracker: INVALID" || fail "status bar must surface an invalid tracker"
+
+# --- launcher: time limit and no permission bypass ---------------------------
+set +e
+( bash "$PROJECT_ROOT/harness/scripts/lib/with-timeout.sh" 1 sleep 5 ) 2>/dev/null; code=$?
+set -e
+[ "$code" -eq 142 ] || fail "with-timeout.sh must stop an overrunning command (got $code)"
+bash "$PROJECT_ROOT/harness/scripts/lib/with-timeout.sh" 5 true || fail "with-timeout.sh must pass through success"
+! grep -q -- "--dangerously-skip-permissions" "$PROJECT_ROOT/harness/scripts/claude-harness-generator.sh" ||
+  fail "the Claude launcher must not bypass permissions"
+grep -q -- "--max-budget-usd" "$PROJECT_ROOT/harness/scripts/claude-harness-generator.sh" ||
+  fail "the headless Claude launch must cap spend"
+set +e
+HARNESS_CLAUDE_PERMISSION_MODE=bypassPermissions bash "$PROJECT_ROOT/harness/scripts/claude-harness-generator.sh" --check >/dev/null 2>"$TEST_ROOT/err"; code=$?
+set -e
+[ "$code" -eq 1 ] && grep -q "not allowed" "$TEST_ROOT/err" || fail "launcher must refuse bypassPermissions (got $code)"
+
+# --- settings.json wiring ----------------------------------------------------
+python3 - "$PROJECT_ROOT/.claude/settings.json" <<'PY' || fail ".claude/settings.json must wire every hook event"
+import json, sys
+s = json.load(open(sys.argv[1]))
+want = {"SessionStart": "session-start", "PreToolUse": "pre-edit", "PostToolUse": "post-edit",
+        "Stop": "stop", "SubagentStop": "stop"}
+for event, arg in want.items():
+    cmds = [h["command"] for m in s["hooks"][event] for h in m["hooks"]]
+    assert any("claude_hooks.py" in c and c.endswith(arg) for c in cmds), event
+assert any(r.startswith("Bash(git push") for r in s["permissions"]["deny"]), "git push must be denied"
+PY
+
+echo "PASS: Claude hooks enforce instruction approval, source-edit authorization, edit feedback, bounded completion gates, and launcher limits."

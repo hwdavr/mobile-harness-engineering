@@ -1,0 +1,384 @@
+#!/usr/bin/env python3
+"""Claude Code hooks that enforce AGENTS.md rules inside the agent loop.
+
+Wired from `.claude/settings.json`. Each event reads the hook JSON on stdin.
+
+  pre-edit       PreToolUse  (Edit|Write|MultiEdit|NotebookEdit)
+                 - `.agents/{rules,workflows,skills}/` (common or app) → ask the user; deny when unattended
+                 - app production source without an approved plan or quick-change intent → ask; deny when unattended
+  post-edit      PostToolUse (Edit|Write|MultiEdit)
+                 - syntax of edited harness files (.sh, .py, .json)
+                 - app source-rule checkers, reported only for the edited file
+                 - hand edits to a generated Stage Progress table; progress line after summary/slice edits
+  stop           Stop / SubagentStop
+                 - when the tree is dirty: lifecycle tracker + approved-artifact hashes of active workspaces
+                   + generated Stage Progress matches receipts, with no stage skipped (record-stage.py)
+                 - blocks at most MAX_STOP_BLOCKS times per session (circuit breaker), never re-enters
+  session-start  SessionStart (startup|resume|clear|compact)
+                 - prints a status bar computed by code: branch, dirty files, tracker rows, approvals
+
+Unattended means permission_mode bypassPermissions or dontAsk, or HARNESS_UNATTENDED=1 (set by the
+generator launchers): nobody can answer an "ask", so the hook denies instead.
+
+Usage: claude_hooks.py <pre-edit|post-edit|stop|session-start>   (hook JSON on stdin)
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+SCRIPT_DIR = Path(__file__).resolve().parent
+ROOT = Path(os.environ.get("CLAUDE_PROJECT_DIR") or SCRIPT_DIR.parents[1]).resolve()
+sys.path.insert(0, str(SCRIPT_DIR / "lib"))
+
+PLATFORMS = ("android", "ios")
+UNATTENDED_MODES = {"bypassPermissions", "dontAsk"}
+INSTRUCTION_PATH = re.compile(r"^(?:(?:android|ios)/)?\.agents/(?:rules|workflows|skills)/")
+STATUS_LINE = re.compile(r"^\*\*Status\*\*:\s*(.+)$", re.M)
+TRACKER_START, TRACKER_END = "<!-- HARNESS_TRACKER_START -->", "<!-- HARNESS_TRACKER_END -->"
+ACTIVE_STATUSES = {"In Progress", "To be reviewed", "To be fixed", "To be human reviewed"}
+MAX_STOP_BLOCKS = int(os.environ.get("HARNESS_MAX_STOP_BLOCKS", "2"))
+CHECKERS = {
+    "android": ("architecture", "compose", "localization", "navigation"),
+    "ios": ("architecture", "swiftui", "localization", "navigation"),
+}
+CHECKER_TIMEOUT = 30
+PROGRESS_FILE = re.compile(r"^(\.scratch/[^/]+)/(summary\.md|feature_list\.json|evidence/stage-receipts\.jsonl)$")
+
+
+# --- shared helpers -----------------------------------------------------------
+
+def read_event() -> dict:
+    raw = sys.stdin.read()
+    return json.loads(raw) if raw.strip() else {}
+
+
+def rel_path(event: dict) -> str | None:
+    tool_input = event.get("tool_input") or {}
+    raw = tool_input.get("file_path") or tool_input.get("notebook_path")
+    if not raw:
+        return None
+    path = Path(raw)
+    if not path.is_absolute():
+        path = Path(event.get("cwd") or ROOT) / path
+    try:
+        return path.resolve().relative_to(ROOT).as_posix()
+    except ValueError:
+        return None  # outside this project: not ours to gate
+
+
+def unattended(event: dict) -> bool:
+    # HARNESS_UNATTENDED=1 is set by the generator launchers: no human answers prompts there.
+    return event.get("permission_mode") in UNATTENDED_MODES or os.environ.get("HARNESS_UNATTENDED") == "1"
+
+
+def status_of(md: Path) -> str:
+    if not md.is_file():
+        return ""
+    m = STATUS_LINE.search(md.read_text(encoding="utf-8", errors="replace"))
+    return m.group(1).strip() if m else ""
+
+
+def tracker_rows() -> list[dict]:
+    product = ROOT / "docs/product/product.md"
+    if not product.is_file():
+        return []
+    rows, inside = [], False
+    for line in product.read_text(encoding="utf-8").splitlines():
+        if line.strip() == TRACKER_START:
+            inside = True
+            continue
+        if line.strip() == TRACKER_END:
+            break
+        if not inside or not line.startswith("|") or line.startswith("| ID |") or line.startswith("|---"):
+            continue
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if len(cells) < 4:
+            continue
+        ws = re.sub(r"^\[([^\]]+)\].*$", r"\1", cells[2]).rstrip("/")
+        rows.append({"id": cells[0], "workspace": ws, "status": cells[3]})
+    return rows
+
+
+def approved_workspaces() -> list[str]:
+    """Workspaces that authorize implementation: an Approved plan or an Approved quick-change intent."""
+    found = []
+    scratch = ROOT / ".scratch"
+    if not scratch.is_dir():
+        return found
+    for ws in sorted(p for p in scratch.iterdir() if p.is_dir()):
+        plan_status = status_of(ws / "implementation-plan.md")
+        intent = ws / "intent.md"
+        quick = intent.is_file() and "## Entry Check" in intent.read_text(encoding="utf-8", errors="replace")
+        if plan_status.startswith("Approved") or (quick and status_of(intent).startswith("Approved")):
+            found.append(ws.relative_to(ROOT).as_posix())
+    return found
+
+
+def progress_workspaces() -> list[tuple[dict, Path]]:
+    """Tracker rows not yet Complete whose workspace has a summary.md (generated Stage Progress)."""
+    return [(row, ROOT / row["workspace"]) for row in tracker_rows()
+            if row["status"] != "Complete" and (ROOT / row["workspace"] / "summary.md").is_file()]
+
+
+def stage_progress_module():
+    import stage_progress  # noqa: E402  (lib/ on sys.path)
+    return stage_progress
+
+
+def main_source_dirs() -> dict[str, str]:
+    import harness_platform  # noqa: E402  (lib/ on sys.path)
+    return {p: f"{p}/{harness_platform.load(p).MAIN_SOURCE_DIR.rstrip('/')}/" for p in PLATFORMS}
+
+
+def run(cmd: list[str], cwd: Path, timeout: int = CHECKER_TIMEOUT) -> tuple[int, str]:
+    try:
+        proc = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=timeout)
+        return proc.returncode, (proc.stdout + proc.stderr).strip()
+    except subprocess.TimeoutExpired:
+        return 124, f"timed out after {timeout}s: {' '.join(cmd)}"
+
+
+def emit(payload: dict) -> int:
+    print(json.dumps(payload))
+    return 0
+
+
+# --- pre-edit -----------------------------------------------------------------
+
+def pre_decision(decision: str, reason: str) -> int:
+    return emit({"hookSpecificOutput": {
+        "hookEventName": "PreToolUse",
+        "permissionDecision": decision,
+        "permissionDecisionReason": reason,
+    }})
+
+
+def pre_edit(event: dict) -> int:
+    rel = rel_path(event)
+    if rel is None:
+        return 0
+    if INSTRUCTION_PATH.match(rel):
+        reason = (f"AGENTS.md: editing instruction file {rel} needs explicit, file-scoped user approval. "
+                  "Approve only if this exact file was in the list you approved.")
+        if unattended(event):
+            return pre_decision("deny", reason + " Unattended sessions may not edit instruction files.")
+        return pre_decision("ask", reason)
+    for platform, src in main_source_dirs().items():
+        if rel.startswith(src):
+            if approved_workspaces():
+                return 0
+            reason = (f"AGENTS.md: {rel} is {platform} production source, but no .scratch workspace has an "
+                      "implementation-plan.md or quick-change intent.md with **Status**: Approved.")
+            if unattended(event):
+                return pre_decision("deny", reason)
+            return pre_decision("ask", reason + " Approve only if you have approved this change.")
+    return 0
+
+
+# --- post-edit ----------------------------------------------------------------
+
+def syntax_error(rel: str) -> str | None:
+    path = ROOT / rel
+    if not path.is_file():
+        return None
+    if rel.endswith(".sh"):
+        code, out = run(["bash", "-n", str(path)], ROOT)
+        return out if code else None
+    if rel.endswith(".py"):
+        try:
+            compile(path.read_text(encoding="utf-8"), rel, "exec")
+        except SyntaxError as exc:
+            return f"{rel}:{exc.lineno}: {exc.msg}"
+        return None
+    if rel.endswith(".json"):
+        try:
+            json.loads(path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError as exc:
+            return f"{rel}:{exc.lineno}:{exc.colno}: {exc.msg}"
+    return None
+
+
+def app_rule_findings(rel: str) -> tuple[list[str], list[str]]:
+    """Run the app's changed-file checkers; keep only lines naming the edited file."""
+    findings, infra = [], []
+    platform = rel.split("/", 1)[0]
+    if platform not in CHECKERS or not rel.endswith((".kt", ".swift")):
+        return findings, infra
+    app = ROOT / platform
+    app_rel = rel.split("/", 1)[1]
+    for name in CHECKERS[platform]:
+        script = app / f"harness/scripts/check-{name}-rules.sh"
+        if not script.is_file():
+            infra.append(f"{platform} {name} checker missing: {script.relative_to(ROOT)}")
+            continue
+        code, out = run(["bash", str(script)], app)
+        if code == 0:
+            continue
+        hits = [ln for ln in out.splitlines() if app_rel in ln or rel in ln]
+        if hits:
+            findings.extend(f"[{name}] {ln.strip()}" for ln in hits)
+        elif code == 124 or ("error:" in out.lower() and "FAIL" not in out):
+            infra.append(f"{platform} {name} checker could not run: {out.splitlines()[-1] if out else code}")
+    return findings, infra
+
+
+def progress_feedback(rel: str) -> tuple[str | None, str | None]:
+    """(problem, context) after editing a workspace's summary, slices, or receipts."""
+    m = PROGRESS_FILE.match(rel)
+    if not m or not (ROOT / m.group(1) / "summary.md").is_file():
+        return None, None
+    sp = stage_progress_module()
+    ws = ROOT / m.group(1)
+    try:
+        text = (ws / "summary.md").read_text(encoding="utf-8")
+        stale = sp.START in text and sp.rendered_summary(ws) != text
+        line = sp.status_line(ws)
+    except sp.ProgressError as exc:
+        return f"Stage progress for {m.group(1)} cannot be computed: {exc}", None
+    if stale and m.group(2) == "summary.md":
+        return (f"{rel}: the Stage Progress table and **Status** line are generated from "
+                f"evidence/stage-receipts.jsonl and were changed by hand. Do not edit them: record the stage "
+                f"with `python3 harness/scripts/record-stage.py {m.group(1)} --stage \"<Stage>\" ... -- <command>` "
+                f"(or --evidence/--na/--blocked), then `--render`."), None
+    if stale:
+        return None, (f"{m.group(1)}: Stage Progress is out of date after this edit; run "
+                      f"`python3 harness/scripts/record-stage.py {m.group(1)} --render`. Now: {line}")
+    return None, f"{m.group(1)} progress: {line}"
+
+
+def post_edit(event: dict) -> int:
+    rel = rel_path(event)
+    if rel is None:
+        return 0
+    problems = []
+    progress_problem, progress_context = progress_feedback(rel)
+    if progress_problem:
+        problems.append(progress_problem)
+    err = syntax_error(rel)
+    if err:
+        problems.append(f"Syntax error after editing {rel}:\n{err}")
+    findings, infra = app_rule_findings(rel)
+    if findings:
+        problems.append(f"Source-rule violations in {rel} (fix before continuing):\n" + "\n".join(findings[:40]))
+    if problems:
+        print("\n\n".join(problems), file=sys.stderr)
+        return 2
+    context = []
+    if infra:
+        context.append("Source-rule checkers did not run (not a pass):\n" + "\n".join(infra))
+    if progress_context:
+        context.append(progress_context)
+    if context:
+        return emit({"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": "\n".join(context)}})
+    return 0
+
+
+# --- stop ---------------------------------------------------------------------
+
+def dirty_paths() -> list[str]:
+    paths = []
+    for repo, prefix in ((ROOT, ""), (ROOT / "android", "android/"), (ROOT / "ios", "ios/")):
+        if not (repo / ".git").exists():
+            continue
+        code, out = run(["git", "status", "--porcelain", "--ignore-submodules=all"], repo, timeout=20)
+        if code == 0:
+            paths += [prefix + ln[3:] for ln in out.splitlines() if ln.strip()]
+    return paths
+
+
+def gate_failures() -> list[str]:
+    failures = []
+    code, out = run(["bash", "harness/scripts/check-feature-lifecycle.sh"], ROOT)
+    if code:
+        failures.append(f"check-feature-lifecycle.sh: {out}")
+    for row in tracker_rows():
+        ws = ROOT / row["workspace"]
+        if row["status"] in ACTIVE_STATUSES and (ws / "implementation-plan.md").is_file():
+            code, out = run([sys.executable, "harness/scripts/check-spec-plan-consistency.py", row["workspace"]], ROOT)
+            if code:
+                failures.append(f"approved artifacts for '{row['id']}' no longer match their recorded "
+                                f"SHA-256 or plan (re-approval needed):\n{out}")
+    sp = stage_progress_module()
+    for row, ws in progress_workspaces():
+        try:
+            problems = sp.check(ws)
+        except sp.ProgressError as exc:
+            problems = [str(exc)]
+        if problems:
+            failures.append(f"stage progress for '{row['id']}' ({row['workspace']}):\n" + "\n".join(problems))
+    code, out = run(["git", "diff", "--check"], ROOT, timeout=20)
+    if code:
+        failures.append(f"git diff --check:\n{out}")
+    return failures
+
+
+def stop(event: dict) -> int:
+    if event.get("stop_hook_active"):
+        return 0  # already continuing because of this hook; never re-enter
+    if not dirty_paths():
+        return 0  # read-only session: nothing to verify
+    failures = gate_failures()
+    if not failures:
+        return 0
+    counter = Path(tempfile.gettempdir()) / f"claude-harness-stop-{event.get('session_id', 'unknown')}.count"
+    blocks = int(counter.read_text()) if counter.is_file() else 0
+    if blocks >= MAX_STOP_BLOCKS:
+        return emit({"systemMessage": f"Harness gates still failing after {blocks} attempts; stopping. "
+                                      "Report these failures to the user:\n" + "\n".join(failures)})
+    counter.write_text(str(blocks + 1))
+    return emit({"decision": "block", "reason": (
+        f"Harness completion check failed (attempt {blocks + 1}/{MAX_STOP_BLOCKS}). Fix these, or if they "
+        "cannot be fixed in scope, tell the user what is failing and why:\n" + "\n".join(failures))})
+
+
+# --- session-start ------------------------------------------------------------
+
+def session_start(_event: dict) -> int:
+    lines = ["<harness_status>"]
+    code, branch = run(["git", "branch", "--show-current"], ROOT, timeout=10)
+    dirty = dirty_paths()
+    lines.append(f"Branch: {branch or '(detached)'} · uncommitted paths: {len(dirty)}")
+    code, out = run(["bash", "harness/scripts/check-feature-lifecycle.sh"], ROOT)
+    lines.append("Lifecycle tracker: " + ("valid" if code == 0 else f"INVALID — {out}"))
+    for row in tracker_rows():
+        ws = ROOT / row["workspace"]
+        present = [n for n in ("intent.md", "design.md", "specs", "implementation-plan.md", "test-plan.md",
+                               "tasks.md", "feature_list.json", "summary.md") if (ws / n).exists()]
+        line = f"- {row['id']} [{row['status']}] {row['workspace']} · has: {', '.join(present) or 'nothing'}"
+        plan_status = status_of(ws / "implementation-plan.md")
+        if plan_status:
+            line += f" · plan: {plan_status}"
+            if row["status"] in ACTIVE_STATUSES:
+                ok, _ = run([sys.executable, "harness/scripts/check-spec-plan-consistency.py", row["workspace"]], ROOT)
+                line += " · approvals: " + ("consistent" if ok == 0 else "DRIFTED (re-approval needed)")
+        if (ws / "summary.md").is_file():
+            sp = stage_progress_module()
+            try:
+                line += "\n  " + sp.status_line(ws)
+            except sp.ProgressError as exc:
+                line += f"\n  stage progress unavailable: {exc}"
+        lines.append(line)
+    authorized = approved_workspaces()
+    lines.append("Workspaces authorizing app source edits: " + (", ".join(authorized) or "none"))
+    lines.append("Enforced by hooks: instruction-file edits and unapproved source edits prompt the user; "
+                 "edits are syntax/rule-checked; stage progress is generated from gate receipts (record-stage.py); "
+                 "stopping with a dirty tree runs the lifecycle, approval and stage-progress gates.")
+    lines.append("</harness_status>")
+    print("\n".join(lines))
+    return 0
+
+
+EVENTS = {"pre-edit": pre_edit, "post-edit": post_edit, "stop": stop, "session-start": session_start}
+
+if __name__ == "__main__":
+    if len(sys.argv) != 2 or sys.argv[1] not in EVENTS:
+        print(f"usage: {Path(__file__).name} <{'|'.join(EVENTS)}>", file=sys.stderr)
+        sys.exit(64)
+    sys.exit(EVENTS[sys.argv[1]](read_event()))
