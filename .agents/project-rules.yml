@@ -1,0 +1,127 @@
+# Project rule registry: the single source for where every rule lives.
+#
+# Skills, workflows, gates, and indexes name rules by ID (for example rule `IMPL`), never by path.
+# Resolve IDs to files from the common root (mobile-harness-engineering):
+#   python3 harness/scripts/resolve-rules.py --platform <android|ios> <ID>...
+#   python3 harness/scripts/resolve-rules.py --list --platform <android|ios>
+#
+# scope:
+#   common   - one file in the common repo; it applies to both apps.
+#   platform - one file per app repo; there is no common file.
+#   split    - the common file owns the contract; the app file adds only platform mechanics.
+#              Read the common file first, then the app file.
+# load:
+#   always      - L1, every session.
+#   stage       - loaded by the stage that names it.
+#   conditional - loaded when its Rule Applicability decision is Required or an Exception, or a diff triggers it.
+# matrix: true marks the ten Rule Applicability IDs (harness/templates/rule-applicability-template.md).
+#
+# Every .md file under a root must be registered exactly once (checked by
+# harness/scripts/tests/rule-registry-contract-test.sh). Keep this file in plain block style:
+# two-space indentation and scalar values only.
+
+version: 1
+
+roots:
+  common: .agents/rules
+  android: android/.agents/rules
+  ios: ios/.agents/rules
+
+rules:
+  ARCH:
+    title: Architecture
+    matrix: true
+    scope: platform
+    load: always
+    android: android-architecture.md
+    ios: ios-architecture.md
+  IMPL:
+    title: Implementation
+    matrix: true
+    scope: common
+    load: stage
+    common: implementation-rules.md
+  TEST:
+    title: Testing strategy
+    matrix: true
+    scope: split
+    load: always
+    common: testing-strategy.md
+    android: testing-strategy.md
+    ios: testing-strategy.md
+  SUI:
+    title: UI views (Compose / SwiftUI)
+    matrix: true
+    scope: platform
+    load: conditional
+    android: compose-rules.md
+    ios: swiftui-rules.md
+  L10N:
+    title: Localization
+    matrix: true
+    scope: split
+    load: conditional
+    common: localization-rules.md
+    android: localization-rules.md
+    ios: localization-rules.md
+  NAV:
+    title: Navigation
+    matrix: true
+    scope: split
+    load: conditional
+    common: navigation-rules.md
+    android: navigation-rules.md
+    ios: navigation-rules.md
+  API:
+    title: API contract
+    matrix: true
+    scope: common
+    load: conditional
+    common: api-contract-rules.md
+  OBS:
+    title: Observability
+    matrix: true
+    scope: split
+    load: conditional
+    common: observability.md
+    android: observability.md
+    ios: observability.md
+  ANL:
+    title: Analytics
+    matrix: true
+    scope: common
+    load: conditional
+    common: analytics-rules.md
+  SEC:
+    title: Security
+    matrix: true
+    scope: platform
+    load: conditional
+    android: android-security.md
+    ios: ios-security.md
+  TEST-PRACTICES:
+    title: Testing practices
+    matrix: false
+    scope: common
+    load: stage
+    common: testing-practices.md
+  RUNTIME-EVIDENCE:
+    title: Runtime testing evidence
+    matrix: false
+    scope: split
+    load: conditional
+    common: testing-runtime-evidence.md
+    android: testing-runtime-evidence.md
+    ios: testing-runtime-evidence.md
+  PRODUCT-DOCS:
+    title: Product documentation
+    matrix: false
+    scope: common
+    load: stage
+    common: product-documentation.md
+  RETENTION:
+    title: Artifact retention
+    matrix: false
+    scope: common
+    load: stage
+    common: artifact-retention.md

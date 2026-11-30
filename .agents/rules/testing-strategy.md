@@ -9,8 +9,8 @@ trigger: always_on
 Define the always-applicable test-layer, coverage, and evidence contract for both apps. Load detailed
 authoring practices only during testing or review, and load runtime evidence rules only when UI,
 navigation, visual, platform, locale, permission, lifecycle, or OS SDK behavior is in scope.
-Platform test locations, base classes, frameworks, and commands are in each app's
-`.agents/rules/testing-strategy.md`.
+This file owns the contract; read it before each app's `.agents/rules/testing-strategy.md`, which adds
+only test locations, frameworks, base classes, naming, transport, and coverage commands.
 
 ## Choose the execution intent first
 
@@ -37,22 +37,20 @@ feature regression gate, and a source test does not replace the requested device
 Start at the lowest layer that proves the requirement. A lower layer cannot replace a declared
 OS runtime or production-entry boundary.
 
-Each app's `.agents/rules/testing-strategy.md` gives its test locations, base classes, and commands.
-
 ## Layer Selection
 
 ### Unit tests
 
 Use for business rules, domain use cases, ViewModel state transitions, mappers, formatters,
 reducers, and fallback logic that do not require OS runtime behavior. Keep one main scenario per
-test; use the platform's ViewModel test base class and `Test` naming suffix.
+test; use the app's unit-test framework, ViewModel test base class (if any), and naming suffix.
 
 ### Integration tests
 
 Use for repository/use-case/ViewModel data flow, DTO parsing, error mapping, cache behavior, retry,
 and fallback behavior that can run deterministically off-device.
 
-- Use the platform's integration base class and `IntegrationTest` naming suffix.
+- Use the app's integration framework, base class (if any), and naming suffix.
 - API tests use shared JSON scenarios; do not inline mock response bodies.
 - Assert `expected.ui` when the ViewModel owns the endpoint and `expected.domain` when only the
   repository or use case owns it.
@@ -96,7 +94,7 @@ Machine-readable verification runs the platform `harness/scripts/check-coverage.
 
 - A test result is passing only when the declared command ran, exited 0, executed a non-zero test
   count when applicable, and produced the required source-fed evidence.
-- Missing runtimes, devices, models, locales, permissions, services, skipped tests, empty output,
+- Missing runtimes, simulators/emulators, devices, models, locales, permissions, services, skipped tests, empty output,
   fake-only platform evidence, and unexecuted commands cannot be recorded as passing.
 - Reuse a prior successful command only when its source, build configuration, declared command,
   and runtime fingerprints are unchanged and `check-evidence-receipt.sh` accepts its receipt.

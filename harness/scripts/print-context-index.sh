@@ -3,7 +3,7 @@
 set -euo pipefail
 
 usage() {
-  echo "Usage: bash harness/scripts/print-context-index.sh [--platform android|ios] --feature-dir <path> --slice <id>" >&2
+  echo "Usage: bash harness/scripts/print-context-index.sh --platform android|ios --feature-dir <path> --slice <id>" >&2
   exit 2
 }
 
@@ -51,14 +51,16 @@ done
 
 [ -n "$FEATURE_DIR" ] && [ -n "$SLICE_ID" ] || usage
 
-# Common rules live in this repo's .agents/rules/; platform rules live in each app folder (android/, ios/).
-# Without --platform the index keeps the single-repo layout (all rules under .agents/rules/).
+# Rule files come from the rule registry (.agents/project-rules.yml) through resolve-rules.py;
+# the platform picks the app's platform and split-rule files, so it is required.
 case "$PLATFORM" in
-  "") PLATFORM_RULES="" ; ARCH_RULE="android-architecture.md" ; SUI_RULE="compose-rules.md" ; SEC_RULE="android-security.md" ;;
-  android) PLATFORM_RULES="android/.agents/rules" ; ARCH_RULE="android-architecture.md" ; SUI_RULE="compose-rules.md" ; SEC_RULE="android-security.md" ;;
-  ios) PLATFORM_RULES="ios/.agents/rules" ; ARCH_RULE="ios-architecture.md" ; SUI_RULE="swiftui-rules.md" ; SEC_RULE="ios-security.md" ;;
+  android|ios) ;;
+  "") fail "--platform android|ios is required to resolve rule files" ;;
   *) fail "--platform must be android or ios" ;;
 esac
+RESOLVE_RULES="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/resolve-rules.py"
+[ -f "$RESOLVE_RULES" ] || fail "missing $RESOLVE_RULES"
+command -v python3 >/dev/null 2>&1 || fail "python3 is required to resolve rule files"
 
 CONTRACT="$FEATURE_DIR/implementation-plan.md"
 TEST_PLAN="$FEATURE_DIR/test-plan.md"
@@ -99,29 +101,9 @@ NON_APPLICABLE_RULES=""
 ACTIVE_RULE_FILES=""
 NAV_ACTIVE=false
 
-# Platform-only rules: one file in the app. Split rules: the common file plus the app's platform file.
-platform_rule() {
-  if [ -n "$PLATFORM_RULES" ]; then printf '%s\n' "$PLATFORM_RULES/$1"; else printf '%s\n' ".agents/rules/$1"; fi
-}
-split_rule() {
-  printf '%s\n' ".agents/rules/$1"
-  [ -z "$PLATFORM_RULES" ] || printf '%s\n' "$PLATFORM_RULES/$1"
-}
-
+# Registry lookup: common file first, then the app file for split rules; fails on a missing file.
 rule_file_for_id() {
-  case "$1" in
-    ARCH) platform_rule "$ARCH_RULE" ;;
-    IMPL) printf '%s\n' ".agents/rules/implementation-rules.md" ;;
-    TEST) split_rule "testing-strategy.md" ;;
-    SUI) platform_rule "$SUI_RULE" ;;
-    L10N) split_rule "localization-rules.md" ;;
-    NAV) split_rule "navigation-rules.md" ;;
-    API) printf '%s\n' ".agents/rules/api-contract-rules.md" ;;
-    OBS) split_rule "observability.md" ;;
-    ANL) printf '%s\n' ".agents/rules/analytics-rules.md" ;;
-    SEC) platform_rule "$SEC_RULE" ;;
-    *) fail "no rule file mapping for $1" ;;
-  esac
+  python3 "$RESOLVE_RULES" --platform "$PLATFORM" "$@" || fail "cannot resolve rule $* for $PLATFORM"
 }
 
 for RULE_ID in $RULE_IDS; do
@@ -173,14 +155,13 @@ REQUIRED_JSON=$(to_json_array "$REQUIRED_RULES")
 EXCEPTION_JSON=$(to_json_array "$EXCEPTION_RULES")
 NON_APPLICABLE_JSON=$(to_json_array "$NON_APPLICABLE_RULES")
 ACTIVE_RULE_FILES_JSON=$(to_json_array "$ACTIVE_RULE_FILES")
-STAGE_TESTING_FILES=".agents/rules/testing-practices.md\n"
+STAGE_TESTING_FILES="$(rule_file_for_id TEST-PRACTICES)\n"
 if [ "$(printf '%s' "$SLICE_JSON" | jq -r '.affects_ui // false')" = "true" ] \
   || [ "$(printf '%s' "$SLICE_JSON" | jq -r '.requires_visual_verification // false')" = "true" ] \
   || [ "$(printf '%s' "$SLICE_JSON" | jq -r '.production_journey.required // false')" = "true" ] \
   || [ "$PLATFORM_VALIDATION_REQUIRED" = "true" ] \
   || [ "$NAV_ACTIVE" = "true" ]; then
-  STAGE_TESTING_FILES="${STAGE_TESTING_FILES}.agents/rules/testing-runtime-evidence.md\n"
-  [ -z "$PLATFORM_RULES" ] || STAGE_TESTING_FILES="${STAGE_TESTING_FILES}${PLATFORM_RULES}/testing-runtime-evidence.md\n"
+  STAGE_TESTING_FILES="${STAGE_TESTING_FILES}$(rule_file_for_id RUNTIME-EVIDENCE)\n"
 fi
 STAGE_TESTING_FILES_JSON=$(to_json_array "$STAGE_TESTING_FILES")
 CONTRACT_HASH=$(sha256_file "$CONTRACT")

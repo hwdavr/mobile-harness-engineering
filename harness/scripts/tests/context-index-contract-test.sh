@@ -59,18 +59,20 @@ cat > "$FEATURE_DIR/feature_list.json" <<'EOF'
 }
 EOF
 
-INDEX_OUTPUT="$(bash "$INDEX_SCRIPT" --feature-dir "$FEATURE_DIR" --slice US-1)"
+INDEX_OUTPUT="$(bash "$INDEX_SCRIPT" --platform android --feature-dir "$FEATURE_DIR" --slice US-1)"
 printf '%s\n' "$INDEX_OUTPUT" | jq -e '
   .slice == "US-1" and
   .rule_context.required == ["ARCH", "IMPL", "TEST", "SEC"] and
   .rule_context.exceptions == ["OBS"] and
   .rule_context.not_applicable == ["SUI", "L10N", "NAV", "API", "ANL"] and
   .rule_context.files == [
-    ".agents/rules/android-architecture.md",
+    "android/.agents/rules/android-architecture.md",
     ".agents/rules/implementation-rules.md",
     ".agents/rules/testing-strategy.md",
+    "android/.agents/rules/testing-strategy.md",
     ".agents/rules/observability.md",
-    ".agents/rules/android-security.md"
+    "android/.agents/rules/observability.md",
+    "android/.agents/rules/android-security.md"
   ] and
   .stage_context.testing == [".agents/rules/testing-practices.md"] and
   .execution_flags.affects_ui == false and
@@ -83,19 +85,41 @@ printf '%s\n' "$INDEX_OUTPUT" | jq -e '
 jq '.features[0].affects_ui = true | .features[0].requires_visual_verification = true' \
   "$FEATURE_DIR/feature_list.json" > "$FEATURE_DIR/feature_list.json.tmp"
 mv "$FEATURE_DIR/feature_list.json.tmp" "$FEATURE_DIR/feature_list.json"
-RUNTIME_INDEX_OUTPUT="$(bash "$INDEX_SCRIPT" --feature-dir "$FEATURE_DIR" --slice US-1)"
+RUNTIME_INDEX_OUTPUT="$(bash "$INDEX_SCRIPT" --platform android --feature-dir "$FEATURE_DIR" --slice US-1)"
 printf '%s\n' "$RUNTIME_INDEX_OUTPUT" | jq -e '
   .stage_context.testing == [
     ".agents/rules/testing-practices.md",
-    ".agents/rules/testing-runtime-evidence.md"
+    ".agents/rules/testing-runtime-evidence.md",
+    "android/.agents/rules/testing-runtime-evidence.md"
   ]
 ' >/dev/null || fail "context index did not select conditional runtime testing guidance"
+
+IOS_INDEX_OUTPUT="$(bash "$INDEX_SCRIPT" --platform ios --feature-dir "$FEATURE_DIR" --slice US-1)"
+printf '%s\n' "$IOS_INDEX_OUTPUT" | jq -e '
+  .rule_context.files == [
+    "ios/.agents/rules/ios-architecture.md",
+    ".agents/rules/implementation-rules.md",
+    ".agents/rules/testing-strategy.md",
+    "ios/.agents/rules/testing-strategy.md",
+    ".agents/rules/observability.md",
+    "ios/.agents/rules/observability.md",
+    "ios/.agents/rules/ios-security.md"
+  ]
+' >/dev/null || fail "context index did not resolve iOS rule files through the rule registry"
+
+set +e
+NO_PLATFORM_OUTPUT="$(bash "$INDEX_SCRIPT" --feature-dir "$FEATURE_DIR" --slice US-1 2>&1)"
+NO_PLATFORM_STATUS=$?
+set -e
+[ "$NO_PLATFORM_STATUS" -ne 0 ] || fail "context index without --platform unexpectedly resolved rule files"
+printf '%s\n' "$NO_PLATFORM_OUTPUT" | grep -Fq -- "--platform android|ios is required" \
+  || fail "context index without --platform did not explain the missing platform"
 jq '.features[0].affects_ui = false | .features[0].requires_visual_verification = false' \
   "$FEATURE_DIR/feature_list.json" > "$FEATURE_DIR/feature_list.json.tmp"
 mv "$FEATURE_DIR/feature_list.json.tmp" "$FEATURE_DIR/feature_list.json"
 
 set +e
-UNKNOWN_SLICE_OUTPUT="$(bash "$INDEX_SCRIPT" --feature-dir "$FEATURE_DIR" --slice US-404 2>&1)"
+UNKNOWN_SLICE_OUTPUT="$(bash "$INDEX_SCRIPT" --platform android --feature-dir "$FEATURE_DIR" --slice US-404 2>&1)"
 UNKNOWN_SLICE_STATUS=$?
 set -e
 [ "$UNKNOWN_SLICE_STATUS" -ne 0 ] || fail "unknown slice unexpectedly produced a context index"
@@ -105,7 +129,7 @@ printf '%s\n' "$UNKNOWN_SLICE_OUTPUT" | grep -Fq "has no slice US-404" \
 jq '.features += [.features[0]]' "$FEATURE_DIR/feature_list.json" > "$FEATURE_DIR/feature_list.json.tmp"
 mv "$FEATURE_DIR/feature_list.json.tmp" "$FEATURE_DIR/feature_list.json"
 set +e
-DUPLICATE_SLICE_OUTPUT="$(bash "$INDEX_SCRIPT" --feature-dir "$FEATURE_DIR" --slice US-1 2>&1)"
+DUPLICATE_SLICE_OUTPUT="$(bash "$INDEX_SCRIPT" --platform android --feature-dir "$FEATURE_DIR" --slice US-1 2>&1)"
 DUPLICATE_SLICE_STATUS=$?
 set -e
 [ "$DUPLICATE_SLICE_STATUS" -ne 0 ] || fail "duplicate slice unexpectedly produced a context index"
@@ -117,7 +141,7 @@ mv "$FEATURE_DIR/feature_list.json.tmp" "$FEATURE_DIR/feature_list.json"
 awk '!/^\| SEC \|/' "$FEATURE_DIR/implementation-plan.md" > "$FEATURE_DIR/implementation-plan.md.tmp"
 mv "$FEATURE_DIR/implementation-plan.md.tmp" "$FEATURE_DIR/implementation-plan.md"
 set +e
-INCOMPLETE_RULE_OUTPUT="$(bash "$INDEX_SCRIPT" --feature-dir "$FEATURE_DIR" --slice US-1 2>&1)"
+INCOMPLETE_RULE_OUTPUT="$(bash "$INDEX_SCRIPT" --platform android --feature-dir "$FEATURE_DIR" --slice US-1 2>&1)"
 INCOMPLETE_RULE_STATUS=$?
 set -e
 [ "$INCOMPLETE_RULE_STATUS" -ne 0 ] || fail "incomplete rule matrix unexpectedly produced a context index"
