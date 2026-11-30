@@ -49,7 +49,7 @@ Before any task, identify its type and platform(s), read the matching workflow o
 | Harness documentation, rule, gate, or evidence changes | `.agents/skills/harness-retrospective/SKILL.md` |
 | App-side analytics event contracts | `.agents/skills/analytics-event-validator/SKILL.md` |
 | Controlled REST/GraphQL responses during mobile QA | `.agents/skills/api-mocking/SKILL.md` (WireMock) |
-| Port Android behavior or UI to iOS | `ios/.agents/workflows/android-to-ios-migration.md` |
+| Port Android behavior or UI to iOS | `.agents/workflows/android-to-ios-migration.md` |
 
 ## Skills Index (`.agents/skills/`; platform skills are listed in each platform index)
 - **Planning & Requirements**: `spec-driven-development`, `feature-specification`, `implementation-plan`
