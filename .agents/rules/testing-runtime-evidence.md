@@ -3,7 +3,7 @@
 Platform-neutral contract for runtime evidence. The concrete test APIs, runners, capture tooling,
 and commands are in the app files of split rule `RUNTIME-EVIDENCE` (Android: Compose test
 rules, instrumented runner, Roborazzi review captures; iOS: XCUITest, simulator runs, xcresult
-attachments).
+attachments, Swiftshot review captures).
 
 ## When to Load
 
@@ -81,7 +81,7 @@ UI appearance is approved by a conformance review, never by a screenshot golden.
 and a native render differ in text rasterization, hinting, anti-aliasing, and stroke rounding, so a
 pixel comparison between them is not a fair or passable gate. For every `UI_contract.md` state:
 
-- **Review capture**: a deterministic capture of the production UI at the state's Viewport (the Pen
+- **Review capture**: a deterministic capture of the production UI at the state's Viewport (the design
   frame's size and density) with its fixture, theme, locale, and font scale. Never resize a capture
   or an export to make them match.
 - **Structural check**: a test asserts that required test identifiers are present, ordered, visible,

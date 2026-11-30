@@ -209,7 +209,7 @@ $(rule_mapping)
 
 | Stage ID | Review capture (test#method) | Structural check (test#method) | Command |
 |---|---|---|---|
-| UI-01 | \`${UI_TEST_TARGET}/ShareInviteReviewCaptureTest.swift#expirySelected\` | \`${UNIT_TEST_TARGET}/ShareInviteStructureTest.swift#expirySelected\` | \`xcodebuild test -project ${APP_TARGET}.xcodeproj -scheme ${APP_TARGET} -only-testing:${UNIT_TEST_TARGET}/ShareInviteStructureTest -only-testing:${UI_TEST_TARGET}/ShareInviteReviewCaptureTest\` |
+| UI-01 | \`${APP_TARGET}/ReviewPreviews/ShareInviteReviewPreviews.swift#invite-expiry-selected\` | \`${UNIT_TEST_TARGET}/ShareInviteStructureTest.swift#expirySelected\` | \`swiftshot run --project ${APP_TARGET}.xcodeproj --scheme ${APP_TARGET} --devices "iPhone 16e" --previews "invite-expiry-selected" --output Build/ui-review\` and \`xcodebuild test -project ${APP_TARGET}.xcodeproj -scheme ${APP_TARGET} -only-testing:${UNIT_TEST_TARGET}/ShareInviteStructureTest\` |
 MD
 }
 
@@ -272,18 +272,19 @@ write_feature_plans
 python3 - "$W/test-plan.md" <<PY
 import sys
 p = sys.argv[1]; t = open(p).read()
-open(p, "w").write(t.replace("${UI_TEST_TARGET}/ShareInviteReviewCaptureTest.swift", "${UI_TEST_TARGET}/ShareInviteCaptureTest.swift"))
+open(p, "w").write(t.replace("${APP_TARGET}/ReviewPreviews/ShareInviteReviewPreviews.swift", "${APP_TARGET}/ShareInvitePreviews.swift"))
 PY
-expect_fail "review capture must be ${UI_TEST_TARGET}/" harness-planning implementation-plan .scratch/2026-11-09-share-expiry
+expect_fail "review capture must be ${APP_TARGET}/…/ReviewPreviews/" harness-planning implementation-plan .scratch/2026-11-09-share-expiry
 
 write_feature_plans
 expect_pass single-lane-generator testing .scratch/2026-11-09-share-expiry
 
 # ------------------------------------------------------------ UI conformance review
-mkdir -p "$ROOT/${APP_TARGET}/Views" "$ROOT/${UNIT_TEST_TARGET}" "$ROOT/${UI_TEST_TARGET}" "$W/evidence/ui"
+mkdir -p "$ROOT/${APP_TARGET}/Views" "$ROOT/${APP_TARGET}/ReviewPreviews" "$ROOT/${UNIT_TEST_TARGET}" "$W/evidence/ui"
 printf 'import SwiftUI\n\nstruct ShareInviteScreen: View {\n    var body: some View {\n        TopActionBar(title: "Share")\n        NoteCard(note: note)\n    }\n}\n' \
   > "$ROOT/${APP_TARGET}/Views/ShareInviteScreen.swift"
-printf 'import XCTest\n\nfinal class ShareInviteReviewCaptureTest: XCTestCase {}\n' > "$ROOT/${UI_TEST_TARGET}/ShareInviteReviewCaptureTest.swift"
+printf 'import SwiftUI\n\n#if DEBUG\n#Preview("invite-expiry-selected") {\n    ShareInviteScreen()\n}\n#endif\n' \
+  > "$ROOT/${APP_TARGET}/ReviewPreviews/ShareInviteReviewPreviews.swift"
 printf 'import XCTest\n\nfinal class ShareInviteStructureTest: XCTestCase {}\n' > "$ROOT/${UNIT_TEST_TARGET}/ShareInviteStructureTest.swift"
 png "$W/evidence/ui/invite-expiry-selected.png" 780 1688
 mkdir -p "$W/evidence/ui/compare"
@@ -301,7 +302,7 @@ write_report() {  # $1 decision
     "design_image": "design/share-invite.png",
     "review_capture": "evidence/ui/invite-expiry-selected.png",
     "comparison_image": "evidence/ui/compare/invite-expiry-selected.png",
-    "review_capture_test": "${UI_TEST_TARGET}/ShareInviteReviewCaptureTest.swift#expirySelected",
+    "review_capture_test": "${APP_TARGET}/ReviewPreviews/ShareInviteReviewPreviews.swift#invite-expiry-selected",
     "structural_check": "${UNIT_TEST_TARGET}/ShareInviteStructureTest.swift#expirySelected",
     "structural_result": "PASS", "reused_components": ["TopActionBar", "NoteCard"],
     "review_decision": "$1", "approved_by": "user", "approved_on": "2026-11-09",

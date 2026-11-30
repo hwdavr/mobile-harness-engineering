@@ -288,8 +288,10 @@ final class SearchImeTest: XCTestCase {
             "Setup and action | Required assertions | Exact command |\n|---|---|---|---|---|---|---|---|\n"
             f"| TC-01 | AC-001 | Instrumented UI | `{self.test_file}#testOpensAboveIme` | N/A — no API | Open IME | Results above IME | `xcodebuild test -project {APP_TARGET}.xcodeproj -scheme {APP_TARGET} -only-testing:{UI_TEST_TARGET}/SearchImeTest/testOpensAboveIme` |\n"
             "\n## UI State Verification\n\n| Stage ID | Review capture (test#method) | Structural check (test#method) | Command |\n|---|---|---|---|\n"
-            f"| UI-01 | `{UI_TEST_TARGET}/SearchReviewCaptureTest.swift#closed` | `{UNIT_TEST_TARGET}/SearchStructureTest.swift#closed` | "
-            f"`xcodebuild test -project {APP_TARGET}.xcodeproj -scheme {APP_TARGET} -only-testing:{UNIT_TEST_TARGET}/SearchStructureTest -only-testing:{UI_TEST_TARGET}/SearchReviewCaptureTest` |\n"
+            # Keyboard-closed: a Swiftshot #Preview capture. Keyboard-open: an XCUITest simulator capture.
+            f"| UI-01 | `{APP_TARGET}/ReviewPreviews/SearchReviewPreviews.swift#search-closed` | `{UNIT_TEST_TARGET}/SearchStructureTest.swift#closed` | "
+            f"`swiftshot run --project {APP_TARGET}.xcodeproj --scheme {APP_TARGET} --devices \"iPhone 16e\" --previews \"search-closed\"` and "
+            f"`xcodebuild test -project {APP_TARGET}.xcodeproj -scheme {APP_TARGET} -only-testing:{UNIT_TEST_TARGET}/SearchStructureTest` |\n"
             f"| UI-02 | `{UI_TEST_TARGET}/SearchReviewCaptureTest.swift#open` | `{UNIT_TEST_TARGET}/SearchStructureTest.swift#open` | "
             f"`xcodebuild test -project {APP_TARGET}.xcodeproj -scheme {APP_TARGET} -only-testing:{UNIT_TEST_TARGET}/SearchStructureTest -only-testing:{UI_TEST_TARGET}/SearchReviewCaptureTest` |\n"))
 

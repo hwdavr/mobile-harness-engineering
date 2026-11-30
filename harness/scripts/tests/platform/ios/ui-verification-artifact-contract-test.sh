@@ -37,12 +37,12 @@ valid() {
   cat > "$FIXTURE/ui_verification.json" <<JSON
 {
   "version": 1,
-  "capture": {"renderer": "robolectric", "density": "xhdpi", "theme": "light", "locale": "en-US", "font_scale": 1.0},
+  "capture": {"renderer": "swiftshot", "device": "iPhone 16e", "density": "3x", "theme": "light", "locale": "en-US", "font_scale": 1.0},
   "build_and_static_checks": {"assembleDebug": "PASS", "lintDebug": "PASS", "ktlintCheck": "PASS", "compose_rules": "PASS"},
   "state_results": [{
     "screen": "Share Invite", "state_id": "invite-expiry-selected", "design_image": "design/share-invite.png",
     "review_capture": "evidence/ui/invite-expiry-selected.png",
-    "review_capture_test": "${UI_TEST_TARGET}/ShareInviteReviewCaptureTest.swift#expirySelected",
+    "review_capture_test": "${APP_TARGET}/ReviewPreviews/ShareInviteReviewPreviews.swift#invite-expiry-selected",
     "structural_check": "${UNIT_TEST_TARGET}/ShareInviteStructureTest.swift#expirySelected",
     "structural_result": "PASS", "reused_components": ["TopActionBar"],
     "review_decision": "approved", "approved_by": "user", "approved_on": "2026-11-09",

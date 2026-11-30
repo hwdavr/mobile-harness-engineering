@@ -112,11 +112,12 @@ cat > "$W/test-plan.md" <<MD
 
 | Stage ID | Review capture (test#method) | Structural check (test#method) | Command |
 |---|---|---|---|
-| UI-01 | \`${UI_TEST_TARGET}/TransformReviewCaptureTest.swift#crop\` | \`${UNIT_TEST_TARGET}/TransformStructureTest.swift#crop\` | \`xcodebuild test -project ${APP_TARGET}.xcodeproj -scheme ${APP_TARGET} -only-testing:${UNIT_TEST_TARGET}/TransformStructureTest -only-testing:${UI_TEST_TARGET}/TransformReviewCaptureTest\` |
-| UI-02 | \`${UI_TEST_TARGET}/TransformReviewCaptureTest.swift#rotate\` | \`${UI_TEST_TARGET}/TransformRotateTest.swift#rotate\` | \`xcodebuild test -project ${APP_TARGET}.xcodeproj -scheme ${APP_TARGET} -only-testing:${UI_TEST_TARGET}/TransformReviewCaptureTest\` and \`xcodebuild test -project ${APP_TARGET}.xcodeproj -scheme ${APP_TARGET} -only-testing:${UI_TEST_TARGET}/TransformRotateTest/rotate\` |
+| UI-01 | \`${APP_TARGET}/ReviewPreviews/TransformReviewPreviews.swift#crop\` | \`${UNIT_TEST_TARGET}/TransformStructureTest.swift#crop\` | \`swiftshot run --project ${APP_TARGET}.xcodeproj --scheme ${APP_TARGET} --devices "iPhone 16" --previews "crop" --output Build/ui-review\` and \`xcodebuild test -project ${APP_TARGET}.xcodeproj -scheme ${APP_TARGET} -only-testing:${UNIT_TEST_TARGET}/TransformStructureTest\` |
+| UI-02 | \`${APP_TARGET}/ReviewPreviews/TransformReviewPreviews.swift#rotate\` | \`${UI_TEST_TARGET}/TransformRotateTest.swift#rotate\` | \`swiftshot run --project ${APP_TARGET}.xcodeproj --scheme ${APP_TARGET} --devices "iPhone 16" --previews "rotate" --output Build/ui-review\` and \`xcodebuild test -project ${APP_TARGET}.xcodeproj -scheme ${APP_TARGET} -only-testing:${UI_TEST_TARGET}/TransformRotateTest/rotate\` |
 MD
 printf 'func TransformScreen() {\n    ToolDial(value)\n    ActionChip(label)\n}\n' > "$FIXTURE/${APP_TARGET}/Views/TransformScreen.swift"
-touch "$FIXTURE/${UI_TEST_TARGET}/TransformReviewCaptureTest.swift" \
+mkdir -p "$FIXTURE/${APP_TARGET}/ReviewPreviews"
+touch "$FIXTURE/${APP_TARGET}/ReviewPreviews/TransformReviewPreviews.swift" \
   "$FIXTURE/${UNIT_TEST_TARGET}/TransformStructureTest.swift" \
   "$FIXTURE/${UI_TEST_TARGET}/TransformRotateTest.swift"
 png "$W/evidence/ui/crop.png" 860 1864
@@ -132,13 +133,13 @@ cat > "$W/ui_verification.json" <<JSON
   {"screen": "Transform", "state_id": "crop", "design_image": "design/mockup_crop.png",
    "review_capture": "evidence/ui/crop.png",
    "comparison_image": "evidence/ui/compare/crop.png",
-   "review_capture_test": "${UI_TEST_TARGET}/TransformReviewCaptureTest.swift#crop",
+   "review_capture_test": "${APP_TARGET}/ReviewPreviews/TransformReviewPreviews.swift#crop",
    "structural_check": "${UNIT_TEST_TARGET}/TransformStructureTest.swift#crop", "structural_result": "PASS",
    "review_decision": "approved", "approved_by": "user", "approved_on": "2026-11-09", "result": "PASS"},
   {"screen": "Transform", "state_id": "rotate", "design_image": "design/mockup_rotate.png",
    "review_capture": "evidence/ui/rotate.png",
    "comparison_image": "evidence/ui/compare/rotate.png",
-   "review_capture_test": "${UI_TEST_TARGET}/TransformReviewCaptureTest.swift#rotate",
+   "review_capture_test": "${APP_TARGET}/ReviewPreviews/TransformReviewPreviews.swift#rotate",
    "structural_check": "${UI_TEST_TARGET}/TransformRotateTest.swift#rotate", "structural_result": "PASS",
    "review_decision": "approved", "approved_by": "user", "approved_on": "2026-11-09", "result": "PASS"}
 ]}
@@ -218,13 +219,26 @@ expect_failure "UI state UI-01 lists ToolDial, but no UI file" full
 printf 'func TransformScreen() {\n    ToolDial(value)\n    ActionChip(label)\n}\n' > "$FIXTURE/${APP_TARGET}/Views/TransformScreen.swift"
 
 # Test plan verification targets
-sed 's@'"${UI_TEST_TARGET}"'/TransformReviewCaptureTest.swift#crop@'"${UI_TEST_TARGET}"'/TransformCaptureTest.swift#crop@' "$FIXTURE/original-test-plan" > "$W/test-plan.md"
-expect_failure "review capture must be ${UI_TEST_TARGET}/" full
+sed 's@'"${APP_TARGET}"'/ReviewPreviews/TransformReviewPreviews.swift#crop@'"${APP_TARGET}"'/TransformPreviews.swift#crop@' "$FIXTURE/original-test-plan" > "$W/test-plan.md"
+expect_failure "review capture must be ${APP_TARGET}/…/ReviewPreviews/" full
 cp "$FIXTURE/original-test-plan" "$W/test-plan.md"
 
-# Each state's command must select its review-capture and structural tests with -only-testing.
-sed 's@ -only-testing:'"${UI_TEST_TARGET}"'/TransformReviewCaptureTest`@`@' "$FIXTURE/original-test-plan" > "$W/test-plan.md"
-expect_failure "command must run xcodebuild test -only-testing for ${UI_TEST_TARGET}/TransformReviewCaptureTest.swift#crop" full
+# Each state's command must render its preview with swiftshot run and select its structural test.
+sed 's@ --previews "crop"@@' "$FIXTURE/original-test-plan" > "$W/test-plan.md"
+expect_failure "command must run swiftshot run --devices <device> --previews \"crop\"" full
+sed 's@ --devices "iPhone 16" --previews "crop"@ --previews "crop"@' "$FIXTURE/original-test-plan" > "$W/test-plan.md"
+expect_failure "command must run swiftshot run --devices <device> --previews \"crop\"" full
+sed 's@--previews "crop"@--previews "crop-dark"@' "$FIXTURE/original-test-plan" > "$W/test-plan.md"
+expect_failure "command must run swiftshot run --devices <device> --previews \"crop\"" full
+# Swiftshot's baseline commands compare against screenshot goldens; they are never the capture.
+sed 's@swiftshot run --project '"${APP_TARGET}"'.xcodeproj --scheme '"${APP_TARGET}"' --devices "iPhone 16" --previews "crop"@swiftshot record --project '"${APP_TARGET}"'.xcodeproj --scheme '"${APP_TARGET}"' --devices "iPhone 16" --previews "crop"@' "$FIXTURE/original-test-plan" > "$W/test-plan.md"
+expect_failure "must not run swiftshot verify/record/accept" full
+cp "$FIXTURE/original-test-plan" "$W/test-plan.md"
+sed 's@--previews "rotate" --output Build/ui-review`@--previews "rotate" --output Build/ui-review` and `swiftshot verify --previews "rotate"`@' "$FIXTURE/original-test-plan" > "$W/test-plan.md"
+expect_failure "must not run swiftshot verify/record/accept" full
+# Keyboard-open states may keep an XCUITest capture, selected with -only-testing.
+sed 's@`'"${APP_TARGET}"'/ReviewPreviews/TransformReviewPreviews.swift#crop`@`'"${UI_TEST_TARGET}"'/TransformReviewCaptureTests.swift#crop`@' "$FIXTURE/original-test-plan" > "$W/test-plan.md"
+expect_failure "command must run xcodebuild test -only-testing for ${UI_TEST_TARGET}/TransformReviewCaptureTests.swift#crop" full
 # A UI-test structural check selected from the unit-test bundle never runs.
 sed 's@-only-testing:'"${UI_TEST_TARGET}"'/TransformRotateTest@-only-testing:'"${UNIT_TEST_TARGET}"'/TransformRotateTest@' "$FIXTURE/original-test-plan" > "$W/test-plan.md"
 expect_failure "command must run xcodebuild test -only-testing for ${UI_TEST_TARGET}/TransformRotateTest.swift#rotate" full

@@ -1,6 +1,6 @@
 ---
 name: ui-verification
-description: Verify UI visual conformance to the approved design on each platform — Pen-frame captures, structural checks, registered components, user approval. No screenshot goldens.
+description: Verify UI visual conformance to the approved design on each platform — design-frame captures, structural checks, registered components, user approval. No screenshot goldens.
 ---
 
 # Skill — UI Verification (Conformance Review)
@@ -12,8 +12,8 @@ every affected platform. A design-tool export and a native render never match pi
 rasterization, hinting, anti-aliasing, stroke rounding), so appearance is approved by people and
 structure is checked by tests:
 
-1. **Review capture** — the production UI rendered at the state's Viewport (the Pen frame's size and
-   density) with its deterministic fixture. A `screen-frame` design is a whole screen: render the
+1. **Review capture** — the production UI rendered at the state's Viewport (the design frame's size and
+   density, whichever tool `UX/design-tool.json` selects) with its deterministic fixture. A `screen-frame` design is a whole screen: render the
    production screen (with the app's real scaffold/tab bar), never a component padded to the viewport.
 2. **Structural check** — required test identifiers present, ordered, visible, unclipped, with bounds
    within the contract tolerance (default 4pt/dp position/spacing, 5% size). Expected values come from
