@@ -1,11 +1,18 @@
 #!/usr/bin/env python3
-"""Claude Code hooks that enforce AGENTS.md rules inside the agent loop.
+"""Agent hooks (Claude Code and Codex) that enforce AGENTS.md rules inside the agent loop.
 
-Wired from `.claude/settings.json`. Each event reads the hook JSON on stdin.
+Wired from `.claude/settings.json` (Claude Code) and `.codex/hooks.json` (Codex, `--agent codex`).
+Each event reads the hook JSON on stdin. Codex edits arrive as `apply_patch` with the patch text in
+`tool_input.command`; every file the patch touches is checked, and the strictest decision wins.
 
-  pre-edit       PreToolUse  (Edit|Write|MultiEdit|NotebookEdit)
+  pre-edit       PreToolUse  (Claude: Edit|Write|MultiEdit|NotebookEdit; Codex: apply_patch)
                  - `.agents/{rules,workflows,skills}/` (common or app) → ask the user; deny when unattended
                  - app production source without an approved plan or quick-change intent → ask; deny when unattended
+                 - app secrets files → deny
+                 Codex hooks cannot ask, so "ask" becomes deny there. A user approves instruction files for
+                 a Codex session by launching it with HARNESS_APPROVED_INSTRUCTION_FILES="<path>,<path>".
+  pre-shell      PreToolUse  (Codex: Bash) — commands naming an app secrets file → deny
+                 (Claude Code denies those reads through settings.json and its sandbox)
   post-edit      PostToolUse (Edit|Write|MultiEdit)
                  - syntax of edited harness files (.sh, .py, .json)
                  - app source-rule checkers, reported only for the edited file
@@ -20,7 +27,8 @@ Wired from `.claude/settings.json`. Each event reads the hook JSON on stdin.
 Unattended means permission_mode bypassPermissions or dontAsk, or HARNESS_UNATTENDED=1 (set by the
 generator launchers): nobody can answer an "ask", so the hook denies instead.
 
-Usage: claude_hooks.py <pre-edit|post-edit|stop|session-start>   (hook JSON on stdin)
+Usage: claude_hooks.py <pre-edit|pre-shell|post-edit|stop|session-start> [--agent claude|codex]
+       (hook JSON on stdin; project root = $CLAUDE_PROJECT_DIR, $HARNESS_PROJECT_DIR, or this repo)
 """
 
 from __future__ import annotations
@@ -34,8 +42,12 @@ import tempfile
 from pathlib import Path
 
 SCRIPT_DIR = Path(__file__).resolve().parent
-ROOT = Path(os.environ.get("CLAUDE_PROJECT_DIR") or SCRIPT_DIR.parents[1]).resolve()
+ROOT = Path(os.environ.get("CLAUDE_PROJECT_DIR") or os.environ.get("HARNESS_PROJECT_DIR")
+            or SCRIPT_DIR.parents[1]).resolve()
 sys.path.insert(0, str(SCRIPT_DIR / "lib"))
+AGENT = "claude"  # set from --agent in __main__
+SECRET_PATH = re.compile(r"(?:^|[/\s'\"=])(?:local\.properties|Secrets\.xcconfig|[\w.-]*\.local\.xcconfig|\.env[\w.-]*)(?=$|[\s'\";|&)<>])")
+PATCH_FILE = re.compile(r"^\*\*\* (?:Add|Update|Delete) File: (.+?)\s*$|^\*\*\* Move to: (.+?)\s*$", re.M)
 
 PLATFORMS = ("android", "ios")
 UNATTENDED_MODES = {"bypassPermissions", "dontAsk"}
@@ -59,11 +71,21 @@ def read_event() -> dict:
     return json.loads(raw) if raw.strip() else {}
 
 
-def rel_path(event: dict) -> str | None:
+def edited_paths(event: dict) -> list[str]:
+    """Raw paths a tool call writes: Claude's file_path, or every file in a Codex apply_patch."""
     tool_input = event.get("tool_input") or {}
+    if not isinstance(tool_input, dict):
+        return []
     raw = tool_input.get("file_path") or tool_input.get("notebook_path")
-    if not raw:
-        return None
+    if raw:
+        return [raw]
+    command = tool_input.get("command") or tool_input.get("patch") or tool_input.get("input") or ""
+    if isinstance(command, list):
+        command = "\n".join(str(c) for c in command)
+    return [a or b for a, b in PATCH_FILE.findall(str(command))]
+
+
+def to_rel(raw: str, event: dict) -> str | None:
     path = Path(raw)
     if not path.is_absolute():
         path = Path(event.get("cwd") or ROOT) / path
@@ -71,6 +93,16 @@ def rel_path(event: dict) -> str | None:
         return path.resolve().relative_to(ROOT).as_posix()
     except ValueError:
         return None  # outside this project: not ours to gate
+
+
+def rel_paths(event: dict) -> list[str]:
+    return [r for r in (to_rel(p, event) for p in edited_paths(event)) if r is not None]
+
+
+def approved_instruction_files() -> set[str]:
+    """File-scoped instruction approval the user gave a Codex session at launch."""
+    raw = os.environ.get("HARNESS_APPROVED_INSTRUCTION_FILES", "")
+    return {p.strip().removeprefix("./") for p in raw.split(",") if p.strip()}
 
 
 def unattended(event: dict) -> bool:
@@ -160,25 +192,61 @@ def pre_decision(decision: str, reason: str) -> int:
     }})
 
 
-def pre_edit(event: dict) -> int:
-    rel = rel_path(event)
-    if rel is None:
-        return 0
+SEVERITY = {"allow": 0, "ask": 1, "deny": 2}
+SECRETS_REASON = ("{0} is an app secrets file. AGENTS.md: no secrets in source; agents never read or edit "
+                  "the untracked secrets config. Ask the user to change it themselves.")
+
+
+def edit_decision(rel: str, event: dict) -> tuple[str, str]:
+    if SECRET_PATH.search("/" + rel):
+        return "deny", SECRETS_REASON.format(rel)
     if INSTRUCTION_PATH.match(rel):
         reason = (f"AGENTS.md: editing instruction file {rel} needs explicit, file-scoped user approval. "
                   "Approve only if this exact file was in the list you approved.")
         if unattended(event):
-            return pre_decision("deny", reason + " Unattended sessions may not edit instruction files.")
-        return pre_decision("ask", reason)
+            return "deny", reason + " Unattended sessions may not edit instruction files."
+        if AGENT == "codex":
+            if rel in approved_instruction_files():
+                return "allow", ""
+            return "deny", (reason + " Codex hooks cannot ask: present the exact file list and changes to the "
+                            "user; after explicit approval they relaunch Codex with "
+                            "HARNESS_APPROVED_INSTRUCTION_FILES=\"<path>,<path>\" naming exactly those files.")
+        return "ask", reason
     for platform, src in main_source_dirs().items():
         if rel.startswith(src):
             if approved_workspaces():
-                return 0
+                return "allow", ""
             reason = (f"AGENTS.md: {rel} is {platform} production source, but no .scratch workspace has an "
                       "implementation-plan.md or quick-change intent.md with **Status**: Approved.")
             if unattended(event):
-                return pre_decision("deny", reason)
-            return pre_decision("ask", reason + " Approve only if you have approved this change.")
+                return "deny", reason
+            if AGENT == "codex":
+                return "deny", reason + " Get the user's approval of the plan or quick-change intent first."
+            return "ask", reason + " Approve only if you have approved this change."
+    return "allow", ""
+
+
+def pre_edit(event: dict) -> int:
+    decisions = [edit_decision(rel, event) for rel in rel_paths(event)]
+    if not decisions:
+        return 0
+    worst = max(SEVERITY[d] for d, _ in decisions)
+    if worst == 0:
+        return 0
+    decision = next(d for d, _ in decisions if SEVERITY[d] == worst)
+    reason = "\n".join(dict.fromkeys(r for d, r in decisions if SEVERITY[d] == worst))
+    return pre_decision(decision, reason)
+
+
+def pre_shell(event: dict) -> int:
+    """Codex Bash commands that name an app secrets file (Claude Code denies these via settings.json)."""
+    tool_input = event.get("tool_input") or {}
+    command = tool_input.get("command", "") if isinstance(tool_input, dict) else ""
+    if isinstance(command, list):
+        command = " ".join(str(c) for c in command)
+    m = SECRET_PATH.search(" " + str(command))
+    if m:
+        return pre_decision("deny", SECRETS_REASON.format(m.group(0).strip(" /'\"=")))
     return 0
 
 
@@ -254,27 +322,24 @@ def progress_feedback(rel: str) -> tuple[str | None, str | None]:
 
 
 def post_edit(event: dict) -> int:
-    rel = rel_path(event)
-    if rel is None:
-        return 0
-    problems = []
-    progress_problem, progress_context = progress_feedback(rel)
-    if progress_problem:
-        problems.append(progress_problem)
-    err = syntax_error(rel)
-    if err:
-        problems.append(f"Syntax error after editing {rel}:\n{err}")
-    findings, infra = app_rule_findings(rel)
-    if findings:
-        problems.append(f"Source-rule violations in {rel} (fix before continuing):\n" + "\n".join(findings[:40]))
+    problems, context = [], []
+    for rel in rel_paths(event):
+        progress_problem, progress_context = progress_feedback(rel)
+        if progress_problem:
+            problems.append(progress_problem)
+        err = syntax_error(rel)
+        if err:
+            problems.append(f"Syntax error after editing {rel}:\n{err}")
+        findings, infra = app_rule_findings(rel)
+        if findings:
+            problems.append(f"Source-rule violations in {rel} (fix before continuing):\n" + "\n".join(findings[:40]))
+        if infra:
+            context.append("Source-rule checkers did not run (not a pass):\n" + "\n".join(infra))
+        if progress_context:
+            context.append(progress_context)
     if problems:
         print("\n\n".join(problems), file=sys.stderr)
         return 2
-    context = []
-    if infra:
-        context.append("Source-rule checkers did not run (not a pass):\n" + "\n".join(infra))
-    if progress_context:
-        context.append(progress_context)
     if context:
         return emit({"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": "\n".join(context)}})
     return 0
@@ -375,10 +440,15 @@ def session_start(_event: dict) -> int:
     return 0
 
 
-EVENTS = {"pre-edit": pre_edit, "post-edit": post_edit, "stop": stop, "session-start": session_start}
+EVENTS = {"pre-edit": pre_edit, "pre-shell": pre_shell, "post-edit": post_edit, "stop": stop,
+          "session-start": session_start}
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2 or sys.argv[1] not in EVENTS:
-        print(f"usage: {Path(__file__).name} <{'|'.join(EVENTS)}>", file=sys.stderr)
+    args = sys.argv[1:]
+    if len(args) == 3 and args[1] == "--agent" and args[2] in ("claude", "codex"):
+        AGENT = args[2]
+        args = args[:1]
+    if len(args) != 1 or args[0] not in EVENTS:
+        print(f"usage: {Path(__file__).name} <{'|'.join(EVENTS)}> [--agent claude|codex]", file=sys.stderr)
         sys.exit(64)
-    sys.exit(EVENTS[sys.argv[1]](read_event()))
+    sys.exit(EVENTS[args[0]](read_event()))

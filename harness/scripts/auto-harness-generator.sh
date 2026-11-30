@@ -63,9 +63,8 @@ CODEX_NAME="codex"
 CODEX_BIN="codex"
 CODEX_INSTALL_CMD="npm install -g @openai/codex"
 CODEX_INSTALL_URL="https://developers.openai.com/codex"
-CODEX_INTERACTIVE_CMD="codex --yolo"
-CODEX_HEADLESS_CMD="codex exec --yolo"
-CODEX_BG_CMD="codex --yolo"
+# Sandboxed, approvals and hooks applied (lib/codex-launch.sh).
+source "$(dirname "$0")/lib/codex-launch.sh"
 
 # Patterns that indicate token/quota exhaustion (checked against agent stdout/stderr).
 QUOTA_ERROR_PATTERN='Individual.quota|quota.reached|rate.limit|429|RESOURCE_EXHAUSTED|token.*(exhaust|exceed|run.out|depleted)|insufficient.*(quota|credit|balance)|usage.*limit|daily.*limit|hit.*limit|Upgrade to Pro|purchase.*credits|out of credits|exceeded.*quota'
@@ -314,7 +313,7 @@ check_agent_quota() {
 import subprocess, sys
 try:
     p = subprocess.run(
-        ['codex', 'exec', '--yolo', 'ping'],
+        ['codex', 'exec', '--sandbox', 'read-only', '-c', 'approval_policy=never', 'ping'],
         stdin=subprocess.DEVNULL,
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,

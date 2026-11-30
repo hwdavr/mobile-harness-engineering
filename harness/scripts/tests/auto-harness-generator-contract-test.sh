@@ -45,7 +45,7 @@ write_fake_codex() {
 #!/usr/bin/env bash
 set -euo pipefail
 
-if [ "${3:-}" = "ping" ]; then
+if [ "${*: -1}" = "ping" ]; then  # quota probe: codex exec … ping
   if [ "${FAKE_MODE:-advance}" = "quota" ]; then
     printf 'quota.reached\n' >&2
     exit 9
@@ -142,6 +142,9 @@ create_fixture() {
   cp "$PROJECT_ROOT/harness/scripts/auto-harness-generator.sh" "$ACTIVE_FIXTURE/harness/scripts/"
   cp "$PROJECT_ROOT/harness/scripts/harness-generator-common.sh" "$ACTIVE_FIXTURE/harness/scripts/"
   cp "$PROJECT_ROOT/harness/scripts/check-feature-lifecycle.sh" "$ACTIVE_FIXTURE/harness/scripts/"
+  mkdir -p "$ACTIVE_FIXTURE/harness/scripts/lib"
+  cp "$PROJECT_ROOT/harness/scripts/lib/codex-launch.sh" "$PROJECT_ROOT/harness/scripts/lib/codex-headless.sh" \
+    "$PROJECT_ROOT/harness/scripts/lib/with-timeout.sh" "$ACTIVE_FIXTURE/harness/scripts/lib/"
   chmod +x "$ACTIVE_FIXTURE/harness/scripts/"*.sh
 
   printf '%s\n' \
@@ -173,6 +176,10 @@ create_fixture() {
 }
 JSON
 
+  # Headless Codex refuses to run when hook sources differ from HEAD, so the fixture is committed.
+  git -C "$ACTIVE_FIXTURE" init -q
+  git -C "$ACTIVE_FIXTURE" -c user.email=t@t -c user.name=t add -A >/dev/null
+  git -C "$ACTIVE_FIXTURE" -c user.email=t@t -c user.name=t commit -qm fixture
   write_fake_codex "$ACTIVE_FIXTURE/home"
   write_fake_agy "$ACTIVE_FIXTURE/home"
   cat > "$ACTIVE_FIXTURE/home/.local/bin/pbcopy" <<'FAKE_PBCOPY'
@@ -242,8 +249,10 @@ test_headless_drain() {
   [ "$LAST_STATUS" -eq 2 ] || fail_test "drain should finish with exit 2 when no tasks remain"
   assert_file_line_count "$ACTIVE_FIXTURE/codex.count" 2
   assert_file_line_count "$ACTIVE_FIXTURE/codex.args" 2
-  grep -Fqx 'exec --yolo' "$ACTIVE_FIXTURE/codex.args" ||
-    fail_test "headless Codex was not invoked as 'codex exec --yolo'"
+  grep -Fqx 'exec --sandbox' "$ACTIVE_FIXTURE/codex.args" ||
+    fail_test "headless Codex was not invoked as sandboxed 'codex exec --sandbox …'"
+  ! grep -q -- '--yolo\|--dangerously-bypass-approvals' "$ACTIVE_FIXTURE/codex.args" ||
+    fail_test "headless Codex must not bypass approvals or the sandbox"
   [ ! -d "$(lock_path "$ACTIVE_FIXTURE")" ] || fail_test "lock remained after a drained run"
 }
 
@@ -264,7 +273,7 @@ test_no_tty_opens_interactive_terminal() {
   assert_file_line_count "$ACTIVE_FIXTURE/codex.count" 0
   grep -Fq 'Terminal' "$ACTIVE_FIXTURE/osascript.args" ||
     fail_test "no-TTY invocation did not ask Terminal.app to launch"
-  grep -Fq 'exec codex --yolo "$(cat ' "$ACTIVE_FIXTURE/osascript.args" ||
+  grep -Fq 'exec codex --sandbox workspace-write --ask-for-approval on-request -c approvals_reviewer=user "$(cat ' "$ACTIVE_FIXTURE/osascript.args" ||
     fail_test "no-TTY launcher did not pass the harness prompt to interactive Codex"
   grep -Fq 'You are the Generator' "$ACTIVE_FIXTURE/osascript.args" ||
     fail_test "no-TTY launcher did not create the selected harness prompt"

@@ -1,0 +1,49 @@
+{
+  "description": "Harness gates (AGENTS.md): instruction-file and source-edit approval, secrets, edit feedback, completion gates, status bar. Same script as .claude/settings.json, run with --agent codex. Review and trust with /hooks.",
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume|clear|compact",
+        "hooks": [
+          { "type": "command", "command": "python3 \"$(git rev-parse --show-superproject-working-tree --show-toplevel | head -n 1)/harness/scripts/claude_hooks.py\" session-start --agent codex", "timeout": 30, "statusMessage": "Harness status" }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "^apply_patch$",
+        "hooks": [
+          { "type": "command", "command": "python3 \"$(git rev-parse --show-superproject-working-tree --show-toplevel | head -n 1)/harness/scripts/claude_hooks.py\" pre-edit --agent codex", "timeout": 15 }
+        ]
+      },
+      {
+        "matcher": "^Bash$",
+        "hooks": [
+          { "type": "command", "command": "python3 \"$(git rev-parse --show-superproject-working-tree --show-toplevel | head -n 1)/harness/scripts/claude_hooks.py\" pre-shell --agent codex", "timeout": 15 }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "^apply_patch$",
+        "hooks": [
+          { "type": "command", "command": "python3 \"$(git rev-parse --show-superproject-working-tree --show-toplevel | head -n 1)/harness/scripts/claude_hooks.py\" post-edit --agent codex", "timeout": 150, "statusMessage": "Harness edit checks" }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          { "type": "command", "command": "python3 \"$(git rev-parse --show-superproject-working-tree --show-toplevel | head -n 1)/harness/scripts/claude_hooks.py\" stop --agent codex", "timeout": 120, "statusMessage": "Harness completion gates" }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "hooks": [
+          { "type": "command", "command": "python3 \"$(git rev-parse --show-superproject-working-tree --show-toplevel | head -n 1)/harness/scripts/claude_hooks.py\" stop --agent codex", "timeout": 120 }
+        ]
+      }
+    ]
+  }
+}
