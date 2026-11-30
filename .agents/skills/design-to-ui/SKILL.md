@@ -9,17 +9,17 @@ The design-source procedure for the [`quick-change`](../../workflows/quick-chang
 kind when the target is a frame the user names. `quick-change` owns the entry check, the record
 (`intent.md`), the go-ahead, the gates, and closing; this skill supplies the frame-specific steps it
 calls and waives none of their gates. `$WS` below is the quick-change `$CHANGE_DIR`, an absolute path.
-A quick change touches one app: the record names it (Android or iOS). Steps 5 and 6 run from that
+A quick change touches one app: the record names it (Android or iOS). Steps 3 and 4 run from that
 app's root and use that app's skills. Invoke each skill with the Skill tool when available; otherwise
 read its complete `SKILL.md`, follow it, and record the missing interface once under `## Result`.
 
 | quick-change stage | Steps here |
 |---|---|
-| Stage 1 — Record (before the go-ahead) | 2 Resolve the design, 3 Minimal contract; the per-state differences go in the record's `## Differences` |
-| Stage 2 — Implement | 5 Implement |
-| Stage 3 — Gates | 6 Verify |
+| Stage 1 — Record (before the go-ahead) | 1 Resolve the design, 2 Minimal contract; the per-state differences go in the record's `## Differences` |
+| Stage 2 — Implement | 3 Implement |
+| Stage 3 — Gates | 4 Verify |
 
-## 2. Resolve the design (read-only)
+## 1. Resolve the design (read-only)
 
 - Use `ui-design-tool` to read `UX/design-tool.json` and load only its adapter. Never edit the
   design source in this skill.
@@ -29,7 +29,7 @@ read its complete `SKILL.md`, follow it, and record the missing interface once u
   are out of scope; say so.
 - Report fonts or assets the app lacks. A substituted export is not authoritative.
 
-## 3. Minimal contract
+## 2. Minimal contract
 
 In `$WS` create:
 
@@ -58,7 +58,7 @@ python3 harness/scripts/check-ui-contract.py "$WS/UI_contract.md" \
   --design-system <common-root>/docs/product/design_system.md --project-root .
 ```
 
-## 5. Implement
+## 3. Implement
 
 Invoke the app's UI-layer skill and follow its View, string, and resource steps plus the Done When
 items that apply to them:
@@ -79,7 +79,7 @@ applicable (no state change).
   `**Shared change**: Approved — …` in the record. Use the platform string mechanism (`stringResource()`
   on Android, `String(localized:)` on iOS) and the localization rules.
 
-## 6. Verify
+## 4. Verify
 
 Invoke the common `ui-verification` with `FEATURE_DIR=$WS`; the minimal contract and test plan stand
 in for the planned artifacts. The platform mechanics come from the app's `ui-verification` skill

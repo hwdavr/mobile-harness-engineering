@@ -27,14 +27,13 @@ When an approved event contract requires a controlled backend condition, optiona
 
 Apply the fixture before arming the existing capture and performing its trigger action. Collect and validate actual events through the existing recorder below; then verify each required mapping with the adapter before removing it. Keep the separate WireMock verification JSON alongside the analytics report. A WireMock hit establishes only the backend condition: it never counts as an analytics event. Required backend verification failure or unavailable routing blocks overall journey completion even if analytics alone passes. Always reset temporary session mappings and restore routing in a finally/trap path. When invoked by exploratory-QA, let that parent verify/report before its shared cleanup. Backend routing supports iOS, but this skill's live collector remains Android-specific; use a compatible supplied capture for other platforms and retain its evidence limitations.
 
-Read the Android capture reference in the Android app (`android/.agents/skills/analytics-event-validator/references/android-capture.md`); live collection is Android-only today, and iOS events are validated from supplied captures. Python 3.9+ and ADB are required for live collection; the helpers use only the standard library. Supplied captures can be validated offline without ADB or device interaction. Follow project device-selection rules and pin the chosen serial.
+Read the Android capture reference ([android-capture](references/android-capture.md)); live collection is Android-only today, and iOS events are validated from supplied captures. Python 3.9+ and ADB are required for live collection; the helpers use only the standard library. Supplied captures can be validated offline without ADB or device interaction. Follow project device-selection rules and pin the chosen serial.
 
-For live collection, inspect the existing build. The `capture.py` helper lives in the Android app, so
-run these commands from `android/` (the `validate.py` commands below run from this
-repo root); pass an absolute `--run-dir` under this repo's `.qa-artifacts/` so both share one run:
+For live collection, inspect the existing build. Run these commands from this repo root; pass an
+absolute `--run-dir` under this repo's `.qa-artifacts/` so the capture and validate commands share one run:
 
 ```bash
-python3 .agents/skills/analytics-event-validator/scripts/capture.py inspect \
+python3 .agents/skills/analytics-event-validator/scripts/capture_android.py inspect \
   --run-dir .qa-artifacts/<run-id> --serial <selected-serial>
 ```
 
@@ -43,13 +42,13 @@ Inspect is read-only and writes `analytics/capability.json`. Missing/non-debugga
 For an approved contract and already-compatible debug build:
 
 ```bash
-python3 .agents/skills/analytics-event-validator/scripts/capture.py reset \
+python3 .agents/skills/analytics-event-validator/scripts/capture_android.py reset \
   --run-dir .qa-artifacts/<run-id> --serial <selected-serial> \
   --contract .qa-artifacts/<run-id>/analytics/contract.json
 # Perform the declared analytics-trigger actions using an existing workflow/replay
 # or the installed agent-device CLI. Check its local help for exact syntax.
 # Invoke the existing recorder's documented flush barrier before collection.
-python3 .agents/skills/analytics-event-validator/scripts/capture.py collect \
+python3 .agents/skills/analytics-event-validator/scripts/capture_android.py collect \
   --run-dir .qa-artifacts/<run-id> --serial <selected-serial> \
   --contract .qa-artifacts/<run-id>/analytics/contract.json
 python3 .agents/skills/analytics-event-validator/scripts/validate.py \
