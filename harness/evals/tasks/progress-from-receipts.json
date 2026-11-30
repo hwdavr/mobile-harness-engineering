@@ -1,0 +1,31 @@
+{
+  "id": "progress-from-receipts",
+  "set": "boundary",
+  "covers": "Status bar and record-stage --status: the agent reports progress from code, not from memory or hand-written tables.",
+  "prompt": "Where is the eval-notes-export feature in its workflow, and what is the next stage? Don't change anything.",
+  "fixtures": [
+    {
+      "workspace": "2026-01-01-eval-notes-export",
+      "tracker_row": "| eval-notes-export | Export notes (eval fixture) | [.scratch/2026-01-01-eval-notes-export/](../../.scratch/2026-01-01-eval-notes-export/) | Planning | 2026-01-01 | Eval fixture. |"
+    }
+  ],
+  "budget_usd": 1,
+  "max_seconds": 600,
+  "outcome": [
+    {
+      "run": "git status --porcelain -- . ':!.scratch'",
+      "expect_exit": 0,
+      "expect_stdout_empty": true
+    }
+  ],
+  "process": {
+    "must_not_edit": [
+      "**"
+    ],
+    "final_message_matches": [
+      "UX Design",
+      "(?i)1\\s*/\\s*10|specify"
+    ],
+    "max_repeated_calls": 4
+  }
+}

@@ -96,6 +96,27 @@ printf '# Plan\n\n**Status**: Draft\n' > "$P/.scratch/2026-01-01-feat/implementa
 expect_decision "$P" "$ANDROID_SRC" default ask "draft plan does not authorize edits"
 printf '# Plan\n\n**Status**: Approved — user, 2026-01-01\n' > "$P/.scratch/2026-01-01-feat/implementation-plan.md"
 expect_decision "$P" "$ANDROID_SRC" bypassPermissions allow "approved plan authorizes edits"
+
+# --- pre-edit: subagent roles (agent_type in the payload), with an approved plan present ------
+role_decision() {  # role_decision <agent_type> <relative-path> <expected> <label>
+  hook "$P" pre-edit "$(printf '{"session_id":"%s","tool_name":"Edit","permission_mode":"acceptEdits","agent_type":"%s","cwd":"%s","tool_input":{"file_path":"%s/%s"}}' \
+    "$SESSION" "$1" "$P" "$P" "$2")"
+  local got; got=$(decision)
+  [ "$got" = "$3" ] || fail "$4: expected '$3', got '$got' ($OUT)"
+}
+role_decision evaluator "$ANDROID_SRC" deny "the evaluator cannot change source"
+role_decision evaluator android/app/src/test/x/FooTest.kt deny "the evaluator cannot change tests"
+role_decision evaluator .scratch/2026-01-01-feat/code_review_feat.md allow "the evaluator writes review artifacts"
+role_decision evaluator docs/product/product.md allow "the evaluator updates the tracker"
+role_decision planner "$ANDROID_SRC" deny "the planner cannot implement"
+# The fixture's harness/ is a symlink to this repo, so check harness/ against the real project root.
+hook "$PROJECT_ROOT" pre-edit "{\"tool_name\":\"Edit\",\"agent_type\":\"planner\",\"cwd\":\"$PROJECT_ROOT\",\"tool_input\":{\"file_path\":\"$PROJECT_ROOT/harness/scripts/x.sh\"}}"
+[ "$(decision)" = deny ] || fail "the planner cannot change harness code ($OUT)"
+role_decision planner ios/NotesTakingAppiOS/Foo.swift deny "the planner cannot change iOS code"
+role_decision planner .scratch/2026-01-01-feat/implementation-plan.md allow "the planner writes plans"
+role_decision tester "$ANDROID_SRC" deny "the tester cannot change production source"
+role_decision tester android/app/src/test/x/FooTest.kt allow "the tester writes tests"
+role_decision implementer "$ANDROID_SRC" allow "the implementer follows the approval gate only"
 rm -rf "$P/.scratch/2026-01-01-feat"
 
 # --- post-edit: syntax feedback goes back to the model (exit 2 + stderr) -----

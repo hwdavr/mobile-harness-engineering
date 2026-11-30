@@ -1,0 +1,114 @@
+#!/usr/bin/env python3
+"""Report what an agent session did, from its Claude Code or Codex session log.
+
+Shows the skills and instruction files it loaded, the harness gates it ran (and whether they
+passed), files it edited, repeated identical tool calls, and token use. This is the raw data for
+harness retrospectives and for grading the behavioural evals (harness/evals/).
+
+  session-report.py                          latest Claude Code session for this project (+ subagents)
+  session-report.py --agent codex            latest Codex session whose cwd is this project
+  session-report.py --latest 5               the five latest sessions, one report each
+  session-report.py <log.jsonl> [...]        specific logs (agent detected from the format)
+  session-report.py ... --json               machine-readable output
+
+The log formats are internal to each agent; unrecognised records are counted, never hidden.
+Exit codes: 0 ok, 1 no session found or unreadable log, 2 usage error.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent / "lib"))
+import session_log as sl  # noqa: E402
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def latest_claude(project: Path, n: int) -> list[list[Path]]:
+    d = sl.claude_project_dir(project)
+    mains = sorted(d.glob("*.jsonl"), key=lambda p: p.stat().st_mtime, reverse=True)[:n]
+    return [sl.claude_session_files(m) for m in mains]
+
+
+def latest_codex(project: Path, n: int) -> list[list[Path]]:
+    found = []
+    logs = sorted((Path.home() / ".codex/sessions").glob("*/*/*/rollout-*.jsonl"),
+                  key=lambda p: p.stat().st_mtime, reverse=True)
+    for log in logs:
+        with log.open(encoding="utf-8", errors="replace") as fh:
+            first = fh.readline()
+        try:
+            meta = json.loads(first).get("payload", {})
+        except json.JSONDecodeError:
+            continue
+        cwd = str(meta.get("cwd", ""))
+        if cwd == str(project) or cwd.startswith(str(project) + "/"):
+            found.append([log])
+            if len(found) == n:
+                break
+    return found
+
+
+def render(s: dict) -> str:
+    gates_ok = sum(1 for g in s["gates"] if g["ok"])
+    gates_bad = sum(1 for g in s["gates"] if g["ok"] is False)
+    lines = [f"# Session report — {s['agent']}", ""]
+    lines += [f"- Log: `{p}`" for p in s["sessions"]]
+    lines += ["", f"**Tool calls:** {sum(s['tool_calls'].values())} — " +
+              ", ".join(f"{k} {v}" for k, v in list(s["tool_calls"].items())[:12])]
+    lines += [f"**Skills invoked:** {', '.join(s['skills']) or 'none'}"]
+    lines += [f"**Skill files read directly:** {', '.join(s['skill_files_read']) or 'none'}"]
+    lines += [f"**Instruction files read:** {len(s['instructions_read'])}"]
+    lines += [f"  - `{p}`" for p in s["instructions_read"][:40]]
+    lines += [f"**Gates run:** {len(s['gates'])} ({gates_ok} passed, {gates_bad} failed, "
+              f"{len(s['gates']) - gates_ok - gates_bad} unknown)"]
+    lines += [f"  - {'PASS' if g['ok'] else 'FAIL' if g['ok'] is False else '????'} `{g['command'][:160]}`"
+              for g in s["gates"][:40]]
+    lines += [f"**Files edited:** {len(s['edited_files'])}"]
+    lines += [f"  - `{p}`" for p in s["edited_files"][:40]]
+    lines += [f"**Repeated identical calls (≥{sl.REPEAT_THRESHOLD}):** {len(s['repeated_calls'])}"]
+    lines += [f"  - {r['count']}× {r['tool']} `{r['input'][:120]}`" for r in s["repeated_calls"][:10]]
+    lines += [f"**Tokens:** " + (", ".join(f"{k} {v:,}" for k, v in s["tokens"].items()) or "not recorded")]
+    lines += [f"**Unrecognised records:** {s['unparsed']}"]
+    return "\n".join(lines)
+
+
+def main(argv: list[str]) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("logs", nargs="*", type=Path)
+    ap.add_argument("--agent", choices=("claude", "codex"), default="claude")
+    ap.add_argument("--project", type=Path, default=ROOT)
+    ap.add_argument("--latest", type=int, default=1)
+    ap.add_argument("--json", action="store_true")
+    args = ap.parse_args(argv)
+    if args.latest < 1:
+        print("FAIL: --latest must be at least 1", file=sys.stderr)
+        return 2
+
+    if args.logs:
+        groups = [[p] for p in args.logs]
+    elif args.agent == "claude":
+        groups = latest_claude(args.project.resolve(), args.latest)
+    else:
+        groups = latest_codex(args.project.resolve(), args.latest)
+    if not groups:
+        print(f"FAIL: no {args.agent} session log found for {args.project}", file=sys.stderr)
+        return 1
+    try:
+        summaries = [sl.summarize(g) for g in groups]
+    except (sl.LogFormatError, OSError) as exc:
+        print(f"FAIL: {exc}", file=sys.stderr)
+        return 1
+    if args.json:
+        print(json.dumps(summaries if len(summaries) > 1 else summaries[0], indent=2))
+    else:
+        print("\n\n".join(render(s) for s in summaries))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

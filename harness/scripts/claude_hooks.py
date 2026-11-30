@@ -9,6 +9,8 @@ Each event reads the hook JSON on stdin. Codex edits arrive as `apply_patch` wit
                  - `.agents/{rules,workflows,skills}/` (common or app) → ask the user; deny when unattended
                  - app production source without an approved plan or quick-change intent → ask; deny when unattended
                  - app secrets files → deny
+                 - subagent roles (payload agent_type): evaluator writes only review artifacts, planner no
+                   app or harness code, tester no production source → deny
                  Codex hooks cannot ask, so "ask" becomes deny there. A user approves instruction files for
                  a Codex session by launching it with HARNESS_APPROVED_INSTRUCTION_FILES="<path>,<path>".
   pre-shell      PreToolUse  (Codex: Bash) — commands naming an app secrets file → deny
@@ -197,9 +199,33 @@ SECRETS_REASON = ("{0} is an app secrets file. AGENTS.md: no secrets in source; 
                   "the untracked secrets config. Ask the user to change it themselves.")
 
 
+def role_decision(rel: str, event: dict) -> tuple[str, str] | None:
+    """Write scope of the harness subagent roles (.claude/agents, .codex/agents), by the caller's agent_type.
+
+    evaluator  review artifacts only: `.scratch/**` and the tracker in `docs/product/product.md`
+    planner    planning artifacts: anything except the app trees (`android/`, `ios/`) and `harness/`
+    tester     test code and evidence: never app production source, even with an approved plan
+    implementer and the main agent: no extra limit (the approval gates above still apply)
+    """
+    role = str(event.get("agent_type") or "")
+    if role == "evaluator" and not (rel.startswith(".scratch/") or rel == "docs/product/product.md"):
+        return "deny", (f"The evaluator reviews; it does not change {rel}. It may write only review artifacts "
+                        "under .scratch/ and the tracker row in docs/product/product.md. Record the finding instead.")
+    if role == "planner" and rel.split("/", 1)[0] in ("android", "ios", "harness"):
+        return "deny", (f"The planner does not implement: {rel} is app or harness code. Put the change in the "
+                        "implementation plan for the implementer.")
+    if role == "tester" and any(rel.startswith(src) for src in main_source_dirs().values()):
+        return "deny", (f"The tester writes tests and evidence, not production source ({rel}). Report the "
+                        "defect for the implementer instead.")
+    return None
+
+
 def edit_decision(rel: str, event: dict) -> tuple[str, str]:
     if SECRET_PATH.search("/" + rel):
         return "deny", SECRETS_REASON.format(rel)
+    role = role_decision(rel, event)
+    if role:
+        return role
     if INSTRUCTION_PATH.match(rel):
         reason = (f"AGENTS.md: editing instruction file {rel} needs explicit, file-scoped user approval. "
                   "Approve only if this exact file was in the list you approved.")

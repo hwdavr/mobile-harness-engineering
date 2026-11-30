@@ -6,3 +6,6 @@ __pycache__/
 
 # Raw QA run output; cite results in workspace summaries instead (see .agents/rules/artifact-retention.md)
 .qa-artifacts/
+
+# Behavioural eval run reports (harness/scripts/run-evals.py); cite them, don't commit them
+harness/evals/results/
