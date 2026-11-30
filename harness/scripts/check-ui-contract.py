@@ -26,6 +26,7 @@ import harness_platform  # noqa: E402  (harness/scripts/lib/harness_platform.py)
 # Set from --platform in main(); the app's platform adapter and its UI_CONTRACT rules.
 ADAPTER = None
 UI = None
+PLATFORM = None
 
 
 STATE_COLUMNS = [
@@ -331,7 +332,7 @@ def ime_runtime(inventory, test_plan, runtime, project_root):
 
 
 def validate(contract, spec, plan, report, test_plan=None, runtime=False, project_root=None,
-             inventory_only=False, design_system=None):
+             inventory_only=False, design_system=None, evidence_root="evidence/ui"):
     if UI is None:
         use_platform()
     if inventory_only and (plan or report or runtime):
@@ -430,7 +431,7 @@ def validate(contract, spec, plan, report, test_plan=None, runtime=False, projec
         if not test_plan:
             fail("conformance review validation requires --test-plan")
         verification = verification or verification_targets(test_plan, stages)
-        validate_report(report, rows, verification, runtime, project_root)
+        validate_report(report, rows, verification, runtime, project_root, evidence_root)
     if inventory_only:
         print(f"PASS: {len(states)} UI state(s) defined before Pen design; only design references may be Pending.")
     else:
@@ -449,7 +450,20 @@ def validate_component_usage(plan, reused_by_stage, project_root):
                 break
             cells = [clean(cell) for cell in line.strip().strip("|").split("|")] if line.startswith("|") else []
             if len(cells) >= 2 and cells[0] == "UI":
-                ui_files += [clean(part) for part in cells[1].split(",") if clean(part)]
+                # Shared plans list each platform's files in one cell (comma or semicolon separated); keep this platform's.
+                # A bare file name inherits the platform root of the path before it in the same cell.
+                current_root = None
+                for part in re.split(r"[,;]", cells[1]):
+                    name = clean(part).strip("`").strip()
+                    if not name:
+                        continue
+                    head = name.split("/", 1)[0]
+                    if head in ("android", "ios") and "/" in name:
+                        current_root = head
+                        name = name[len(head) + 1:]
+                    if current_root not in (None, PLATFORM):
+                        continue
+                    ui_files.append(name)
     sources = ""
     for name in ui_files:
         candidates = [project_root / name] + list((project_root / ADAPTER.MAIN_SOURCE_DIR).rglob(Path(name).name))
@@ -464,7 +478,14 @@ def validate_component_usage(plan, reused_by_stage, project_root):
 
 
 def verification_targets(test_plan, stages):
-    rows = table(test_plan, "UI State Verification", VERIFY_COLUMNS)
+    lines = test_plan.read_text(encoding="utf-8").splitlines()
+    heading = f"UI State Verification — {PLATFORM}"
+    has_platform_sections = any(re.fullmatch(r"## UI State Verification — (android|ios)", line.strip()) for line in lines)
+    if has_platform_sections and not any(line.strip() == f"## {heading}" for line in lines):
+        fail(f"{test_plan} is missing ## {heading}")
+    if not has_platform_sections:
+        heading = "UI State Verification"
+    rows = table(test_plan, heading, VERIFY_COLUMNS)
     found = {row["Stage ID"] for row in rows}
     if len(found) != len(rows) or found != stages:
         fail(f"test-plan UI State Verification differs from contract: missing {sorted(stages - found)}, extra {sorted(found - stages)}")
@@ -487,9 +508,10 @@ def verification_targets(test_plan, stages):
 
 def use_platform(platform=None):
     """Select the platform adapter (default: $HARNESS_PLATFORM); main() calls it from --platform."""
-    global ADAPTER, UI
+    global ADAPTER, UI, PLATFORM
     if platform is None:
         platform, _ = harness_platform.pop_platform([])
+    PLATFORM = platform
     ADAPTER = harness_platform.load(platform)
     UI = ADAPTER.UI_CONTRACT
 
@@ -501,7 +523,7 @@ def validate_screen_frame_capture(project_root, review_target, state_id, state_c
     check(UI.screen_frame_capture_error(project_root, review_target, state_id, state_controls))
 
 
-def validate_report(report, rows, targets, runtime, project_root):
+def validate_report(report, rows, targets, runtime, project_root, evidence_root="evidence/ui"):
     if not report.is_file():
         fail(f"missing {report}")
     data = json.loads(report.read_text(encoding="utf-8"))
@@ -512,7 +534,7 @@ def validate_report(report, rows, targets, runtime, project_root):
     result_keys = {(item.get("screen"), item.get("state_id")) for item in results}
     if len(result_keys) != len(results) or result_keys != set(by_key):
         fail(f"UI verification states differ from contract: missing {set(by_key) - result_keys}, extra {result_keys - set(by_key)}")
-    findings = report.parent / "evidence/ui/compare/findings.md"
+    findings = report.parent / evidence_root / "compare/findings.md"
     if not findings.is_file():
         fail(f"missing {findings} (record the pre-review findings for every state before user approval)")
     findings_text = findings.read_text(encoding="utf-8")
@@ -525,8 +547,8 @@ def validate_report(report, rows, targets, runtime, project_root):
         if item.get("design_image") != row["Design image"]:
             fail(f"UI verification design image differs for {key[1]}")
         capture_ref = item.get("review_capture", "")
-        if not isinstance(capture_ref, str) or not capture_ref.startswith("evidence/") or ".." in Path(capture_ref).parts:
-            fail(f"UI state {key[1]} review_capture must stay under evidence/")
+        if not isinstance(capture_ref, str) or not capture_ref.startswith(evidence_root + "/") or ".." in Path(capture_ref).parts:
+            fail(f"UI state {key[1]} review_capture must stay under {evidence_root}/")
         capture = report.parent / capture_ref
         if not capture.is_file():
             fail(f"missing review capture for {key[1]}: {capture}")
@@ -542,8 +564,8 @@ def validate_report(report, rows, targets, runtime, project_root):
         if item.get("structural_check") != targets[stage]["structural"] or item.get("structural_result") != "PASS":
             fail(f"UI state {key[1]} needs a passing structural_check {targets[stage]['structural']}")
         comparison_ref = item.get("comparison_image", "")
-        if comparison_ref != f"evidence/ui/compare/{key[1]}.png":
-            fail(f"UI state {key[1]} comparison_image must be evidence/ui/compare/{key[1]}.png")
+        if comparison_ref != f"{evidence_root}/compare/{key[1]}.png":
+            fail(f"UI state {key[1]} comparison_image must be {evidence_root}/compare/{key[1]}.png")
         comparison = report.parent / comparison_ref
         if not comparison.is_file():
             fail(f"missing side-by-side comparison for {key[1]}: {comparison} (run {ADAPTER.UI_COMPARISON_SCRIPT})")
@@ -576,10 +598,11 @@ if __name__ == "__main__":
     parser.add_argument("--runtime", action="store_true")
     parser.add_argument("--project-root", type=Path)
     parser.add_argument("--inventory", action="store_true", help="Validate complete state behavior before Pen assets exist")
+    parser.add_argument("--evidence-root", default="evidence/ui", help="Workspace-relative evidence folder (per platform: evidence/<platform>/ui)")
     args = parser.parse_args(argv)
     try:
         validate(args.contract, args.spec, args.plan, args.report, args.test_plan, args.runtime,
-                 args.project_root, args.inventory, args.design_system)
+                 args.project_root, args.inventory, args.design_system, args.evidence_root)
     except (ValueError, json.JSONDecodeError) as error:
         print(f"FAIL: {error}", file=sys.stderr)
         sys.exit(1)

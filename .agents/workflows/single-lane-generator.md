@@ -80,7 +80,6 @@ In `summary.md` add `## Product Requirement Reconciliation` with columns `Capabi
 ```bash
 python3 harness/scripts/check-product-docs.py --change-dir "$FEATURE_DIR" --summary "$FEATURE_DIR/summary.md"
 bash harness/scripts/check-feature-lifecycle.sh
-bash harness/scripts/check-harness-metrics.sh --validate "$FEATURE_DIR/summary.md"
 ```
 
 Set the tracker row to `Complete` only after these pass. Then apply rule `RETENTION` with

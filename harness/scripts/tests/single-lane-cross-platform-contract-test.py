@@ -1,0 +1,36 @@
+#!/usr/bin/env python3
+"""Shared acceptance plans select the target platform without dropping coverage."""
+import importlib.util
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+
+script = Path(__file__).resolve().parents[1] / 'check-single-lane-traceability.py'
+spec = importlib.util.spec_from_file_location('single_lane', script)
+module = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(module)
+
+class Adapter:
+    def __init__(self, platform): self.platform = platform
+    def single_lane_target(self, test_id, filename, method):
+        return None if filename == self.platform else 'wrong platform target'
+    def single_lane_command_error(self, *args): return None
+
+class CrossPlatform(unittest.TestCase):
+    def test_platform_sections_and_missing_section(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            header = module.HEADER + '\n|---|---|---|---|---|---|---|---|\n'
+            def section(platform):
+                return f'## Acceptance Test Cases — {platform}\n\n' + header + f'| TC-01 | AC-001 | UI | {platform}#test | N/A — no API | launch | visible | run |\n'
+            plan = root / 'test-plan.md'
+            plan.write_text(section('android') + '\n' + section('ios'))
+            for platform in ('android', 'ios'):
+                with patch.object(module.harness_platform, 'pop_platform', return_value=(platform, [folder, '--planning', folder])), patch.object(module.harness_platform, 'load', return_value=Adapter(platform)):
+                    module.main([])
+            plan.write_text(section('android'))
+            with patch.object(module.harness_platform, 'pop_platform', return_value=('ios', [folder, '--planning', folder])), patch.object(module.harness_platform, 'load', return_value=Adapter('ios')):
+                with self.assertRaises(SystemExit): module.main([])
+
+if __name__ == '__main__': unittest.main()

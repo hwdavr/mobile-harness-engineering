@@ -233,12 +233,20 @@ require_testing_evidence() {
 }
 
 require_ui_verification() {
+  # A shared Android and iOS plan has one conformance report and evidence folder per platform.
+  local report_name="ui_verification.json"
+  local evidence_root="evidence/ui"
+  if grep -Fxq "## UI State Verification — $HARNESS_PLATFORM" "$TEST_PLAN"; then
+    report_name="ui_verification.$HARNESS_PLATFORM.json"
+    evidence_root="evidence/$HARNESS_PLATFORM/ui"
+  fi
   require_file "UI_contract.md" "per-state UI design contract"
-  require_file "ui_verification.json" "UI conformance review report"
-  bash "$SCRIPT_DIR/check-ui-verification-artifact.sh" "$DOCS_DIR"
+  require_file "$report_name" "UI conformance review report"
+  bash "$SCRIPT_DIR/check-ui-verification-artifact.sh" "$DOCS_DIR" "$report_name"
   python3 "$SCRIPT_DIR/check-ui-contract.py" "$DOCS_DIR/UI_contract.md" --spec "$COMPOSED_SPEC" \
     --design-system "$(harness_product_root "$WORKSPACE_ROOT")/docs/product/design_system.md" \
-    --plan "$PLAN" --report "$DOCS_DIR/ui_verification.json" --test-plan "$TEST_PLAN" \
+    --plan "$PLAN" --report "$DOCS_DIR/$report_name" --test-plan "$TEST_PLAN" \
+    --evidence-root "$evidence_root" \
     --runtime --project-root "$PROJECT_ROOT"
 }
 
@@ -420,13 +428,20 @@ require_production_journey() {
   local post_return_assertion
   local test_path
 
-  boundary=$(awk '
-    /^## Production Journey Boundary[[:space:]]*$/ { in_boundary = 1; next }
+  # A shared Android and iOS plan declares one boundary per platform
+  # ("## Production Journey Boundary — <platform>"); each platform reads its own section.
+  # A single generic section remains valid for single-platform plans.
+  local heading_pattern="^## Production Journey Boundary[[:space:]]*\$"
+  if grep -Eq "^## Production Journey Boundary — ${HARNESS_PLATFORM}[[:space:]]*\$" "$artifact"; then
+    heading_pattern="^## Production Journey Boundary — ${HARNESS_PLATFORM}[[:space:]]*\$"
+  fi
+  boundary=$(awk -v pattern="$heading_pattern" '
+    $0 ~ pattern { in_boundary = 1; next }
     in_boundary && /^## / { exit }
     in_boundary { print }
   ' "$artifact")
   if [ -z "$boundary" ]; then
-    echo "FAIL: $artifact requires a '## Production Journey Boundary' section for NAV-scoped testing." >&2
+    echo "FAIL: $artifact requires a '## Production Journey Boundary' section (or '## Production Journey Boundary — $HARNESS_PLATFORM') for NAV-scoped testing." >&2
     exit 1
   fi
 

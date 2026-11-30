@@ -20,7 +20,7 @@ class ProductDocsContractTest(unittest.TestCase):
         self.requirements.mkdir(parents=True)
         (self.requirements / "README.md").write_text("# Requirements\n")
         self.capability = self.requirements / "stickers.md"
-        self.capability.write_text("# Stickers\n\n**Capability ID**: `stickers`\n\n## User goal\nDecorate photos.\n\n## Requirements\nPlace overlays.\n\n## Planned changes\nNone.\n\n## References\n[Index](../product.md)\n")
+        self.capability.write_text("# Stickers\n\n**Capability ID**: `stickers`\n\n## User goal\nDecorate photos.\n\n## Requirements\nPlace overlays.\n\n## Planned changes\nNone.\n\n")
         self.index = self.root / "docs/product/product.md"
         self.index.write_text("# Product\n[Stickers](requirements/stickers.md)\n")
 

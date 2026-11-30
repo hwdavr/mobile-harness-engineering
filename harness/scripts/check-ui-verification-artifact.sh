@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Validates the shape of a workspace's ui_verification.json conformance review.
 # Cross-checks against UI_contract.md and test-plan.md live in check-ui-contract.py --report.
-# Usage: bash harness/scripts/check-ui-verification-artifact.sh <workspace>
+# Usage: bash harness/scripts/check-ui-verification-artifact.sh <workspace> [report-file-name]
 set -euo pipefail
 
 WORKSPACE="${1:-}"
 [ -n "$WORKSPACE" ] || { echo "Usage: $0 <workspace>" >&2; exit 2; }
-REPORT="$WORKSPACE/ui_verification.json"
+REPORT="$WORKSPACE/${2:-ui_verification.json}"
 
 python3 - "$REPORT" <<'PY'
 import json, re, sys

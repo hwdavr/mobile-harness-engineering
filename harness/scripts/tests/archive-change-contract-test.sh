@@ -49,9 +49,6 @@ The app SHALL show the legacy toolbar.
 - **WHEN** Draw mode starts
 - **THEN** the legacy toolbar shows
 
-## References
-
-- [Product index](../product.md)
 MD
   printf '%s\n' '# brush-presets — Brush presets' '' '**Status**: Approved — user, 2026-11-20' > "$W/intent.md"
   cat > "$W/specs/drawing.md" <<'MD'
@@ -107,7 +104,7 @@ grep -Fq "FR-003" "$REQ/drawing.md" && fail_test "REMOVED not applied"
 grep -Fq "### Requirement: FR-004 Brush presets" "$REQ/drawing.md" || fail_test "ADDED not applied"
 grep -Eq "^## (ADDED|MODIFIED|REMOVED) Requirements" "$REQ/drawing.md" && fail_test "delta heading left behind"
 grep -Fq '**Updated**: 2026-11-21' "$REQ/drawing.md" || fail_test "Updated date not set"
-grep -Fq ".scratch/2026-11-20-brush-presets/" "$REQ/drawing.md" || fail_test "workspace not linked in References"
+grep -Fq "## References" "$REQ/drawing.md" && fail_test "archive added a References section"
 grep -Fq '**Capability ID**: `brush-presets`' "$REQ/brush-presets.md" || fail_test "new capability not created"
 grep -Fq '**Status**: Archived — 2026-11-21' "$W/intent.md" || fail_test "intent not archived"
 [ "$(grep -n '^### Requirement:' "$REQ/drawing.md" | sed 's/.*: //' | cut -d' ' -f1 | tr '\n' ' ')" = "FR-001 FR-002 FR-004 " ] ||
@@ -134,7 +131,7 @@ expect_failure "a new capability needs"
 # Legacy table capability: ADDED works, MODIFIED/REMOVED require conversion.
 setup
 printf '%s\n' '# Drawing' '' '**Capability ID**: `drawing`' '**Updated**: x' '' '## User goal' '' 'g' '' '## Requirements' '' \
-  '| Feature | Status |' '|---|---|' '| Pen | Done |' '' '## References' '' '- [p](../product.md)' > "$REQ/drawing.md"
+  '| Feature | Status |' '|---|---|' '| Pen | Done |' > "$REQ/drawing.md"
 expect_failure "convert it first"
 printf '%s\n' '## ADDED Requirements' '' '### Requirement: FR-001 Presets' 'The app SHALL save presets.' '' \
   '#### Scenario: AC-001 Save' '- **WHEN** saved' '- **THEN** listed' > "$W/specs/drawing.md"

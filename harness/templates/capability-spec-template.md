@@ -42,8 +42,4 @@ The app SHALL <one observable behavior>.
 - **THEN** <observable outcome>
 - **AND** <additional outcome>
 
-## References
-
-- [Product index and lifecycle tracker](../product.md)
-- [<change-id>](<../../../.scratch/<YYYY-MM-DD>-<change-id>/>) — change that delivered or last changed this capability.
 ```

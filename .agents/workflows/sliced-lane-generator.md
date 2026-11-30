@@ -113,20 +113,19 @@ Update repository history, project task logs, and product documentation to refle
         *   If every feature in `$FEATURE_DIR/feature_list.json` is now `passing`, update the Harness Feature Tracker status to `To be reviewed` in place and update its date/notes (do not move or rename the workspace). **NEVER transition directly to `To be human reviewed`** — only the Evaluator agent (via `harness-evaluation`) is authorized to make that transition after scoring. Otherwise, keep the Harness Feature Tracker `In Progress` while slices remain.
         *   Run `bash harness/scripts/check-feature-lifecycle.sh` after the tracker update. Do not claim completion or commit if it fails.
     3. If the shipped slice has `production_journey.required: true`, register the journey in `docs/product/journey-registry.yaml` using the values from the test plan's Production Journey Planning Contract. Run `bash harness/scripts/check-journey-registry.sh --platform <android|ios> --validate` to confirm the entry is well-formed.
-    4. Populate the `## Observability & Execution Metrics` section directly in `$FEATURE_DIR/summary_{feature_id}.md` (following [`harness/templates/summary-template.md`](../../harness/templates/summary-template.md), recording model name, duration, files modified, commands executed, retries, and the embedded `json:metrics` block). Run `bash harness/scripts/check-harness-metrics.sh --validate "$FEATURE_DIR/summary_{feature_id}.md"` to verify metrics integrity.
 
-    5. Commit only the **source code, test changes, and product documentation** for the implemented feature:
+    4. Commit only the **source code, test changes, and product documentation** for the implemented feature:
         ```bash
         git commit -m "feat(<area>): <short description of implemented feature>"
         ```
-    6. **Update `$FEATURE_DIR/summary_{feature_id}.md`** to mark the **Update State** stage status to completed (✅), logging the commit hash and verification execution outcome.
+    5. **Update `$FEATURE_DIR/summary_{feature_id}.md`** to mark the **Update State** stage status to completed (✅), logging the commit hash and verification execution outcome.
 *   **Objective**: Ensure all state updates are backed by mechanical, verifiable evidence. The stable product workspace remains at the same path throughout delivery.
 
 ### Stage 8 — Clean Exit
 Ensure that the final repository state is clean, verified, and fully prepared for the next developer or agent session.
 
 > [!IMPORTANT]
-> Follow [`clean-state-checklist-template.md`](../../harness/templates/clean-state-checklist-template.md) (Core + triggered sections; omit with `N/A — <reason>`). Produce `$FEATURE_DIR/session-handoff.md` per [`session-handoff-template.md`](../../harness/templates/session-handoff-template.md). Run `bash harness/scripts/check-harness-metrics.sh --validate "$FEATURE_DIR/summary_{feature_id}.md"`. Never move the feature directory.
+> Follow [`clean-state-checklist-template.md`](../../harness/templates/clean-state-checklist-template.md) (Core + triggered sections; omit with `N/A — <reason>`). Produce `$FEATURE_DIR/session-handoff.md` per [`session-handoff-template.md`](../../harness/templates/session-handoff-template.md). Never move the feature directory.
 
 *   **Action**:
     1. Verify all checklist criteria, reference fresh Test and Code Quality evidence, and write `$FEATURE_DIR/session-handoff.md`. Re-run only a verification command invalidated by a later relevant change.

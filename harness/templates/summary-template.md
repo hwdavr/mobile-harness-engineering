@@ -78,26 +78,3 @@ Use `Not run` here until execution; missing runtime/hooks/receipts cannot PASS.
 
 Keep detailed observations and evidence links in this summary; verbose captures/reports remain
 under `.qa-artifacts/<run-id>/`. Omit this section when no ephemeral cases are planned.
-
-## Observability & Execution Metrics
-
-Keep one authoritative machine-readable metrics block. Prose may summarize exceptional failures
-or retries but must not duplicate every stage value.
-
-```json:metrics
-{
-  "slice_id": "<US-X or task-id>",
-  "model": "<Model Name>",
-  "total_duration_sec": 0,
-  "files_read_count": 0,
-  "files_modified_count": 0,
-  "commands_executed": 0,
-  "first_pass_command_rate": 0,
-  "gate_retries_total": 0,
-  "gate_failure_causes": [],
-  "tokens_estimated": 0,
-  "stages": {
-    "<stage-id>": {"duration_sec": 0, "retries": 0, "commands": 0}
-  }
-}
-```

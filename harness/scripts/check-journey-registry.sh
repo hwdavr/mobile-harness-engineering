@@ -3,7 +3,8 @@
 # Validates the journey registry, checks destination coverage,
 # and executes registered journeys as a regression gate. Test-file rules, the selector field
 # (gradle_selector / xcode_selector), destinations, and runner commands come from
-# <app>/harness/platform_adapter.py.
+# <app>/harness/platform_adapter.py. An entry may set `platform: android|ios`; each platform
+# validates and runs only its own entries (entries without `platform` apply to both).
 
 set -euo pipefail
 
@@ -197,6 +198,18 @@ def validate_registry():
     journeys = parse_yaml_journeys(content)
     if not journeys:
         print(f"FAIL: No journeys found in registry: {registry_path}", file=sys.stderr)
+        return False, []
+
+    # A shared registry may hold one entry per platform (`platform: android|ios`).
+    # Entries without `platform` apply to every platform. Each platform validates and runs only its own.
+    platform = os.environ["HARNESS_PLATFORM"]
+    unknown_platform = [j.get("id", "UNKNOWN") for j in journeys if j.get("platform", platform) not in ("android", "ios")]
+    if unknown_platform:
+        print(f"FAIL: journey(s) declare an unknown platform (expected android or ios): {', '.join(unknown_platform)}", file=sys.stderr)
+        return False, []
+    journeys = [j for j in journeys if j.get("platform", platform) == platform]
+    if not journeys:
+        print(f"FAIL: No journeys declared for platform '{platform}' in registry: {registry_path}", file=sys.stderr)
         return False, []
 
     required_fields = [

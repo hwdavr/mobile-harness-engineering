@@ -58,10 +58,9 @@ bash harness/scripts/tests/feature-lifecycle-contract-test.sh
 ```
 **Must pass** before selecting tracked work and after every tracker transition.
 
-### 3. Evidence receipts and harness metrics
+### 3. Evidence receipts
 ```bash
 bash harness/scripts/tests/evidence-receipt-contract-test.sh
-bash harness/scripts/tests/harness-metrics-contract-test.sh
 ```
 **Must pass.** Reused evidence is accepted only through `check-evidence-receipt.sh`.
 

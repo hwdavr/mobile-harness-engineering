@@ -7,8 +7,7 @@ For each `specs/<capability>.md` in the workspace:
   ## MODIFIED Requirements  replaces the `### Requirement: FR-###` block with the same ID
   ## REMOVED Requirements   deletes the `### Requirement: FR-###` block (its ID is never reused)
 
-Then it updates each capability's **Updated** date, links the workspace under `## References`, and
-sets intent.md **Status** to `Archived — <date>`. The workspace stays where it is.
+Then it updates each capability's **Updated** date and sets intent.md **Status** to `Archived — <date>`. The workspace stays where it is.
 
 Every merge is computed and validated before any file is written; one failure writes nothing.
 MODIFIED and REMOVED need the capability file in capability-spec-template.md format.
@@ -38,8 +37,7 @@ def new_capability(delta: sc.Delta, date: str) -> str:
     if not delta.title or not delta.user_goal:
         raise ArchiveError(f"specs/{delta.path.name}: a new capability needs '# <Title>' and '**User goal**:' lines")
     return (f"# {delta.title}\n\n**Capability ID**: `{delta.capability}`\n**Updated**: {date}\n\n"
-            f"## User goal\n\n{delta.user_goal}\n\n## Requirements\n\n## References\n\n"
-            f"- [Product index and lifecycle tracker](../product.md)\n")
+            f"## User goal\n\n{delta.user_goal}\n\n## Requirements\n")
 
 
 def merge(text: str, delta: sc.Delta) -> tuple[str, list[str]]:
@@ -84,16 +82,7 @@ def merge(text: str, delta: sc.Delta) -> tuple[str, list[str]]:
 
 
 def touch(text: str, workspace: Path, feature_id: str, date: str) -> str:
-    text = re.sub(r"^\*\*Updated\*\*:.*$", f"**Updated**: {date}", text, count=1, flags=re.M)
-    if f".scratch/{workspace.name}/" in text:
-        return text
-    line = f"- [{workspace.name}](<../../../.scratch/{workspace.name}/>) — `{feature_id}` change, archived {date}."
-    match = re.search(r"^## References\s*$", text, re.M)
-    if not match:
-        return text.rstrip() + f"\n\n## References\n\n{line}\n"
-    nxt = re.search(r"^## ", text[match.end():], re.M)
-    end = match.end() + nxt.start() if nxt else len(text)
-    return text[:end].rstrip() + "\n" + line + "\n" + ("\n" + text[end:] if nxt else "")
+    return re.sub(r"^\*\*Updated\*\*:.*$", f"**Updated**: {date}", text, count=1, flags=re.M)
 
 
 def validate(text: str, name: str, delta: sc.Delta) -> None:

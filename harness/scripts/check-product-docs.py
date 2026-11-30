@@ -137,7 +137,7 @@ def check(root, change_dir=None, summary=None):
         identity = re.search(r"^\*\*Capability ID\*\*: `([a-z0-9]+(?:-[a-z0-9]+)*)`", text, re.M)
         if not identity or identity.group(1) != path.stem:
             fail(f"{path.name}: Capability ID must match the filename")
-        for heading in ("User goal", "Requirements", "References"):
+        for heading in ("User goal", "Requirements"):
             match = re.search(r"^## " + heading + r"\s*\n(.*?)(?=^## |\Z)", text, re.M | re.S)
             if not match or not match.group(1).strip():
                 fail(f"{path.name}: nonempty {heading} section is required")

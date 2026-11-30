@@ -40,6 +40,11 @@ trigger appears.
 
 ## Acceptance Test Cases
 
+For a shared Android and iOS single-lane plan, add sections named
+`Acceptance Test Cases — android` and `Acceptance Test Cases — ios` with the same
+table columns and matching test IDs. Store their execution evidence in
+`acceptance-evidence-android.json` and `acceptance-evidence-ios.json` respectively.
+
 Every ADDED or MODIFIED `AC-###` scenario in the approved `specs/` deltas has exactly one primary automated test case. A
 secondary test is allowed only for a distinct layer. A fallback, error, boundary, or compatibility
 outcome needs its own `AC-###` and its own test. Visual appearance is approved through
@@ -70,6 +75,10 @@ The integration and instrumented requirements below apply to maintained regressi
 
 
 ## UI State Verification *(UI scope; remove otherwise)*
+
+For a shared Android and iOS plan, use two level-two sections named exactly
+`UI State Verification — android` and `UI State Verification — ios`, each with
+the same columns and one row per state. Each platform gate validates its own table.
 
 One row per Plan stage ID in `UI_contract.md`. Appearance is approved through a conformance
 review, never a screenshot golden: (1) a deterministic review capture rendered at the state's

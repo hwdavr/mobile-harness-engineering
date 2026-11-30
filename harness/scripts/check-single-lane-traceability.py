@@ -38,7 +38,9 @@ def main(argv):
     adapter = harness_platform.load(platform)
     feature, mode, root = Path(args[0]), args[1], Path(args[2])
     contract = (feature / "test-plan.md").read_text()
-    section = re.search(r"(?ms)^## Acceptance Test Cases\s*$\n(.*?)(?=^## |\Z)", contract)
+    platform_sections = re.findall(r"(?m)^## Acceptance Test Cases — (android|ios)\s*$", contract)
+    heading = f"Acceptance Test Cases — {platform}" if platform_sections else "Acceptance Test Cases"
+    section = re.search(r"(?ms)^## " + re.escape(heading) + r"\s*$\n(.*?)(?=^## |\Z)", contract)
     if not section:
         fail("missing Acceptance Test Cases section")
     if HEADER not in section.group(1):
@@ -58,7 +60,8 @@ def main(argv):
     evidence = {}
     if mode == "--evaluate":
         try:
-            entries = json.loads((feature / "acceptance-evidence.json").read_text())
+            evidence_file = f"acceptance-evidence-{platform}.json" if platform_sections else "acceptance-evidence.json"
+            entries = json.loads((feature / evidence_file).read_text())
             evidence = {entry["test_id"]: entry for entry in entries}
             if len(evidence) != len(entries):
                 fail("duplicate acceptance evidence IDs")

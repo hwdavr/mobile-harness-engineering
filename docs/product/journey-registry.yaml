@@ -1,0 +1,31 @@
+# Critical Journey Registry
+# One entry per platform journey. `platform` scopes an entry to one app; entries without it apply to both.
+# Validated and run by: bash harness/scripts/check-journey-registry.sh --platform <android|ios> --validate
+journeys:
+  - id: J-SAMPLE-TABS-ANDROID
+    platform: android
+    description: "Launch Home, select Folders and Settings, return to Home"
+    introduced_by: sample-tabs/FR-001
+    destinations:
+      - Home
+      - Folders
+      - Settings
+    test_file: app/src/androidTest/java/com/example/notesapp/SampleTabsJourneyTest.kt
+    test_method: switchTabsAndReturn
+    gradle_selector: "com.example.notesapp.SampleTabsJourneyTest#switchTabsAndReturn"
+    boundary: "MainActivity launch root; tab selection returns to Home"
+    post_return_assertion: "Home sample content visible and Home tab selected"
+
+  - id: J-SAMPLE-TABS-IOS
+    platform: ios
+    description: "Launch Home, select Folders and Settings, return to Home"
+    introduced_by: sample-tabs/FR-001
+    destinations:
+      - Home
+      - Folders
+      - Settings
+    test_file: NotesTakingAppiOSUITests/SampleTabsJourneyTests.swift
+    test_method: testSwitchTabsAndReturn
+    xcode_selector: "NotesTakingAppiOSUITests/SampleTabsJourneyTests/testSwitchTabsAndReturn"
+    boundary: "ContentView launch root; tab selection returns to Home"
+    post_return_assertion: "Home sample content visible and Home tab selected"
