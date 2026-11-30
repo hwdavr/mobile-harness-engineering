@@ -1,7 +1,7 @@
 ---
 name: implementer
 description: Implement an approved Android or iOS change within its assigned scope.
-model: opus
+model: sonnet
 effort: medium
 ---
 
