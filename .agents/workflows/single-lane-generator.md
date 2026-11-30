@@ -8,7 +8,7 @@ Use `implementer` for implementation, `tester` for test authoring and execution,
 for review.
 If required delegation or a requested model is unavailable or unsupported, block the affected stage and report it; never silently substitute. Record requested and actual models in stage evidence when available. The evaluator must be fresh and independent, having neither implemented nor tested the change; if unavailable, keep independent review pending.
 
-Read and follow [Product documentation flow](../rules/product-documentation.md).
+Read and follow Product documentation flow (rule `PRODUCT-DOCS`).
 
 ## When to use
 
@@ -83,7 +83,7 @@ bash harness/scripts/check-feature-lifecycle.sh
 bash harness/scripts/check-harness-metrics.sh --validate "$FEATURE_DIR/summary.md"
 ```
 
-Set the tracker row to `Complete` only after these pass. Then apply [artifact retention](../rules/artifact-retention.md) with
+Set the tracker row to `Complete` only after these pass. Then apply rule `RETENTION` with
 `python3 harness/scripts/prune-harness-artifacts.py --apply`; record the results its logs backed in `summary.md` before that.
 A prune failure is reported, not blocking.
 

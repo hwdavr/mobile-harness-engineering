@@ -26,9 +26,9 @@ Determine scope before running any stage:
 
 ## Load
 - the platform architecture rule (`android-architecture.md` / `ios-architecture.md` in each affected app) (skip if already loaded this session — L1 is session-scoped)
-- `rules/implementation-rules.md` (skip if already loaded this session)
-- `rules/testing-strategy.md` is auto-loaded as a system rule — do not re-read
-- `rules/api-contract-rules.md`
+- rule `IMPL` (skip if already loaded this session)
+- rule `TEST` is auto-loaded as a system rule — do not re-read
+- rule `API`
 - `harness/templates/rule-applicability-template.md`
 - `$FEATURE_DIR/implementation-plan.md` and `test-plan.md` (once generated in Stage 2)
 

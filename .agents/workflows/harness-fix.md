@@ -7,7 +7,7 @@ description: Resolve evaluator findings for a complex feature below the acceptan
 Use `implementer` to resolve findings, `tester` to verify fixes, and `evaluator` to review the result.
 If required delegation or a requested model is unavailable or unsupported, block the affected stage and report it; never silently substitute. Record requested and actual models in stage evidence when available. The evaluator must be fresh and independent, having neither implemented nor tested the change; if unavailable, keep independent review pending.
 
-Read and follow [Product documentation flow](../rules/product-documentation.md). Load affected living capability requirements before scoping or reviewing this change. Dated complex-change contracts and evidence belong under `.scratch/`.
+Read and follow Product documentation flow (rule `PRODUCT-DOCS`). Load affected living capability requirements before scoping or reviewing this change. Dated complex-change contracts and evidence belong under `.scratch/`.
 
 ## When to use
 - Use this workflow when you are acting as the **Generator** (Implementer) agent in **Fix Mode**.

@@ -15,11 +15,11 @@ stage order, role assignments, gates, approval stops, and completion criteria.
   Common instructions live in this repo's `.agents/` and `harness/`; platform rules, skills,
   and gates live in each app folder (`android/`, `ios/`).
 - Read the root `AGENTS.md`, the platform `AGENTS.md`, the platform architecture rule (`android-architecture.md` / `ios-architecture.md` in each affected app), and
-  `.agents/rules/testing-strategy.md` once per session. The consuming project's
+  rule `TEST` once per session. The consuming project's
   explicit routing instructions take precedence over a shared harness index.
 - Use the conversation and affected living capability requirements under
   `docs/product/requirements/` to understand intent. Follow
-  `.agents/rules/product-documentation.md` for requirement changes.
+  rule `PRODUCT-DOCS` for requirement changes.
 - For new features, enhancements, or changed scope, complete the scope check below
   before choosing between Quick change, Feature Delivery, and Bug Fixing. A clearly worded outcome alone is
   insufficient. A routing decision does not grant implementation or acceptance approval.
@@ -111,7 +111,7 @@ requires a handoff. Apply the root `AGENTS.md` if this map becomes stale.
 | Plan and execute post-merge feature acceptance | `.agents/workflows/feature-acceptance.md` |
 | Explore an installed mobile app or run temporary QA scenarios/captures | `.agents/skills/exploratory-qa/SKILL.md`; use `.agents/skills/dogfood/SKILL.md` for UI-only exploration |
 | Harness instructions, gates, templates, fixtures, or evidence repair | `.agents/skills/harness-retrospective/SKILL.md` |
-| Product documentation or requirements edits without implementation | `.agents/skills/documentation-and-adrs/SKILL.md` and `.agents/rules/product-documentation.md`; return to the owning planning stage if an approved change contract is affected |
+| Product documentation or requirements edits without implementation | `.agents/skills/documentation-and-adrs/SKILL.md` and rule `PRODUCT-DOCS`; return to the owning planning stage if an approved change contract is affected |
 | Run existing checks without changing source | Use the named checks from `AGENTS.md` or the active contract; for static-analysis checks consult the app's `android-code-quality-checks` / `ios-code-quality-checks` skill |
 | Explore an idea or compare options before committing to delivery | Clarify the outcome and discuss options; start Feature Delivery only when the user wants to proceed |
 
@@ -153,7 +153,7 @@ runtime boundaries, and independent review non-passing when their prerequisites
 are unavailable. The router does not create substitute approvals or evidence.
 
 After sliced-lane slice selection, generate the context index as required by `AGENTS.md`:
-`bash harness/scripts/print-context-index.sh --feature-dir "$FEATURE_DIR" --slice "$FEATURE_ID"`.
+`bash harness/scripts/print-context-index.sh --platform <android|ios> --feature-dir "$FEATURE_DIR" --slice "$FEATURE_ID"`.
 Load stage-specific rules progressively; reconcile all ten Rule Applicability rows
 in requirements, planning, and review through their existing template and skills.
 

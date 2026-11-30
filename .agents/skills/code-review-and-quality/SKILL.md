@@ -128,11 +128,11 @@ the platform security rule (`android-security.md` / `ios-security.md`) when the 
 | If the diff touches... | Load this rule file |
 |------------------------|--------------------|
 | Any UI view file | `compose-rules.md` (Android) / `swiftui-rules.md` (iOS) |
-| Any user-visible text | `rules/localization-rules.md` |
+| Any user-visible text | rule `L10N` |
 | Any layer boundary (ViewModel, Repository, etc.) | `android-architecture.md` / `ios-architecture.md` |
-| Any navigation code | `rules/navigation-rules.md` |
-| Any API / data layer | `rules/api-contract-rules.md` |
-| Any analytics event | `rules/analytics-rules.md` |
+| Any navigation code | rule `NAV` |
+| Any API / data layer | rule `API` |
+| Any analytics event | rule `ANL` |
 | Authentication, sensitive storage, URI/IPC, exported component, network/TLS, WebView, AI/model, SDK, or release-security boundary | `android-security.md` / `ios-security.md` |
 
 For ARCH, IMPL, TEST, SUI, L10N, NAV, API, OBS, ANL, and SEC, independently inspect the

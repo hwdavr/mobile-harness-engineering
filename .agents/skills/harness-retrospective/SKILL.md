@@ -45,7 +45,7 @@ Never relabel a `MODEL_OR_PLATFORM_CAPABILITY` or `APPLICATION_DEFECT` as a harn
 
 ### 1. Orient and preserve state
 
-1. Read `AGENTS.md`, the platform `AGENTS.md`, and the platform architecture rule (`android-architecture.md` / `ios-architecture.md` in each affected app) (skip if already loaded this session). `rules/testing-strategy.md` is auto-loaded as a system rule.
+1. Read `AGENTS.md`, the platform `AGENTS.md`, and rule `ARCH` for each affected app (skip if already loaded this session). Rule `TEST` is auto-loaded as a system rule.
 2. Read the specific workflow, gate, template, or validator named by the incident. Read it completely before editing.
 3. Run `bash harness/scripts/check-feature-lifecycle.sh` when the incident concerns a complex feature. Do not change the tracker or select a slice.
 4. Collect the smallest raw evidence set: failing command, exit code, relevant log, artifact path, and the harness rule that should have caught it.
@@ -104,7 +104,7 @@ Use `apply_patch` for file edits. Do not add suppressions, exclusions, warning-o
 
 ### 5. Apply evidence rules
 
-Apply [Evidence Invariants](../../rules/testing-strategy.md#evidence-invariants); for platform incidents, also apply [Platform-Bound Evidence](../../rules/testing-runtime-evidence.md#platform-bound-evidence) and the [capability matrix contract](../../../harness/templates/platform-capability-matrix-template.md).
+Apply Evidence Invariants (rule `TEST` § Evidence Invariants); for platform incidents, also apply Platform-Bound Evidence (rule `RUNTIME-EVIDENCE` § Platform-Bound Evidence) and the [capability matrix contract](../../../harness/templates/platform-capability-matrix-template.md).
 
 ### 6. Validate the harness change
 

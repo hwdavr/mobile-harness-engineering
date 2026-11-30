@@ -107,7 +107,7 @@ Gate: `bash harness/scripts/check-quick-change.sh "$CHANGE_DIR"` exits 0.
   narrow one only when none covers it).
 - `refactor`: existing tests stay unchanged and pass before and after.
 - `test-only`: new or fixed tests pass; no production file changes.
-- Follow `rules/implementation-rules.md`: no stubs, TODOs, or no-op branches.
+- Follow rule `IMPL`: no stubs, TODOs, or no-op branches.
 
 ## Stage 3 — Gates
 

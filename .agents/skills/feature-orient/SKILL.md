@@ -5,7 +5,7 @@ description: Orient to the approved sliced-lane plans, the selected slice, and i
 
 # Skill — Feature Orient
 
-Follow `.agents/rules/product-documentation.md`. Read affected `docs/product/requirements/<capability>.md` files and update those same files for behavior changes. Keep dated change contracts/evidence in `.scratch/`. New specs include `## Product Requirements` with capability links, changed requirements, and approval-time SHA-256 hashes. Completion reconciles verified behavior or records `Confirmed unchanged` for an already-correct bug contract.
+Follow rule `PRODUCT-DOCS`. Read affected `docs/product/requirements/<capability>.md` files and update those same files for behavior changes. Keep dated change contracts/evidence in `.scratch/`. New specs include `## Product Requirements` with capability links, changed requirements, and approval-time SHA-256 hashes. Completion reconciles verified behavior or records `Confirmed unchanged` for an already-correct bug contract.
 
 ## Purpose
 
@@ -16,7 +16,7 @@ Gather complete session, requirement, and git context, establishing a single sou
 ## Load
 
 At a new session, load L1: the platform `AGENTS.md` and the platform architecture rule (`android-architecture.md` / `ios-architecture.md` in each affected app) (skip if already loaded this session).
-`rules/testing-strategy.md` is auto-loaded as a system rule — do not re-read.
+rule `TEST` is auto-loaded as a system rule — do not re-read.
 
 After selecting the slice, run `bash harness/scripts/print-context-index.sh
 --platform <android|ios> --feature-dir "$FEATURE_DIR" --slice "$FEATURE_ID"`. Load the exact paths in
@@ -35,7 +35,7 @@ This is a gated spec-driven workflow: `intent.md`, `design.md`, and the `specs/`
 Before making any changes or planning code, gather complete session and git context:
 
 1. **Validate and select `FEATURE_DIR` first**: run `bash harness/scripts/check-feature-lifecycle.sh`, then read the Harness Feature Tracker in `docs/product/product.md`. Continue an `In Progress` product workspace, or select the approved `Awaiting implementation approval` product workspace. Stop if validation fails; never infer lifecycle state by scanning directories or start a second feature while one is `In Progress`.
-2. **Select the slice, then generate the context index**: read the selected slice in `$FEATURE_DIR/feature_list.json`, run `bash harness/scripts/print-context-index.sh --feature-dir "$FEATURE_DIR" --slice "$FEATURE_ID"`, and retain its source hashes. Read only the `FR-*` / `AC-*` rows mapped to that slice, the selected user-story section, and the matching rows in the feature block(s) under `## Planned changes` and the slice's `### US-n` acceptance tests and Spec Coverage Matrix rows in `$FEATURE_DIR/test-plan.md`.
+2. **Select the slice, then generate the context index**: read the selected slice in `$FEATURE_DIR/feature_list.json`, run `bash harness/scripts/print-context-index.sh --platform <android|ios> --feature-dir "$FEATURE_DIR" --slice "$FEATURE_ID"`, and retain its source hashes. Read only the `FR-*` / `AC-*` rows mapped to that slice, the selected user-story section, and the matching rows in the feature block(s) under `## Planned changes` and the slice's `### US-n` acceptance tests and Spec Coverage Matrix rows in `$FEATURE_DIR/test-plan.md`.
 3. **Read `$FEATURE_DIR/evaluator-rubric.md`** only when it names unresolved findings for the selected slice.
 4. **Read active logs**: start with the latest relevant entry in `$FEATURE_DIR/summary.md` and the latest slice summary (or session logs); expand only when it names an unresolved dependency or blocker.
 5. **Run recent git history analysis** (`git log -n 5 --oneline`).

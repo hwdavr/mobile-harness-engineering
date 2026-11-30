@@ -27,7 +27,7 @@
 ## Assertion Quality
 
 - Assert observable behavior, not only that an envelope such as HTML, SVG, or JSON is non-empty.
-- For rendered-output claims, follow `.agents/rules/testing-runtime-evidence.md`.
+- For rendered-output claims, follow rule `RUNTIME-EVIDENCE`.
 - Run `bash harness/scripts/check-test-assertions-quality.sh` for repository test sources.
 
 ## Naming and Imports

@@ -5,7 +5,7 @@ description: Specify and clarify a feature or enhancement by writing intent.md, 
 
 # Skill — Feature Specification (Specify + Clarify)
 
-Follow `.agents/rules/product-documentation.md`. The dated change workspace **is** the
+Follow rule `PRODUCT-DOCS`. The dated change workspace **is** the
 specification of a change: `intent.md` (what and why), `design.md` (lane, stories, flow, screen
 states), and one `specs/<capability>.md` requirement delta per affected capability. Living
 capability files in `docs/product/requirements/` state delivered behavior only and are not edited

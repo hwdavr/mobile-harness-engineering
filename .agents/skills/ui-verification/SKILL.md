@@ -43,7 +43,7 @@ error to fix. A feature that ships on both platforms runs this review once per p
 - `docs/product/design_system.md` (tokens, components, Component Registry).
 - `$FEATURE_DIR/UI_contract.md`, the approved design images and their `*.layout.json`, `test-plan.md` → UI State Verification,
   and `implementation-plan.md` → UI State Stages.
-- `.agents/rules/testing-runtime-evidence.md`; UI-framework, localization, navigation, and security
+- rule `RUNTIME-EVIDENCE`; UI-framework, localization, navigation, and security
   rules only when Required, excepted, or diff-triggered.
 - `harness/templates/ui-verification-template.json`.
 

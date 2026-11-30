@@ -7,7 +7,7 @@ description: Plan any new feature or enhancement — specify, design, plan, and 
 Use `planner` for Specify, UX Design, and Implementation Plan.
 If required delegation or a requested model is unavailable or unsupported, block the affected stage and report it; never silently substitute. Record requested and actual models in stage evidence when available.
 
-Read and follow [Product documentation flow](../rules/product-documentation.md). The living
+Read and follow Product documentation flow (rule `PRODUCT-DOCS`). The living
 requirement file is the specification; plans and evidence live in the dated workspace.
 
 ## When to use

@@ -1,7 +1,7 @@
 # Runtime Observability Rules
 
 Platform-neutral logging and debugging rules. The logging API, examples, and log-filtering commands
-are in each app's `.agents/rules/observability.md` (Android: `android.util.Log` + logcat;
+are in the app files of split rule `OBS` (Android: `android.util.Log` + logcat;
 iOS: `os.Logger` + Console / `log stream`).
 
 ## Log Format

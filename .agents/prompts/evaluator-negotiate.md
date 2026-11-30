@@ -24,7 +24,7 @@ Every single Acceptance Criterion (AC) must have a corresponding, numbered entry
     *   **Unit Tests**: Used for ViewModels state transitions, event processing, business rules, domain use cases, and mappers.
     *   **Integration Tests**: Used for end-to-end data flow (ViewModel + Repository + persistence/HTTP client). All API interactions must use **Shared JSON Scenarios** from `sharedContracts/test-scenarios/` — no inline mock responses.
     *   **On-device UI Tests**: Used for stateless UI component rendering, user gestures (click, text input, scroll), navigation, and layout animations.
-    *   Name the test location per affected platform (see `.agents/rules/testing-strategy.md` layer table).
+    *   Name the test location per affected platform (see rule `TEST` layer table).
 *   *Example*: If AC 3 is "Comments list renders relative timestamps (e.g., '3h ago')", Verification 3 must state: "Unit tests in `CommentMapperTest` verify time formatting logic; UI tests in `DiscussionSheetUiTest` assert the timestamp text renders correctly on each affected platform."
 
 ### 3. Enforce Core Project Constraints

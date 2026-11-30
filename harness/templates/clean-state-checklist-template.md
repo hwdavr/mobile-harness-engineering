@@ -64,7 +64,7 @@ device, hardware feature, model, locale, permission, or external service.
 
 Include when OBS is Required/excepted or the diff adds/changes application logging or diagnostics.
 
-- [ ] Logs follow `.agents/rules/observability.md` tag and level policy.
+- [ ] Logs follow rule `OBS` tag and level policy.
 - [ ] No PII, secret, user-generated sensitive content, raw payload, prompt, or token is logged.
 - [ ] Do not add logging only to make this section applicable.
 
@@ -74,7 +74,7 @@ Include only when the approved behavior adds or changes reset, deletion, cache c
 clearing, or preference clearing.
 
 - [ ] The reset is explicitly authorized, scoped, idempotent, and verified without unrelated data loss.
-- [ ] Required failure diagnostics follow `.agents/rules/observability.md`.
+- [ ] Required failure diagnostics follow rule `OBS`.
 
 ## Conditional: ADR
 

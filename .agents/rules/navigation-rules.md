@@ -2,7 +2,7 @@
 
 ## Purpose
 Platform-neutral rules for navigation in both apps. The concrete framework rules and examples
-are in each app's `.agents/rules/navigation-rules.md` (Android: Navigation Compose;
+are in the app files of split rule `NAV` (Android: Navigation Compose;
 iOS: SwiftUI `NavigationStack` / navigation state).
 
 ---

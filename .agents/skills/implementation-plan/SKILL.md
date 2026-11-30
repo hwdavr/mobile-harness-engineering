@@ -38,8 +38,8 @@ The lane is fixed by `design.md`: no user stories → single; two or more → sl
 - `intent.md`, `design.md`, and the `specs/` deltas in the workspace, or for a bug the plan's Root Cause and the
   test plan's Reproduction Test. For UI scope, the approved `UI_contract.md`, its Pen references,
   and the design-system Component Registry.
-- `rules/testing-practices.md`. Load a conditional rule only when its row is `Required`, excepted,
-  or newly triggered; `rules/testing-runtime-evidence.md` only for platform, instrumented,
+- rule `TEST-PRACTICES`. Load a conditional rule only when its row is `Required`, excepted,
+  or newly triggered; rule `RUNTIME-EVIDENCE` only for platform, instrumented,
   journey, or UI claims; the platform security rule (`android-security.md` / `ios-security.md`) when SEC is Required or excepted.
 
 ## Execute

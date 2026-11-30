@@ -5,25 +5,25 @@ description: Set up focused session context and project rules for the active tas
 
 # Context Management
 
-Follow `.agents/rules/product-documentation.md`. Read affected `docs/product/requirements/<capability>.md` files and update those same files for behavior changes. Keep dated change contracts/evidence in `.scratch/`. New specs include `## Product Requirements` with capability links, changed requirements, and approval-time SHA-256 hashes. Completion reconciles verified behavior or records `Confirmed unchanged` for an already-correct bug contract.
+Follow rule `PRODUCT-DOCS`. Read affected `docs/product/requirements/<capability>.md` files and update those same files for behavior changes. Keep dated change contracts/evidence in `.scratch/`. New specs include `## Product Requirements` with capability links, changed requirements, and approval-time SHA-256 hashes. Completion reconciles verified behavior or records `Confirmed unchanged` for an already-correct bug contract.
 
 ## Session Start — Load in Order
 
 1. `AGENTS.md`
 2. The platform `AGENTS.md` and the platform architecture rule (`android-architecture.md` / `ios-architecture.md` in each affected app) (skip if already loaded this session)
-3. `rules/testing-strategy.md` (auto-loaded as system rule — do not re-read)
+3. rule `TEST` (auto-loaded as system rule — do not re-read)
 4. The workflow or direct skill that matches the task
 5. The skill(s) for the current stage only
 6. Source files for the specific feature area (ViewModel, use case, repository interface)
 
-**Implementation-only:** load `rules/implementation-rules.md` only after the
+**Implementation-only:** load rule `IMPL` only after the
 Implementation stage is selected. Do not infer or preload platform security guidance at session
 start; the selected stage skill loads it only after inspected scope triggers its boundary.
 
 **Rule:** Never preload all skills or conditional rules. Use the Rule Applicability trigger
 catalog, or the complex-slice context index, and load only Required, excepted, or newly triggered
-documents. During testing/review load `rules/testing-practices.md`; add
-`rules/testing-runtime-evidence.md` only for runtime-bound claims.
+documents. During testing/review load rule `TEST-PRACTICES`; add
+rule `RUNTIME-EVIDENCE` only for runtime-bound claims.
 
 ---
 

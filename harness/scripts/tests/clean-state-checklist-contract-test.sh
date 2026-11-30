@@ -25,7 +25,7 @@ for forbidden in 'JSON log payloads' 'VERBOSE to ASSERT' 'documentId' \
   fi
 done
 
-rg -Fq '.agents/rules/observability.md' "$TEMPLATE" \
+rg -Fq 'rule `OBS`' "$TEMPLATE" \
   || fail "clean-state observability checks must reference the authoritative rule"
 
 echo "PASS: clean-state checks distinguish core and conditional scope without logging conflicts."

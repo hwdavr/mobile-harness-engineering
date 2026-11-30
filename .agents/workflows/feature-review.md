@@ -7,7 +7,7 @@ description: Run an independent ad-hoc review of a completed Android and/or iOS 
 Use `evaluator` for test review and code review.
 If required delegation or a requested model is unavailable or unsupported, block the affected stage and report it; never silently substitute. Record requested and actual models in stage evidence when available. The evaluator must be fresh and independent, having neither implemented nor tested the change; if unavailable, keep independent review pending.
 
-Read and follow [Product documentation flow](../rules/product-documentation.md). Load affected living capability requirements before scoping or reviewing this change. Dated complex-change contracts and evidence belong under `.scratch/`.
+Read and follow Product documentation flow (rule `PRODUCT-DOCS`). Load affected living capability requirements before scoping or reviewing this change. Dated complex-change contracts and evidence belong under `.scratch/`.
 
 ## When to use
 
@@ -84,7 +84,7 @@ workflow retains the ad-hoc rule that the user decides whether findings are acce
 The user decides whether findings are acceptable or fixes are required.
 
 After the user's decision (and any tracker update it requires, followed by
-`bash harness/scripts/check-feature-lifecycle.sh`), finish the review. Then apply [artifact retention](../rules/artifact-retention.md): run `python3 harness/scripts/prune-harness-artifacts.py --apply`. It prunes only raw output of `Complete` workspaces and stale QA runs no open workspace cites, never the workspace under review. Report what it deleted; a prune failure is reported, not blocking.
+`bash harness/scripts/check-feature-lifecycle.sh`), finish the review. Then apply rule `RETENTION`: run `python3 harness/scripts/prune-harness-artifacts.py --apply`. It prunes only raw output of `Complete` workspaces and stale QA runs no open workspace cites, never the workspace under review. Report what it deleted; a prune failure is reported, not blocking.
 
 ---
 

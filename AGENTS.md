@@ -6,17 +6,20 @@ Apps live in `android/` and `ios/`, each with its own platform index, rules, ski
 ## Context Loading — L1 / L2 / L3
 | Layer | When | What to load |
 |-------|------|-------------|
-| **L1 — Always** | Every session | This file + the platform `AGENTS.md` + its architecture rule + `.agents/rules/testing-strategy.md` |
-| **L2 — Phase-triggered** | Per stage | Stage skill(s); Rule Applicability template for requirements/planning/review; `implementation-rules.md` during Implementation. Conditional rules only when Required, excepted, or diff-triggered: platform security rule for SEC/security/AI/WebView/network/manifest/Info.plist; `testing-practices.md` for tests/review; `testing-runtime-evidence.md` for UI/navigation/visual/platform/runtime claims; design system for UI. |
+| **L1 — Always** | Every session | This file + the platform `AGENTS.md` + rules `ARCH` and `TEST` |
+| **L2 — Phase-triggered** | Per stage | Stage skill(s); Rule Applicability template for requirements/planning/review; rule `IMPL` during Implementation. Conditional rules only when Required, excepted, or diff-triggered: rule `SEC` for security/AI/WebView/network/manifest/Info.plist; rule `TEST-PRACTICES` for tests/review; rule `RUNTIME-EVIDENCE` for UI/navigation/visual/platform/runtime claims; design system for UI. |
 | **L3 — On-demand** | When needed | `docs/knowledge/`, `sharedContracts/openapi.yaml`, feature evidence, newly triggered rule details |
 
 Reconcile all ten triggers in requirements/planning/review; implementation follows approved decisions plus new triggers. Sliced-lane slices run
 `bash harness/scripts/print-context-index.sh --platform <android|ios> --feature-dir "$FEATURE_DIR" --slice "$FEATURE_ID"`.
+
+**Rules are named by ID** (rule `IMPL`), never path; `.agents/project-rules.yml` maps IDs to files (split: common first). Resolve: `python3 harness/scripts/resolve-rules.py --platform <android|ios> <ID>...`.
 ---
 ## Harness Structure
 | Folder | Purpose |
 |--------|---------|
 | `.agents/workflows/` | **Start here.** Task workflows for both platforms. |
+| `.agents/project-rules.yml` | Rule ID → file registry. |
 | `.agents/rules/`, `.agents/skills/` | Platform-neutral rules and stage guides; platform ones live in each app's `.agents/`. |
 | `.agents/gates/` | CI and review/release checklists. |
 | `harness/templates/` | Output formats for plans, reviews, tests. |
@@ -70,7 +73,7 @@ Platform indexes name the concrete APIs.
 - **All interactive elements have a stable test identifier**
 - **Every new feature must have tests**
 - **Platform-bound features** require a capability matrix and a real on-device boundary test per affected platform; fake evidence is supplemental. Missing runtimes/devices/models/locales/permissions/services fail loudly, never PASS.
-- **No dummy production code** — every function/branch/callback implements its requirement; follow `.agents/rules/implementation-rules.md`.
+- **No dummy production code** — every function/branch/callback implements its requirement; follow rule `IMPL`.
 - **User approval before implementation** — approved `implementation-plan.md` + `test-plan.md` (intent/design/specs SHA-256 recorded); sliced lane adds `tasks.md` + `feature_list.json`; `sliced-lane-generator` never re-plans; quick change: its Approved `intent.md`.
 - **Quick change** — within its entry check; one agent; passes `check-quick-change.sh` (`--complete` at close) with a recorded self-check, no separate review.
 - **UI appearance is approved by conformance review, never a screenshot golden** — Pen-frame captures, structure checks, registered components, user approval.
@@ -83,6 +86,6 @@ Platform indexes name the concrete APIs.
 - **Fix root causes; no suppressions** without explicit user approval of a documented false positive.
 - **Instruction-file changes require approval** — before editing `.agents/rules/`, `.agents/workflows/`, or `.agents/skills/`, present the exact file list and proposed changes and get explicit user approval. Approval applies only to listed files; ask again if scope changes. This covers the apps' `.agents/` too.
 - **Fix instruction mismatches through a PR** to the authoritative source (common here, platform in the app repo). Fix harness bugs immediately; log recurring risks in `docs/knowledge/pitfalls/`.
-- **Product docs** — follow `.agents/rules/product-documentation.md`; `archive-change.py` merges the `.scratch/` spec after delivery; keep `docs/product/product.md` current.
+- **Product docs** — follow rule `PRODUCT-DOCS`; `archive-change.py` merges the `.scratch/` spec after delivery; keep `docs/product/product.md` current.
 
 Build/test commands are in each platform index.

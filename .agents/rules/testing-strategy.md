@@ -9,7 +9,7 @@ trigger: always_on
 Define the always-applicable test-layer, coverage, and evidence contract for both apps. Load detailed
 authoring practices only during testing or review, and load runtime evidence rules only when UI,
 navigation, visual, platform, locale, permission, lifecycle, or OS SDK behavior is in scope.
-This file owns the contract; read it before each app's `.agents/rules/testing-strategy.md`, which adds
+This file owns the contract; read it before the app files of split rule `TEST`, which add
 only test locations, frameworks, base classes, naming, transport, and coverage commands.
 
 ## Choose the execution intent first
@@ -63,7 +63,7 @@ and fallback behavior that can run deterministically off-device.
 
 Use only when UI rendering, gestures, navigation, lifecycle, OS SDK behavior, device capability,
 permission, locale, or another real runtime boundary is part of the claim. Load
-`.agents/rules/testing-runtime-evidence.md` before planning, implementing, or reviewing such
+rule `RUNTIME-EVIDENCE` before planning, implementing, or reviewing such
 evidence. Do not use on-device tests for behavior that a deterministic off-device test proves completely.
 
 ## Coverage Requirements
@@ -100,7 +100,7 @@ Machine-readable verification runs the platform `harness/scripts/check-coverage.
   and runtime fingerprints are unchanged and `check-evidence-receipt.sh` accepts its receipt.
 - Keep verbose output in a referenced log/report; summaries record the command, exit status, test
   count or coverage, evidence path, and fingerprint receipt.
-- Load `.agents/rules/testing-practices.md` during test authoring and test review.
+- Load rule `TEST-PRACTICES` during test authoring and test review.
 
 ## Shared JSON Scenarios
 

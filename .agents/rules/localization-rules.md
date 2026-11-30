@@ -2,7 +2,7 @@
 
 ## Purpose
 Platform-neutral rules for all user-visible text in both apps. The concrete APIs, file
-locations, and examples are in each app's `.agents/rules/localization-rules.md`
+locations, and examples are in the app files of split rule `L10N`
 (`android/` — `strings.xml` / `stringResource()`;
 `ios/` — String Catalog / `LocalizedStringKey`).
 

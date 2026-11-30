@@ -1,7 +1,7 @@
 # Runtime Testing Evidence Rules
 
 Platform-neutral contract for runtime evidence. The concrete test APIs, runners, capture tooling,
-and commands are in each app's `.agents/rules/testing-runtime-evidence.md` (Android: Compose test
+and commands are in the app files of split rule `RUNTIME-EVIDENCE` (Android: Compose test
 rules, instrumented runner, Roborazzi review captures; iOS: XCUITest, simulator runs, xcresult
 attachments).
 
