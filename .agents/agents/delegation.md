@@ -1,15 +1,17 @@
 # Delegation
 
 How a workflow's orchestrator hands stages to role subagents (planner, implementer, tester,
-evaluator), for Claude Code and Codex alike. Workflows name the role for each stage; this file owns
-how the work is handed over and reported back.
+evaluator), for Claude Code and Codex alike. Stage profiles name the role for each stage; this file
+owns how the work is handed over and reported back.
 
 ## One subagent per stage
 
+- The stage profile's `Role` column (`harness/templates/summary-profiles/`) names who runs each
+  stage; `orchestrator` means the main session does it, with no subagent.
 - The orchestrator starts a **fresh** subagent for each stage the workflow assigns to a role (one
   planner for Specify, a new planner for UX Design, another for Implementation Plan). It never
-  hands a finished subagent the next stage; close it once its report is in. A stage that loops
-  (UI Verification ↩) stays in one subagent. A two-platform stage may use one subagent per
+  hands a finished subagent the next stage; close it once its report is in. Each round of the
+  [Test-fix loop](#test-fix-loop) uses new subagents. A two-platform stage may use one subagent per
   platform.
 - **Brief**: workflow, stage, `FEATURE_DIR`, platform(s), and the paths to read. Never paste file
   contents, earlier reports, or the conversation; the workspace on disk is the handoff.
@@ -17,6 +19,15 @@ how the work is handed over and reported back.
   silently substitute. Record requested and actual models in stage evidence when available.
 - The evaluator is fresh and independent: it neither implemented nor tested the change. If one is
   unavailable, independent review stays pending.
+
+## Test-fix loop
+
+A tester never edits production source (the hooks deny it). When a test fails because of
+production code, the tester stops with `Blocked` and reports the failing test ID, command, and
+error. The orchestrator starts a fresh `implementer` briefed with that report only; once it reports,
+a fresh `tester` re-runs the stage. Allow at most 3 fix rounds per stage unless the workflow sets its
+own limit, then record the stage `--blocked`. A failure caused by the test itself is the tester's
+to fix.
 
 ## Report
 

@@ -1,7 +1,7 @@
 ---
 name: planner
 description: Plan requirements, architecture, and verifiable slices.
-model: opus
+model: sonnet
 effort: high
 ---
 

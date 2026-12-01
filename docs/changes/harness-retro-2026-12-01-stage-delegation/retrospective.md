@@ -98,3 +98,48 @@ No app source changed, so app build, test, and lint gates were not relevant.
   shows no stage, so it cannot be flagged for touching several.
 - **Codex role names are inferred** from orchestrator-chosen `agent_path` names; an unrecognised
   name is shown as-is and is not flagged.
+
+## Follow-up: stage roles in the generator lanes (2026-12-01)
+
+- **Gap:**
+  - **Intro contradicted the role line:** `sliced-lane-generator` said "Use `tester` for Test", but
+    its intro ("acting as the **Generator** (Implementer) agent") read as one implementer running
+    every stage.
+  - **Unowned stages:** seven of its nine stages had no owner.
+  - **No fix loop:** the hooks deny testers production edits, so a production-code test failure
+    had no defined route.
+  - **Single lane:** had the same gaps.
+
+  The sample-tabs Claude Code session ran Testing and UI Verification itself, with no tester.
+- **Invariant:** every generator stage has exactly one owner (a role, or `orchestrator`), stated
+  once in its stage profile. A tester never fixes production code: fixes go through a fresh
+  implementer and then a fresh tester.
+- **Change (approved by the user, 2026-12-01):**
+  - **Stage profiles:** `harness/templates/summary-profiles/{harness-planning,single-lane-generator,
+    sliced-lane-generator}.md` gain a `Role` column. `stage_progress.profile_roles()` reads it; the
+    Stage Progress table is unchanged.
+  - **Sliced lane:** `sliced-lane-generator.md` and `single-lane-generator.md` name the orchestrator
+    as the runner and link the profile. Sliced: `implementer` for Implement and Code Quality Fix,
+    `tester` for Test.
+  - **Single lane:** `implementer` for Implementation and Code Quality Fix, `tester` for Testing and
+    UI Verification.
+  - **Test-fix loop:** both lanes send production-code test failures to the new Test-fix loop in
+    `delegation.md` (at most 3 rounds unless the workflow sets its own limit; sliced keeps its Strict
+    Verification Gate limit).
+  - **Delegation contract:** `delegation.md` says profiles own the roles and that each fix round
+    uses new subagents.
+- **Measurement:** `session-report.py` flags a subagent that ran a stage the profile assigns to
+  another role ("Testing run by implementer; profile assigns tester"). Under "Orchestrator stage
+  flags" it lists stages the main session ran itself. On the sample-tabs logs this flags the Claude
+  Code session ("Testing run by orchestrator; profile assigns tester") and the Codex orchestrator
+  re-running the planner's gates.
+- **Regression fixture:** `agent-delegation-contract-test.sh` asserts:
+  - **Profiles:** every generator stage has a Role.
+  - **Workflows:** both lanes link their profile and the Test-fix loop, and neither keeps the
+    single-implementer intro.
+  - **Flags:** an implementer running the Testing gate, and an orchestrator doing so, are both
+    flagged.
+- **Remaining risk:**
+  - **Re-runs flagged:** an orchestrator re-running a gate only to confirm a subagent's result is
+    flagged as running the stage; the contract tells it to use `record-stage.py --status` instead.
+  - **After the fact only:** nothing blocks a mismatch while the agent runs.

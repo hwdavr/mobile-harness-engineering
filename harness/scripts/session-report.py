@@ -77,6 +77,7 @@ def render(s: dict) -> str:
     lines += [f"  - {r['count']}× {r['tool']} `{r['input'][:120]}`" for r in s["repeated_calls"][:10]]
     lines += [f"**Tokens:** " + (", ".join(f"{k} {v:,}" for k, v in s["tokens"].items()) or "not recorded")]
     lines += [f"**Unrecognised records:** {s['unparsed']}"]
+    lines += [f"**Orchestrator stage flags:** " + ("; ".join(s.get("orchestrator_flags", [])) or "none")]
     subs = s.get("subagents", [])
     lines += ["", f"**Subagents:** {len(subs)}"]
     if subs:
@@ -113,6 +114,8 @@ def main(argv: list[str]) -> int:
         for g in groups:
             s = sl.summarize(g)
             s["subagents"] = sl.subagent_rows(sl.subagents(s["agent"], g[0]))
+            main_stages = s["stages"] if len(g) == 1 else sl.summarize([g[0]])["stages"]
+            s["orchestrator_flags"] = sl.orchestrator_flags(main_stages)
             summaries.append(s)
     except (sl.LogFormatError, OSError) as exc:
         print(f"FAIL: {exc}", file=sys.stderr)

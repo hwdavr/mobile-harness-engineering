@@ -56,6 +56,32 @@ def profile_stages(name: str) -> list[str]:
     return stages
 
 
+def profile_roles(name: str) -> dict[str, str]:
+    """{stage: role} from a profile's optional Role column (a role, or `orchestrator`)."""
+    path = PROFILE_DIR / f"{name}.md"
+    if not path.is_file():
+        raise ProgressError(f"missing stage profile {path}")
+    roles, col = {}, None
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if not line.startswith("|"):
+            continue
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if cells[0] == "Stage":
+            col = cells.index("Role") if "Role" in cells else None
+        elif col is not None and len(cells) > col and cells[col] and not set(cells[0]) <= {"-"}:
+            roles[cells[0]] = cells[col]
+    return roles
+
+
+def all_profile_roles() -> dict[str, str]:
+    """{stage: role} across every profile; a stage assigned different roles in two profiles is left out."""
+    merged: dict[str, set[str]] = {}
+    for p in PROFILE_DIR.glob("*.md"):
+        for stage, role in profile_roles(p.stem).items():
+            merged.setdefault(stage, set()).add(role)
+    return {stage: roles.pop() for stage, roles in merged.items() if len(roles) == 1}
+
+
 def all_profile_stages() -> set[str]:
     return {s for p in PROFILE_DIR.glob("*.md") for s in profile_stages(p.stem)}
 

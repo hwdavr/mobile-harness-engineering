@@ -4,8 +4,11 @@ description: Implement and verify an approved single-lane feature — implementa
 
 # Workflow: Single-Lane Generator
 
-Use `implementer` for implementation, `tester` for test authoring and execution, and `evaluator`
-for review.
+The orchestrator (the main session) runs this workflow. The Role column of the
+[stage profile](../../harness/templates/summary-profiles/single-lane-generator.md) names who runs each
+stage: a fresh `implementer` for Implementation and Code Quality Fix, a fresh `tester` for Testing
+and UI Verification, and the orchestrator for the rest. An `evaluator` reviews the result through
+[feature-review](feature-review.md).
 Delegate one fresh subagent per stage and follow [delegation](../agents/delegation.md).
 
 Read and follow Product documentation flow (rule `PRODUCT-DOCS`).
@@ -50,13 +53,15 @@ pass on the declared runtime. Record commands and counts in `summary.md`, then r
 `bash harness/scripts/check-journey-registry.sh --platform <android|ios> --validate`, and `--run-one <journey-id>` for each
 affected registered journey. Rich-text appearance claims run
 `bash harness/scripts/check-rendered-output-contract.sh --platform <android|ios>` for the named span-style test.
+A failure caused by production code goes through the
+[Test-fix loop](../agents/delegation.md#test-fix-loop).
 
 ### Stage 6 — UI Verification ↩ *(UI scope; otherwise record N/A)*
 
 **INVOKE** `ui-verification`. For each `UI_contract.md` state: render the review capture at its
 Viewport, run the structural check, present the capture beside the approved design, and record the
-user's decision in `$FEATURE_DIR/ui_verification.json`. Changes requested → fix and repeat; after 3
-loops stop and surface the differences. No screenshot golden is recorded or compared.
+user's decision in `$FEATURE_DIR/ui_verification.json`. Changes requested → fix through the
+[Test-fix loop](../agents/delegation.md#test-fix-loop) and repeat; after 3 loops stop and surface the differences. No screenshot golden is recorded or compared.
 Gate: `check-stage-artifacts.sh --platform <android|ios> single-lane-generator ui-verification "$FEATURE_DIR"`.
 
 ### Stage 7 — Code Quality Fix

@@ -4,7 +4,8 @@
 # Invariant: every delegating workflow and every role definition (common, Claude Code, Codex) points
 # to the one delegation contract, the contract is not restated elsewhere, and the session report
 # flags a harness-role subagent that touched more than one stage or returned a report longer than
-# the contract allows. A Codex subagent is measured on its own work, not the parent history it was
+# the contract allows, or ran a stage its stage profile's Role column assigns to someone else (the
+# main session included, as `orchestrator`). A Codex subagent is measured on its own work, not the parent history it was
 # forked with, and approval reviewers are not counted as subagents.
 set -euo pipefail
 
@@ -23,6 +24,22 @@ max=$(python3 -c "import sys; sys.path.insert(0,'$PROJECT_ROOT/harness/scripts/l
 grep -q "at most $max lines" "$CONTRACT" || fail "delegation.md and session_log.REPORT_MAX_LINES ($max) must agree"
 
 # Workflows linking the contract (and not restating it) is checked by agent-routing-contract-test.sh.
+# --- Stage roles: profiles own them, generator workflows link them -------------------------
+roles() { python3 -c "import sys; sys.path.insert(0,'$PROJECT_ROOT/harness/scripts/lib'); import stage_progress as sp, json; print(json.dumps(sp.profile_roles(sys.argv[1]), sort_keys=True))" "$1"; }
+[ "$(roles single-lane-generator)" = '{"Code Quality Fix": "implementer", "Implementation": "implementer", "Install App To Device": "orchestrator", "Product Document Update": "orchestrator", "Testing": "tester", "UI Verification": "tester"}' ] ||
+  fail "single-lane profile roles: $(roles single-lane-generator)"
+[ "$(python3 -c "import json,sys; d=json.loads(sys.argv[1]); print(d['Implement'], d['Test'], d['Code Quality Fix'], d['Orient'])" "$(roles sliced-lane-generator)")" = "implementer tester implementer orchestrator" ] ||
+  fail "sliced-lane profile must give Implement to implementer, Test to tester: $(roles sliced-lane-generator)"
+for lane in single-lane-generator sliced-lane-generator; do
+  python3 -c "import sys; sys.path.insert(0,'$PROJECT_ROOT/harness/scripts/lib'); import stage_progress as sp; r=sp.profile_roles('$lane'); assert set(r)==set(sp.profile_stages('$lane')), r" ||
+    fail "$lane profile must give every stage a Role"
+  wf="$PROJECT_ROOT/.agents/workflows/$lane.md"
+  grep -q "](../../harness/templates/summary-profiles/$lane.md)" "$wf" || fail "$lane.md must link its stage profile for roles"
+  grep -q '](../agents/delegation.md#test-fix-loop)' "$wf" || fail "$lane.md must route production-code test failures through the Test-fix loop"
+  grep -q 'acting as the \*\*Generator\*\*' "$wf" && fail "$lane.md must not make one implementer run the whole lane"
+done
+grep -q '^## Test-fix loop$' "$CONTRACT" || fail "delegation.md must define the Test-fix loop"
+
 grep -q 'Use a fresh `planner` for each of' "$PROJECT_ROOT/.agents/workflows/harness-planning.md" ||
   fail "harness-planning must assign a fresh planner per planning stage"
 
@@ -46,7 +63,9 @@ def bash(i, cmd): return {"type": "tool_use", "id": i, "name": "Bash", "input": 
 def res(i): return {"type": "tool_result", "tool_use_id": i, "content": "ok"}
 def text(t): return {"type": "text", "text": t}
 def write(path, recs): path.write_text("\n".join(json.dumps(r) for r in recs) + "\n")
-write(d / "main.jsonl", [a([text("orchestrating")])])
+write(d / "main.jsonl", [
+    a([bash("m1", 'bash harness/scripts/check-stage-artifacts.sh --platform android single-lane-generator testing "$F"')]), u([res("m1")]),
+    a([text("orchestrating")])])
 sub = d / "main/subagents"
 # A planner that ran two stage gates and returned a 20-line report: both flagged.
 write(sub / "agent-p1.jsonl", [
@@ -63,9 +82,14 @@ write(sub / "agent-t1.jsonl", [
 # A non-harness helper with a long answer: listed, never flagged.
 write(sub / "agent-w1.jsonl", [a([text("\n".join(f"fact {i}" for i in range(30)))], True)])
 (sub / "agent-w1.meta.json").write_text(json.dumps({"agentType": "web-fetch", "description": "Read docs"}))
+# An implementer that ran the Testing gate: the profile assigns Testing to the tester.
+write(sub / "agent-x1.jsonl", [
+    a([bash("x1", 'bash harness/scripts/check-stage-artifacts.sh --platform android single-lane-generator testing "$F"')], True), u([res("x1")], True),
+    a([text("Stage: Implementation — Complete")], True)])
+(sub / "agent-x1.meta.json").write_text(json.dumps({"agentType": "implementer", "description": "Implement pins"}))
 PY
 CODEX_HOME="$T/empty-codex" python3 "$REPORT" "$T/claude/main.jsonl" --json > "$T/c.json" || fail "a Claude session with subagents must be summarised"
-[ "$(field "$T/c.json" '[r["role"] for r in d["subagents"]]')" = '["planner", "tester", "web-fetch"]' ] ||
+[ "$(field "$T/c.json" '[r["role"] for r in d["subagents"]]')" = '["planner", "tester", "web-fetch", "implementer"]' ] ||
   fail "Claude subagents are found with their agentType: $(field "$T/c.json" 'd["subagents"]')"
 [ "$(field "$T/c.json" 'd["subagents"][0]["stages"]')" = '["Specify & Clarify", "UX Design"]' ] ||
   fail "gate slugs map to receipt stage names: $(field "$T/c.json" 'd["subagents"][0]["stages"]')"
@@ -74,6 +98,10 @@ CODEX_HOME="$T/empty-codex" python3 "$REPORT" "$T/claude/main.jsonl" --json > "$
 [ "$(field "$T/c.json" '(d["subagents"][1]["stages"], d["subagents"][1]["flags"])')" = '[["Testing"], []]' ] ||
   fail "a gate and its receipt name count as one stage; a short report is ok: $(field "$T/c.json" 'd["subagents"][1]')"
 [ "$(field "$T/c.json" 'd["subagents"][2]["flags"]')" = '[]' ] || fail "non-harness subagents are never flagged"
+[ "$(field "$T/c.json" 'd["subagents"][3]["flags"]')" = '["Testing run by implementer; profile assigns tester"]' ] ||
+  fail "an implementer running the Testing gate is flagged: $(field "$T/c.json" 'd["subagents"][3]["flags"]')"
+[ "$(field "$T/c.json" 'd["orchestrator_flags"]')" = '["Testing run by orchestrator; profile assigns tester"]' ] ||
+  fail "the main session running a tester stage is flagged (subagent gates are not attributed to it): $(field "$T/c.json" 'd["orchestrator_flags"]')"
 [ "$(field "$T/c.json" 'd["subagents"][1]["tokens"]')" = 45 ] || fail "subagent tokens are summed per log"
 python3 "$REPORT" "$T/claude/main.jsonl" | grep -q '| planner | Plan pins | Specify & Clarify, UX Design |' ||
   fail "the text report shows a subagent table"
@@ -109,4 +137,4 @@ CODEX_HOME="$T/codex" python3 "$REPORT" "$T/codex/sessions/2026/12/01/rollout-20
   fail "a forked Codex subagent is measured on its own work only: $(field "$T/x.json" 'd["subagents"][0]')"
 [ "$(field "$T/x.json" 'd["stages"]')" = '["Specify & Clarify"]' ] || fail "the parent's own stages are reported"
 
-echo "PASS: one delegation contract is linked from every delegating workflow and role definition, and session-report measures each subagent's stages, tokens, and report length (Claude Code and Codex, forked history and approval reviewers excluded)."
+echo "PASS: one delegation contract (with the Test-fix loop) is linked from every delegating workflow and role definition, stage profiles assign a role to every generator stage, and session-report measures each subagent's stages, tokens, report length, and role mismatches (Claude Code and Codex, forked history and approval reviewers excluded)."

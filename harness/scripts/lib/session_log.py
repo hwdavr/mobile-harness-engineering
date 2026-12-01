@@ -19,7 +19,9 @@ commands, gates (command, ok), stages, edited_files, repeated_calls, tokens, unp
 subagents(agent, main) finds a session's subagent logs (Claude: <session>/subagents/agent-*.jsonl with
 its .meta.json agentType; Codex: rollouts whose session_meta names the session as parent_thread_id,
 excluding approval "guardian" reviewers), and subagent_rows() measures each against
-.agents/agents/delegation.md: one stage per subagent, a report of at most REPORT_MAX_LINES lines.
+.agents/agents/delegation.md: one stage per subagent, a report of at most REPORT_MAX_LINES lines, and
+only stages whose stage-profile Role is that subagent's role. orchestrator_flags() flags stages the
+main session ran itself although the profile assigns them to a role.
 """
 
 from __future__ import annotations
@@ -27,8 +29,12 @@ from __future__ import annotations
 import json
 import os
 import re
+import sys
 from collections import Counter
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import stage_progress  # noqa: E402
 
 # A gate counts only when executed (interpreter or ./gradlew / xcodebuild at a command start), not when
 # a script is merely printed with cat/sed/grep.
@@ -386,6 +392,17 @@ def _total_tokens(tokens: dict) -> int:
                                                        "cache_creation_input_tokens", "cache_read_input_tokens"))
 
 
+def role_flags(stages: list[str], role: str) -> list[str]:
+    """Stages the profile assigns to someone other than `role`."""
+    assigned = stage_progress.all_profile_roles()
+    return [f"{stage} run by {role}; profile assigns {assigned[stage]}"
+            for stage in stages if assigned.get(stage) and assigned[stage] != role]
+
+
+def orchestrator_flags(main_stages: list[str]) -> list[str]:
+    return role_flags(main_stages, "orchestrator")
+
+
 def subagent_rows(subs: list[dict]) -> list[dict]:
     """Per-subagent measures and delegation flags (harness roles only)."""
     rows = []
@@ -398,6 +415,7 @@ def subagent_rows(subs: list[dict]) -> list[dict]:
                 flags.append(f"touched {len(s['stages'])} stages")
             if report_lines > REPORT_MAX_LINES:
                 flags.append(f"report {report_lines} lines (max {REPORT_MAX_LINES})")
+            flags += role_flags(s["stages"], sub["role"])
         rows.append({"role": sub["role"], "label": sub["label"], "log": str(sub["path"]),
                      "tool_calls": sum(s["tool_calls"].values()), "tokens": _total_tokens(s["tokens"]),
                      "stages": s["stages"], "report_lines": report_lines, "flags": flags})

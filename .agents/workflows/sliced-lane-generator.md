@@ -4,13 +4,17 @@ description: Implement an approved complex Android and/or iOS feature slice thro
 
 # Workflow: Harness Generator
 
-Use `implementer` for implementation, `tester` for Test, and `evaluator` to review completed evidence.
+The orchestrator (the main session) runs each slice. The Role column of the
+[stage profile](../../harness/templates/summary-profiles/sliced-lane-generator.md) names who runs each
+stage: a fresh `implementer` for Implement and Code Quality Fix, a fresh `tester` for Test, and the
+orchestrator for the rest. An `evaluator` reviews completed evidence through
+[harness-evaluation](harness-evaluation.md).
 Delegate one fresh subagent per stage and follow [delegation](../agents/delegation.md).
 
 Read and follow Product documentation flow (rule `PRODUCT-DOCS`). Load affected living capability requirements before scoping or reviewing this change. Dated complex-change contracts and evidence belong under `.scratch/`.
 
 ## When to use
-Use this workflow when you are acting as the **Generator** (Implementer) agent. This workflow ensures that you are properly oriented, verify safety baselines, implement features surgical-by-surgical, test continuously on runtime, and commit clean states back to the repository.
+Use this workflow as the orchestrator of an approved slice. This workflow ensures that you are properly oriented, verify safety baselines, implement features surgical-by-surgical, test continuously on runtime, and commit clean states back to the repository.
 
 ## Planning Authorization
 
@@ -90,6 +94,7 @@ Verify the correctness of the implemented behavior visually and logically.
     5. Run `bash harness/scripts/check-acceptance-test-traceability.sh --platform <android|ios> "$FEATURE_DIR" --test "$FEATURE_ID"` before leaving the Test stage. The command must resolve every selected acceptance row in `test-plan.md` to its source method and, for explicit rich-text appearance claims, the named test must pass the rendered-output contract.
     6. For every acceptance claim that says rich text or an inline formatting mark is visibly rendered, ensure the named test asserts the rendered text's style runs through the platform semantics/accessibility tree and passes `bash harness/scripts/check-rendered-output-contract.sh --platform <android|ios>`. A model/state assertion or device screenshot alone is not rendered-output evidence.
     7. **Record** `--stage Test` per platform with the traceability check of step 5 as its command (or `--blocked "<runtime>"`), and write coverage percentages, passed test counts, platform matrix results, and any blocked runtime under the slice section.
+    8. A failure caused by production code goes through the [Test-fix loop](../agents/delegation.md#test-fix-loop); the Strict Verification Gate's 3-retry limit applies.
 *   **Objective**: All local tests pass cleanly, coverage targets are fully met, and verification evidence is documented in the summary.
 
 ### Stage 6 — Code Quality Fix
