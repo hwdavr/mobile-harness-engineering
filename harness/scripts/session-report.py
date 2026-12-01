@@ -2,7 +2,9 @@
 """Report what an agent session did, from its Claude Code or Codex session log.
 
 Shows the skills and instruction files it loaded, the harness gates it ran (and whether they
-passed), files it edited, repeated identical tool calls, and token use. This is the raw data for
+passed), the stages those gates name, files it edited, repeated identical tool calls, token use, and
+one row per subagent (role, stages, tool calls, tokens, report length) flagged against
+.agents/agents/delegation.md. This is the raw data for
 harness retrospectives and for grading the behavioural evals (harness/evals/).
 
   session-report.py                          latest Claude Code session for this project (+ subagents)
@@ -68,12 +70,20 @@ def render(s: dict) -> str:
               f"{len(s['gates']) - gates_ok - gates_bad} unknown)"]
     lines += [f"  - {'PASS' if g['ok'] else 'FAIL' if g['ok'] is False else '????'} `{g['command'][:160]}`"
               for g in s["gates"][:40]]
+    lines += [f"**Stages named by gates:** {', '.join(s['stages']) or 'none'}"]
     lines += [f"**Files edited:** {len(s['edited_files'])}"]
     lines += [f"  - `{p}`" for p in s["edited_files"][:40]]
     lines += [f"**Repeated identical calls (≥{sl.REPEAT_THRESHOLD}):** {len(s['repeated_calls'])}"]
     lines += [f"  - {r['count']}× {r['tool']} `{r['input'][:120]}`" for r in s["repeated_calls"][:10]]
     lines += [f"**Tokens:** " + (", ".join(f"{k} {v:,}" for k, v in s["tokens"].items()) or "not recorded")]
     lines += [f"**Unrecognised records:** {s['unparsed']}"]
+    subs = s.get("subagents", [])
+    lines += ["", f"**Subagents:** {len(subs)}"]
+    if subs:
+        lines += ["", "| Role | Subagent | Stages | Tool calls | Tokens | Report lines | Flags |",
+                  "|---|---|---|---|---|---|---|"]
+        lines += [f"| {r['role']} | {r['label'][:50]} | {', '.join(r['stages']) or '—'} | {r['tool_calls']} | "
+                  f"{r['tokens']:,} | {r['report_lines']} | {'; '.join(r['flags']) or 'ok'} |" for r in subs]
     return "\n".join(lines)
 
 
@@ -99,7 +109,11 @@ def main(argv: list[str]) -> int:
         print(f"FAIL: no {args.agent} session log found for {args.project}", file=sys.stderr)
         return 1
     try:
-        summaries = [sl.summarize(g) for g in groups]
+        summaries = []
+        for g in groups:
+            s = sl.summarize(g)
+            s["subagents"] = sl.subagent_rows(sl.subagents(s["agent"], g[0]))
+            summaries.append(s)
     except (sl.LogFormatError, OSError) as exc:
         print(f"FAIL: {exc}", file=sys.stderr)
         return 1

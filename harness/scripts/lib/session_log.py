@@ -14,12 +14,18 @@ Codex:        ~/.codex/sessions/YYYY/MM/DD/rollout-*.jsonl. response_item payloa
               records; event_msg token_count {info.total_token_usage}.
 
 summarize(paths) returns a dict with: agent, sessions, tool_calls (by name), skills, instructions_read,
-commands, gates (command, ok), edited_files, repeated_calls, tokens, unparsed.
+commands, gates (command, ok), stages, edited_files, repeated_calls, tokens, unparsed, final_text.
+
+subagents(agent, main) finds a session's subagent logs (Claude: <session>/subagents/agent-*.jsonl with
+its .meta.json agentType; Codex: rollouts whose session_meta names the session as parent_thread_id,
+excluding approval "guardian" reviewers), and subagent_rows() measures each against
+.agents/agents/delegation.md: one stage per subagent, a report of at most REPORT_MAX_LINES lines.
 """
 
 from __future__ import annotations
 
 import json
+import os
 import re
 from collections import Counter
 from pathlib import Path
@@ -38,6 +44,11 @@ CODEX_CMD = re.compile(r"""\bcmd\s*:\s*("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|`(?:
 CODEX_EXIT = re.compile(r'exit_code\\?"?\s*:\s*(-?\d+)')
 CLAUDE_EXIT = re.compile(r"Exit code (\d+)")
 REPEAT_THRESHOLD = 3
+REPORT_MAX_LINES = 15
+HARNESS_ROLES = ("planner", "implementer", "tester", "evaluator")
+# The stage a gate names: check-stage-artifacts.sh [--opt val] <workflow> <stage>, record-stage.py ... --stage S
+STAGE_ARTIFACTS = re.compile(r"check-stage-artifacts\.sh\s+(?:--[\w-]+\s+\S+\s+)*([\w-]+)\s+([\w-]+)")
+RECORD_STAGE = re.compile(r"record-stage\.py\b.*?--stage[\s=]+(\"[^\"]+\"|'[^']+'|\S+)", re.S)
 HEREDOC = re.compile(r"<<-?\s*(['\"]?)(\w+)\1[^\n]*\n.*?^\s*\2\s*$", re.M | re.S)
 QUOTED = re.compile(r"'[^']*'|\"(?:[^\"\\]|\\.)*\"")
 
@@ -45,6 +56,41 @@ QUOTED = re.compile(r"'[^']*'|\"(?:[^\"\\]|\\.)*\"")
 def executed_text(cmd: str) -> str:
     """The command with heredoc bodies and quoted strings removed: what the shell runs, not data."""
     return QUOTED.sub("''", HEREDOC.sub("<<HEREDOC", cmd))
+
+
+STAGE_GATE_SCRIPT = Path(__file__).resolve().parents[1] / "check-stage-artifacts.sh"
+RECEIPT_CASE = re.compile(r'^\s*([\w/|-]+)\)\s*RECEIPT_STAGE="([^"]+)"', re.M)
+_gate_stages: dict[str, str] | None = None
+
+
+def gate_stages() -> dict[str, str]:
+    """{"workflow/stage": receipt stage name}, read from check-stage-artifacts.sh's receipt mapping so
+    gate slugs and record-stage.py names count as one stage. Gates without a receipt map to nothing."""
+    global _gate_stages
+    if _gate_stages is None:
+        _gate_stages = {}
+        for keys, stage in RECEIPT_CASE.findall(STAGE_GATE_SCRIPT.read_text()):
+            for key in keys.split("|"):
+                _gate_stages[key] = stage
+        if not _gate_stages:
+            raise LogFormatError(f"no RECEIPT_STAGE mapping found in {STAGE_GATE_SCRIPT}")
+    return _gate_stages
+
+
+def stages_in(gates: list[dict]) -> list[str]:
+    """Summary stages named by the gates a session ran, in first-seen order."""
+    found = []
+    for g in gates:
+        cmd = g["command"]
+        for m in STAGE_ARTIFACTS.finditer(cmd):
+            stage = gate_stages().get(f"{m.group(1)}/{m.group(2)}")
+            if stage:
+                found.append(stage)
+        for m in RECORD_STAGE.finditer(cmd):
+            name = m.group(1).strip("'\"")
+            if not name.startswith("$"):
+                found.append(name)
+    return list(dict.fromkeys(found))
 
 
 class LogFormatError(Exception):
@@ -100,6 +146,7 @@ class _Acc:
         self.pending: dict[str, dict] = {}
         self.seen_ids: set[str] = set()
         self.final_text = ""
+        self.last_text = ""                  # last assistant text in any record (a subagent log is all sidechain)
 
     def command(self, call_id: str, cmd: str) -> None:
         entry = {"command": cmd, "ok": None}
@@ -148,8 +195,10 @@ def _claude(path: Path, acc: _Acc) -> None:
         if not isinstance(content, list):
             continue
         texts = [b.get("text", "") for b in content if isinstance(b, dict) and b.get("type") == "text"]
-        if msg.get("role") == "assistant" and texts and not rec.get("isSidechain"):
-            acc.final_text = "\n".join(texts)
+        if msg.get("role") == "assistant" and texts:
+            acc.last_text = "\n".join(texts)
+            if not rec.get("isSidechain"):
+                acc.final_text = acc.last_text
         for block in content:
             if not isinstance(block, dict):
                 continue
@@ -177,11 +226,16 @@ def _claude(path: Path, acc: _Acc) -> None:
 
 def _codex(path: Path, acc: _Acc) -> None:
     last_total: dict = {}
+    # A spawned subagent's rollout starts with a copy of its parent's history; only records from
+    # subagent_history_start_ordinal on are its own work.
+    start = int(_codex_meta(path).get("subagent_history_start_ordinal") or 0)
     for line in path.open(encoding="utf-8", errors="replace"):
         try:
             rec = json.loads(line)
         except json.JSONDecodeError:
             acc.unparsed += 1
+            continue
+        if start and isinstance(rec.get("ordinal"), int) and rec.get("type") != "session_meta" and rec["ordinal"] < start:
             continue
         payload = rec.get("payload") if isinstance(rec.get("payload"), dict) else {}
         kind = payload.get("type")
@@ -247,6 +301,7 @@ def summarize(paths: list[Path]) -> dict:
     if acc.recognised == 0:
         raise LogFormatError(f"no recognisable {agent} records in {', '.join(map(str, paths))}")
     gates = [c for c in acc.commands if GATE.search(executed_text(c["command"]))]
+    final_text = acc.final_text or acc.last_text
     return {
         "agent": agent,
         "sessions": [str(p) for p in paths],
@@ -256,12 +311,13 @@ def summarize(paths: list[Path]) -> dict:
         "instructions_read": list(dict.fromkeys(acc.instructions)),
         "commands": acc.commands,
         "gates": [{"command": g["command"][:300], "ok": g["ok"]} for g in gates],
+        "stages": stages_in(gates),
         "edited_files": list(dict.fromkeys(acc.edited)),
         "repeated_calls": [{"tool": n, "input": i[:200], "count": c}
                            for (n, i), c in acc.signatures.most_common() if c >= REPEAT_THRESHOLD],
         "tokens": dict(acc.tokens),
         "unparsed": acc.unparsed,
-        "final_text": acc.final_text,
+        "final_text": final_text,
     }
 
 
@@ -269,3 +325,80 @@ def claude_session_files(main: Path) -> list[Path]:
     """A Claude session log plus its subagent logs."""
     sub = main.with_suffix("") / "subagents"
     return [main] + (sorted(sub.glob("agent-*.jsonl")) if sub.is_dir() else [])
+
+
+def codex_sessions_root() -> Path:
+    return Path(os.environ.get("CODEX_HOME", str(Path.home() / ".codex"))) / "sessions"
+
+
+def _codex_meta(path: Path) -> dict:
+    with path.open(encoding="utf-8", errors="replace") as fh:
+        for line in fh:
+            try:
+                rec = json.loads(line)
+            except json.JSONDecodeError:
+                return {}
+            return rec.get("payload", {}) if rec.get("type") == "session_meta" else {}
+    return {}
+
+
+def _role(name: str) -> str:
+    n = name.lower()
+    for role, keys in (("planner", ("plan",)), ("implementer", ("implement", "generator")),
+                       ("tester", ("test",)), ("evaluator", ("eval", "review"))):
+        if any(k in n for k in keys):
+            return role
+    return name or "unknown"
+
+
+def subagents(agent: str, main: Path, codex_root: Path | None = None) -> list[dict]:
+    """[{path, role, label}] for each subagent the session started (Codex: recursively)."""
+    if agent == "claude":
+        out = []
+        for log in claude_session_files(main)[1:]:
+            meta_path = log.with_suffix(".meta.json")
+            meta = json.loads(meta_path.read_text()) if meta_path.is_file() else {}
+            kind = str(meta.get("agentType") or "unknown")
+            out.append({"path": log, "role": _role(kind) if kind in HARNESS_ROLES else kind,
+                        "label": meta.get("description") or log.stem})
+        return out
+    root = codex_root or codex_sessions_root()
+    children: dict[str, list[tuple[Path, dict]]] = {}
+    for log in root.glob("*/*/*/rollout-*.jsonl"):
+        meta = _codex_meta(log)
+        spawn = ((meta.get("source") or {}).get("subagent") or {}).get("thread_spawn") if isinstance(meta.get("source"), dict) else None
+        if spawn and spawn.get("parent_thread_id"):
+            children.setdefault(spawn["parent_thread_id"], []).append((log, {**spawn, "id": meta.get("id")}))
+    out, queue = [], [_codex_meta(main).get("id")]
+    while queue:
+        for log, spawn in sorted(children.get(queue.pop(0), []), key=lambda x: x[0].name):
+            path = str(spawn.get("agent_path") or "")
+            out.append({"path": log, "role": spawn.get("agent_role") or _role(path.rsplit("/", 1)[-1]),
+                        "label": f"{spawn.get('agent_nickname') or '?'} {path}".strip()})
+            queue.append(spawn.get("id"))
+    return out
+
+
+def _total_tokens(tokens: dict) -> int:
+    if "total_tokens" in tokens:
+        return int(tokens["total_tokens"])
+    return sum(v for k, v in tokens.items() if k in ("input_tokens", "output_tokens",
+                                                       "cache_creation_input_tokens", "cache_read_input_tokens"))
+
+
+def subagent_rows(subs: list[dict]) -> list[dict]:
+    """Per-subagent measures and delegation flags (harness roles only)."""
+    rows = []
+    for sub in subs:
+        s = summarize([sub["path"]])
+        report_lines = len([ln for ln in s["final_text"].splitlines() if ln.strip()])
+        flags = []
+        if sub["role"] in HARNESS_ROLES:
+            if len(s["stages"]) > 1:
+                flags.append(f"touched {len(s['stages'])} stages")
+            if report_lines > REPORT_MAX_LINES:
+                flags.append(f"report {report_lines} lines (max {REPORT_MAX_LINES})")
+        rows.append({"role": sub["role"], "label": sub["label"], "log": str(sub["path"]),
+                     "tool_calls": sum(s["tool_calls"].values()), "tokens": _total_tokens(s["tokens"]),
+                     "stages": s["stages"], "report_lines": report_lines, "flags": flags})
+    return rows

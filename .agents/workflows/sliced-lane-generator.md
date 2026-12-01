@@ -5,7 +5,7 @@ description: Implement an approved complex Android and/or iOS feature slice thro
 # Workflow: Harness Generator
 
 Use `implementer` for implementation, `tester` for Test, and `evaluator` to review completed evidence.
-If required delegation or a requested model is unavailable or unsupported, block the affected stage and report it; never silently substitute. Record requested and actual models in stage evidence when available. The evaluator must be fresh and independent, having neither implemented nor tested the change; if unavailable, keep independent review pending.
+Delegate one fresh subagent per stage and follow [delegation](../agents/delegation.md).
 
 Read and follow Product documentation flow (rule `PRODUCT-DOCS`). Load affected living capability requirements before scoping or reviewing this change. Dated complex-change contracts and evidence belong under `.scratch/`.
 

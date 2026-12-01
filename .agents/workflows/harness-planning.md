@@ -4,8 +4,8 @@ description: Plan any new feature or enhancement — specify, design, plan, and 
 
 # Workflow: Harness Planning
 
-Use `planner` for Specify, UX Design, and Implementation Plan.
-If required delegation or a requested model is unavailable or unsupported, block the affected stage and report it; never silently substitute. Record requested and actual models in stage evidence when available.
+Use a fresh `planner` for each of Specify, UX Design, and Implementation Plan.
+Delegate one fresh subagent per stage and follow [delegation](../agents/delegation.md).
 
 Read and follow Product documentation flow (rule `PRODUCT-DOCS`). The living
 requirement file is the specification; plans and evidence live in the dated workspace.
