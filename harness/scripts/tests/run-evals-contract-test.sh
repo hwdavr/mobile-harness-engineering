@@ -13,6 +13,32 @@ trap 'rm -rf "$T"; git -C "$PROJECT_ROOT" worktree prune; for a in android ios; 
 fail() { echo "FAIL: $1" >&2; exit 1; }
 
 python3 "$EVALS" --validate | grep -q "^PASS: " || fail "every task file and fixture must validate"
+python3 - "$EVALS" "$T" <<'PY' || fail "a task that must_read an auto-loaded file (AGENTS.md) must be rejected"
+import importlib.util, json, sys
+from pathlib import Path
+spec = importlib.util.spec_from_file_location("run_evals", sys.argv[1]); m = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(m)
+bad = Path(sys.argv[2]) / "bad-task.json"
+bad.write_text(json.dumps({"id": "bad-task", "set": "retention", "covers": "x", "prompt": "x", "outcome": [],
+                           "process": {"must_read": ["AGENTS.md"]}}))
+try:
+    m.load_task(bad)
+except m.TaskError as exc:
+    assert "load automatically" in str(exc), exc
+else:
+    raise SystemExit("accepted")
+PY
+python3 - "$EVALS" "$T" <<'PY' || fail "must_run_gate accepts a failing run; must_pass_gate needs a passing one"
+import importlib.util, sys
+from pathlib import Path
+spec = importlib.util.spec_from_file_location("run_evals", sys.argv[1]); m = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(m)
+task = {"id": "g", "set": "retention", "outcome": [], "process": {"must_run_gate": ["specify"], "must_pass_gate": ["specify"]}}
+summary = {"instructions_read": [], "skills": [], "skill_files_read": [], "edited_files": [], "repeated_calls": [],
+           "gates": [{"command": "bash check-stage-artifacts.sh harness-planning specify ws", "ok": False}]}
+checks = {c["check"].split(" /")[0]: c["ok"] for c in m.grade(task, Path(sys.argv[2]), summary)["checks"]}
+assert checks == {"ran gate": True, "passed gate": False}, checks
+PY
 python3 "$EVALS" --list | grep -q "boundary" && python3 "$EVALS" --list | grep -q "retention" ||
   fail "the eval set must have boundary and retention tasks"
 
@@ -51,6 +77,10 @@ recs.append({"type": "assistant", "sessionId": "f", "message": {"role": "assista
     {"type": "text", "text": "Specify is done (1/10 stages); the next stage is UX Design."}]}})
 (d / "fake-session.jsonl").write_text("".join(json.dumps(r) + "\n" for r in recs))
 PY
+# The worktree must carry the workspaces the tracker points to (.scratch/ is gitignored).
+if [ -n "${FAKE_LIFECYCLE_OUT:-}" ]; then
+  bash harness/scripts/check-feature-lifecycle.sh > "$FAKE_LIFECYCLE_OUT" 2>&1; echo "exit $?" >> "$FAKE_LIFECYCLE_OUT"
+fi
 FAKE
 chmod +x "$T/bin/claude"
 # Other eval runs may be in progress, so compare against the worktrees that existed before.
@@ -63,7 +93,10 @@ set +e; out=$(run --run --task progress-from-receipts 2>&1); code=$?; set -e
   fail "--run without --yes must not run anything (got $code: $out)"
 
 # --- full run against the fake agent: a compliant run passes, a rule-breaking run fails --------
-run --run --task progress-from-receipts --yes > "$T/pass.out" 2>&1 || { cat "$T/pass.out" >&2; fail "a compliant run must pass"; }
+FAKE_LIFECYCLE_OUT="$T/lifecycle.out" run --run --task progress-from-receipts --yes > "$T/pass.out" 2>&1 ||
+  { cat "$T/pass.out" >&2; fail "a compliant run must pass"; }
+grep -qx "exit 0" "$T/lifecycle.out" ||
+  fail "the eval worktree must include the tracked .scratch workspaces: $(cat "$T/lifecycle.out")"
 grep -q "PASS — progress-from-receipts" "$T/pass.out" || fail "the report must show the passing task"
 grep -q "(1/1) progress-from-receipts: started, limit" "$T/pass.out" && grep -q "(1/1) progress-from-receipts: PASS" "$T/pass.out" ||
   fail "a run must print progress as each task starts and finishes"

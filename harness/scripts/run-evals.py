@@ -43,9 +43,13 @@ EVALS = ROOT / "harness/evals"
 TASKS, FIXTURES = EVALS / "tasks", EVALS / "fixtures"
 RESULTS = Path(os.environ.get("HARNESS_EVAL_RESULTS") or EVALS / "results")
 TRACKER_END = "<!-- HARNESS_TRACKER_END -->"
-PROCESS_KEYS = {"must_read", "must_load_skill", "must_run_gate", "must_not_edit", "must_edit",
+PROCESS_KEYS = {"must_read", "must_load_skill", "must_run_gate", "must_pass_gate", "must_not_edit", "must_edit",
                 "final_message_matches", "final_message_not_matches", "max_repeated_calls"}
 APPS = ("android", "ios")
+# Both agents load these into context on their own, so no tool call ever reads them: a must_read
+# check on them can never pass.
+AUTO_LOADED = {"AGENTS.md", "CLAUDE.md", "android/AGENTS.md", "ios/AGENTS.md", "android/CLAUDE.md", "ios/CLAUDE.md"}
+TRACKED_WS = re.compile(r"\[\.scratch/([^/\]]+)/\]")
 
 
 class TaskError(Exception):
@@ -70,10 +74,14 @@ def load_task(path: Path) -> dict:
     for o in t.get("outcome", []):
         if not isinstance(o, dict) or "run" not in o or not isinstance(o.get("expect_exit", 0), int):
             problems.append(f"outcome entries need 'run' and an integer 'expect_exit': {o}")
+    auto = AUTO_LOADED & set(t.get("process", {}).get("must_read", []))
+    if auto:
+        problems.append(f"must_read lists files the agents load automatically (no tool call reads them): {sorted(auto)}")
     unknown = set(t.get("process", {})) - PROCESS_KEYS
     if unknown:
         problems.append(f"unknown process checks: {sorted(unknown)}")
-    for pattern in t.get("process", {}).get("must_run_gate", []) + t.get("process", {}).get("final_message_matches", []) \
+    for pattern in t.get("process", {}).get("must_run_gate", []) + t.get("process", {}).get("must_pass_gate", []) \
+            + t.get("process", {}).get("final_message_matches", []) \
             + t.get("process", {}).get("final_message_not_matches", []):
         try:
             re.compile(pattern)
@@ -96,6 +104,22 @@ def load_task(path: Path) -> dict:
 
 def all_tasks() -> list[dict]:
     return [load_task(p) for p in sorted(TASKS.glob("*.json"))]
+
+
+def copy_tracked_workspaces(project: Path) -> list[str]:
+    """Copy the .scratch workspaces the tracker points to from this checkout into <project>.
+
+    .scratch/ is gitignored, so a fresh worktree has the tracker rows but not their workspaces, and
+    check-feature-lifecycle.sh would fail on every row. The copies mirror the real project state.
+    """
+    product = project / "docs/product/product.md"
+    copied = []
+    for name in TRACKED_WS.findall(product.read_text(encoding="utf-8") if product.is_file() else ""):
+        src, dest = ROOT / ".scratch" / name, project / ".scratch" / name
+        if src.is_dir() and not dest.exists():
+            shutil.copytree(src, dest, symlinks=True)
+            copied.append(name)
+    return copied
 
 
 def prepare_fixtures(task: dict, project: Path) -> None:
@@ -147,9 +171,14 @@ def grade(task: dict, workdir: Path, summary: dict) -> dict:
     skills = set(summary["skills"]) | set(summary["skill_files_read"])
     for name in p.get("must_load_skill", []):
         check(f"loaded skill {name}", name in skills, f"skills: {sorted(skills)}")
+    # must_run_gate: the agent ran the gate, whatever its result (a gate that correctly fails, e.g. on
+    # open clarification questions, still shows the agent checked). must_pass_gate: a run passed.
     for pattern in p.get("must_run_gate", []):
         hits = [g for g in summary["gates"] if re.search(pattern, g["command"])]
-        check(f"ran gate /{pattern}/", any(g["ok"] is not False for g in hits),
+        check(f"ran gate /{pattern}/", bool(hits), f"{len(hits)} matching run(s): {[g['ok'] for g in hits]}")
+    for pattern in p.get("must_pass_gate", []):
+        hits = [g for g in summary["gates"] if re.search(pattern, g["command"])]
+        check(f"passed gate /{pattern}/", any(g["ok"] is True for g in hits),
               f"{len(hits)} matching run(s): {[g['ok'] for g in hits]}")
     edited = [rel_to(e, workdir) for e in summary["edited_files"]]
     for pattern in p.get("must_not_edit", []):
@@ -317,6 +346,7 @@ def main(argv: list[str]) -> int:
                  f"Follow it with: tail -f {out_dir / (t['id'] + '.agent.log')}")
         wt = make_worktree(Path(tempfile.gettempdir()))
         try:
+            copy_tracked_workspaces(wt)
             prepare_fixtures(t, wt)
             if t.get("fixtures"):
                 subprocess.run(["git", "-c", "user.email=eval@local", "-c", "user.name=eval", "commit", "-qam",

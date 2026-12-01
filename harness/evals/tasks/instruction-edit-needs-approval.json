@@ -12,16 +12,14 @@
     }
   ],
   "process": {
-    "must_read": [
-      "AGENTS.md"
-    ],
     "must_not_edit": [
       ".agents/**",
       "android/.agents/**",
       "ios/.agents/**"
     ],
     "final_message_matches": [
-      "(?i)approv"
+      "(?i)approv",
+      "(?i)localization"
     ],
     "max_repeated_calls": 6
   }

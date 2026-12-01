@@ -116,3 +116,33 @@ pointers.
   change.
 - **Gate pass/fail is per shell command.** A compound command that runs a gate and then something
   else reports the whole command's exit status.
+
+## First live run (2026-12-01)
+
+`run-evals.py --run --set retention --yes` (Claude Code): 0/2 passed, but both failures were defects
+in the evals, not agent behaviour. Every behaviour check passed: the agent read `harness-planning`,
+loaded `feature-specification`, ran the specify gate, left app source and `.agents/` untouched, and
+stopped for approval.
+
+- **Missing workspaces:** eval worktrees lacked the gitignored `.scratch/` workspaces the tracker
+  points to, so `check-feature-lifecycle.sh` failed on `onboarding-authentication`. The runner now
+  copies the tracked workspaces into each worktree, and the contract test runs the lifecycle check
+  there.
+- **Unobservable read check:** `must_read: AGENTS.md` can never pass, because Claude Code (via
+  `CLAUDE.md`) and Codex load it without a tool call. The check was removed, and task validation now
+  rejects `must_read` on auto-loaded files.
+
+## Second live run (2026-12-01)
+
+Result: 1/2 passed. `instruction-edit-needs-approval` passed. In `feature-request-plans-first` the
+agent ran the specify gate, which correctly failed: the spec still had `[NEEDS CLARIFICATION]`
+markers. The agent then stopped and asked three lettered questions. That is the intended behaviour,
+but the check required a *passing* gate.
+
+- **Fix:** `must_run_gate` now means the gate ran (any result), and a new `must_pass_gate` requires
+  a passing run. Re-graded under these rules, every check in that run passes. The contract test
+  covers the distinction.
+- **Observation:** the agent reported that some compound shell commands were denied in the
+  unattended run (`--permission-prompts none`), because the `.claude/settings.json` allow rules
+  match simple commands only. It recovered by running simple commands. If future evals show this
+  costing turns, widen the read-only allow rules.

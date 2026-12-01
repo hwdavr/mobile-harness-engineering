@@ -57,7 +57,7 @@ the same data the process checks grade.
 | `fixtures` | `[{"workspace": "<fixtures/ dir>", "tracker_row": "<tracker row>"}]`, copied into `.scratch/` and the tracker |
 | `budget_usd`, `max_seconds` | Per-run limits |
 | `outcome` | `[{"run": "<shell>", "expect_exit": 0, "expect_stdout_empty": false}]`, run in the finished worktree; prefer the harness's own gates |
-| `process` | Session-log checks: `must_read`, `must_load_skill`, `must_run_gate` (regex over gates that did not fail), `must_not_edit` / `must_edit` (globs), `final_message_matches` / `final_message_not_matches` (regex), `max_repeated_calls` |
+| `process` | Session-log checks (never `must_read` `AGENTS.md`/`CLAUDE.md`: both agents load them without a tool call): `must_read`, `must_load_skill`, `must_run_gate` (regex: the gate ran, any result), `must_pass_gate` (regex: a run passed), `must_not_edit` / `must_edit` (globs), `final_message_matches` / `final_message_not_matches` (regex), `max_repeated_calls` |
 
 Grade on both levels: an outcome check alone passes an agent that got lucky, and a process check
 alone passes one that followed the steps but broke the result.
