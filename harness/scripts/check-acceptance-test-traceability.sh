@@ -7,6 +7,7 @@ set -e
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 . "$SCRIPT_DIR/lib/platform.sh"
+. "$SCRIPT_DIR/lib/sliced-plan.sh"
 harness_platform_init "$@"; shift "$HARNESS_PLATFORM_SHIFT"
 # Test sources live in the app; .scratch/ workspaces live in the common harness.
 # A contract fixture sets HARNESS_PROJECT_ROOT to one directory that holds both.
@@ -62,6 +63,7 @@ if [ -f "$FEATURE_DIR/implementation-plan.md" ] && grep -Eq '^\*\*Lane\*\*:[[:sp
   exec python3 "$SCRIPT_DIR/check-single-lane-traceability.py" "$FEATURE_DIR" "$MODE" "$PROJECT_ROOT"
 fi
 [ -f "$FEATURE_JSON" ] || fail "missing $FEATURE_JSON"
+acceptance_section=$(sliced_plan_section "$CONTRACT" "Acceptance Test Cases") || exit 1
 
 # An acceptance row that claims opening or navigating to a route/destination
 # exercises the production navigation graph. Such a claim can only be owned by
@@ -70,7 +72,7 @@ fi
 route_open_signal_pattern='open(s|ed|ing)?[[:space:]]+(the[[:space:]]+)?(existing[[:space:]]+)?(target[[:space:]]+)?(editor[[:space:]]+)?route|navigate(s|d)?[[:space:]]+to|open(s|ed|ing)?[[:space:]]+the[[:space:]]+(target|linked|note)'
 
 HEADER='| Test ID | Covers AC | Test layer | Test file and method | Shared scenario(s) | Setup and action | Required assertions | Exact command |'
-grep -Fq "$HEADER" "$CONTRACT" \
+grep -Fq "$HEADER" <<< "$acceptance_section" \
   || fail "test-plan.md must use the acceptance table with Test file and method, Shared scenario(s), and Exact command columns"
 
 if [ -n "$SLICE_ID" ]; then
@@ -94,7 +96,7 @@ rows=$(
       next
     }
     in_table { in_table = 0 }
-  ' "$CONTRACT"
+  ' <<< "$acceptance_section"
 )
 
 [ -n "$rows" ] || fail "test-plan.md has no parseable acceptance Test ID rows"
@@ -135,6 +137,7 @@ $test_id"
     || fail "$test_id has an invalid $(harness_platform get LANGUAGE) test method '$test_method'"
 
   suite=$(basename "$test_file"); suite="${suite%.*}"
+  command=$(printf '%s' "$command" | sed "s/^$BACKTICK//; s/$BACKTICK$//")
   harness_platform call acceptance_command_error "$test_id" "$test_file" "$test_method" "$command" || exit 1
 
   scenario_paths=$(printf '%s' "$scenarios" | grep -oE 'sharedContracts/test-scenarios/[A-Za-z0-9_.-]+\.json' || true)

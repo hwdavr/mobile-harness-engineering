@@ -69,6 +69,17 @@ def subsections(body: str) -> dict[str, str]:
     return {parts[i]: parts[i + 1] for i in range(1, len(parts), 2)}
 
 
+def sliced_sections(r: Report, text: str, heading: str) -> list[tuple[str, str]]:
+    platforms = re.findall(rf"^## {re.escape(heading)} — (android|ios)[ \t]*$", text, re.M)
+    if not platforms:
+        return [(heading, section(text, heading))]
+    for platform in ("android", "ios"):
+        if platforms.count(platform) != 1:
+            r.fail(f"test-plan.md needs exactly one '## {heading} — {platform}' section")
+    return [(title, section(text, title))
+            for title in (f"{heading} — android", f"{heading} — ios")]
+
+
 def table_rows(body: str) -> list[list[str]]:
     rows = []
     for line in body.splitlines():
@@ -321,17 +332,27 @@ def check_sliced(r: Report, spec: Spec, test_plan: str, workspace: Path, decisio
                 r.fail(f"{cap}: {fr} is not owned by any user story")
 
     # Acceptance tests per story in test-plan.md.
-    covers: dict[str, set[str]] = {}
+    reference_cases: dict[str, tuple[str, str]] | None = None
     tc_story: dict[str, str] = {}
-    per_story = subsections(section(test_plan, "Acceptance Test Cases"))
-    for story in sorted(stories - set(per_story)):
-        r.fail(f"test-plan.md '## Acceptance Test Cases' has no '### {story}' subsection")
-    for story, body in per_story.items():
-        if story not in stories:
-            r.fail(f"test-plan.md '### {story}' is not a user story in design.md")
-        for tc in test_cases(r, table_rows(body), story, covers):
-            tc_story[tc] = story
-    check_coverage(r, spec, covers)
+    for heading, acceptance_section in sliced_sections(r, test_plan, "Acceptance Test Cases"):
+        covers: dict[str, set[str]] = {}
+        platform_cases: dict[str, tuple[str, str]] = {}
+        per_story = subsections(acceptance_section)
+        for story in sorted(stories - set(per_story)):
+            r.fail(f"test-plan.md '## {heading}' has no '### {story}' subsection")
+        for story, body in per_story.items():
+            if story not in stories:
+                r.fail(f"test-plan.md '### {story}' is not a user story in design.md")
+            rows = table_rows(body)
+            claims = {unquote(row[0]): unquote(row[1]) for row in rows if len(row) >= 2}
+            for tc in test_cases(r, rows, story, covers):
+                platform_cases[tc] = story, claims.get(tc, "")
+        check_coverage(r, spec, covers)
+        if reference_cases is None:
+            reference_cases = platform_cases
+            tc_story = {tc: details[0] for tc, details in platform_cases.items()}
+        elif platform_cases != reference_cases:
+            r.fail("Android and iOS sliced acceptance tables must cover the same test IDs, stories, and criteria")
 
     # Spec Coverage Matrix.
     matrix = [row for row in table_rows(section(test_plan, "Spec Coverage Matrix"))[1:] if row]
@@ -358,13 +379,19 @@ def check_sliced(r: Report, spec: Spec, test_plan: str, workspace: Path, decisio
                 elif tc_story[test] != story:
                     r.fail(f"test-plan.md {cap}#{req_id} test {test} belongs to {tc_story[test]}, not {story}")
 
-    journeys = {unquote(row[0]): row for row in table_rows(section(test_plan, "Production Journey Planning Contract"))
-                if row and re.match(r"^US-\d+$", unquote(row[0]))}
-    for story in sorted(stories - set(journeys)):
-        r.fail(f"test-plan.md Production Journey Planning Contract has no row for {story}")
-
     tasks_by_story = check_tasks_md(r, stories, workspace, decisions)
-    check_feature_list(r, stories, tc_story, journeys, workspace, tasks_by_story)
+    reference_journeys = None
+    for heading, journey_section in sliced_sections(r, test_plan, "Production Journey Planning Contract"):
+        journeys = {unquote(row[0]): row for row in table_rows(journey_section)
+                    if row and re.match(r"^US-\d+$", unquote(row[0]))}
+        for story in sorted(stories - set(journeys)):
+            r.fail(f"test-plan.md {heading} has no row for {story}")
+        shared_details = {sid: row[1:4] + row[6:] for sid, row in journeys.items()}
+        if reference_journeys is None:
+            reference_journeys = shared_details
+            check_feature_list(r, stories, tc_story, journeys, workspace, tasks_by_story)
+        elif shared_details != reference_journeys:
+            r.fail("Android and iOS production journey tables must agree on slice ownership and shared boundaries")
 
 
 STORY_SECTION = re.compile(r"^## (US-\d+):[^\n]*\n(.*?)(?=^## |\Z)", re.M | re.S)
