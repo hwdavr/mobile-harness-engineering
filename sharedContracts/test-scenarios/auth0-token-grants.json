@@ -1,0 +1,108 @@
+{
+  "id": "auth0-token-grants",
+  "description": "Token grant results and profile claims for the authenticated subject, shared by the Android and iOS sign-in tests. Every value is a fixture identity on the reserved example.test domain, not a credential.",
+  "cases": {
+    "authorizationCodeGrant": {
+      "grantType": "authorization_code",
+      "subject": "fixture|account-one",
+      "tokens": {
+        "accessToken": "fixture-access-account-one",
+        "refreshToken": "fixture-refresh-account-one",
+        "idToken": "fixture-id-account-one"
+      },
+      "profile": {
+        "name": "Test Account",
+        "email": "account.one@example.test"
+      },
+      "expected": {
+        "domain": "credentials-committed",
+        "settings": "name-then-email"
+      }
+    },
+    "profileNameOnly": {
+      "grantType": "authorization_code",
+      "subject": "fixture|account-two",
+      "tokens": {
+        "accessToken": "fixture-access-account-two",
+        "refreshToken": null,
+        "idToken": "fixture-id-account-two"
+      },
+      "profile": {
+        "name": "Name Only Account",
+        "email": null
+      },
+      "expected": {
+        "domain": "credentials-committed",
+        "settings": "name-only"
+      }
+    },
+    "profileEmailOnly": {
+      "grantType": "authorization_code",
+      "subject": "fixture|account-three",
+      "tokens": {
+        "accessToken": "fixture-access-account-three",
+        "refreshToken": null,
+        "idToken": null
+      },
+      "profile": {
+        "name": null,
+        "email": "email.only@example.test"
+      },
+      "expected": {
+        "domain": "credentials-committed",
+        "settings": "email-only"
+      }
+    },
+    "profileSameText": {
+      "grantType": "authorization_code",
+      "subject": "fixture|account-four",
+      "tokens": {
+        "accessToken": "fixture-access-account-four",
+        "refreshToken": null,
+        "idToken": null
+      },
+      "profile": {
+        "name": "same.text@example.test",
+        "email": "same.text@example.test"
+      },
+      "expected": {
+        "domain": "credentials-committed",
+        "settings": "single-value-once"
+      }
+    },
+    "profileUnavailable": {
+      "grantType": "authorization_code",
+      "subject": "fixture|account-five",
+      "tokens": {
+        "accessToken": "fixture-access-account-five",
+        "refreshToken": null,
+        "idToken": null
+      },
+      "profile": {
+        "name": null,
+        "email": null
+      },
+      "expected": {
+        "domain": "credentials-committed",
+        "settings": "generic-signed-in"
+      }
+    },
+    "secondAccountGrant": {
+      "grantType": "authorization_code",
+      "subject": "fixture|account-six",
+      "tokens": {
+        "accessToken": "fixture-access-account-six",
+        "refreshToken": "fixture-refresh-account-six",
+        "idToken": "fixture-id-account-six"
+      },
+      "profile": {
+        "name": "Second Account",
+        "email": "account.two@example.test"
+      },
+      "expected": {
+        "domain": "credentials-committed",
+        "settings": "name-then-email"
+      }
+    }
+  }
+}

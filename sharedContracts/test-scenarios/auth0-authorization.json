@@ -1,0 +1,79 @@
+{
+  "id": "auth0-authorization",
+  "description": "Hosted Auth0 authorize and callback outcomes shared by the Android and iOS sign-in tests. The hosted result selects the behavior of the fake browser gateway; no credentials are stored here.",
+  "cases": {
+    "callbackSuccess": {
+      "hostedResult": "success",
+      "grant": "authorizationCodeGrant",
+      "expected": {
+        "domain": "session-committed",
+        "ui": "tabs-home-selected"
+      }
+    },
+    "callbackSecondAccount": {
+      "hostedResult": "success",
+      "grant": "secondAccountGrant",
+      "expected": {
+        "domain": "session-committed",
+        "ui": "tabs-home-selected"
+      }
+    },
+    "userCancelled": {
+      "hostedResult": "cancelled",
+      "expected": {
+        "domain": "no-session",
+        "ui": "onboarding-ready"
+      }
+    },
+    "stateMismatch": {
+      "hostedResult": "failed",
+      "errorCode": "state_mismatch",
+      "expected": {
+        "domain": "no-session",
+        "ui": "onboarding-error"
+      }
+    },
+    "accessDenied": {
+      "hostedResult": "failed",
+      "errorCode": "access_denied",
+      "expected": {
+        "domain": "no-session",
+        "ui": "onboarding-error"
+      }
+    },
+    "createAccount": {
+      "hostedResult": "success",
+      "grant": "authorizationCodeGrant",
+      "screenHint": "signup",
+      "expected": {
+        "domain": "session-committed",
+        "ui": "tabs-home-selected"
+      }
+    },
+    "logIn": {
+      "hostedResult": "success",
+      "grant": "authorizationCodeGrant",
+      "screenHint": "login",
+      "expected": {
+        "domain": "session-committed",
+        "ui": "tabs-home-selected"
+      }
+    },
+    "concurrentAttempt": {
+      "hostedResult": "pending",
+      "expected": {
+        "domain": "single-attempt",
+        "ui": "onboarding-actions-disabled"
+      }
+    },
+    "storageFailureAfterGrant": {
+      "hostedResult": "success",
+      "grant": "authorizationCodeGrant",
+      "storageFailure": "save",
+      "expected": {
+        "domain": "no-session",
+        "ui": "onboarding-error"
+      }
+    }
+  }
+}

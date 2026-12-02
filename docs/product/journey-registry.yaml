@@ -4,7 +4,7 @@
 journeys:
   - id: J-SAMPLE-TABS-ANDROID
     platform: android
-    description: "Launch Home, select Folders and Settings, return to Home"
+    description: "Launch the signed-in tab shell, select Folders and Settings, return to Home"
     introduced_by: sample-tabs/FR-001
     destinations:
       - Home
@@ -13,8 +13,21 @@ journeys:
     test_file: app/src/androidTest/java/com/example/notesapp/SampleTabsJourneyTest.kt
     test_method: switchTabsAndReturn
     gradle_selector: "com.example.notesapp.SampleTabsJourneyTest#switchTabsAndReturn"
-    boundary: "MainActivity launch root; tab selection returns to Home"
+    boundary: "MainActivity launch root with a seeded signed-in session (Hilt-replaced browser gateway, in-memory store); tab selection returns to Home"
     post_return_assertion: "Home sample content visible and Home tab selected"
+
+  - id: J-AUTH-ENTRY-ANDROID
+    platform: android
+    description: "Launch onboarding, log in through hosted Auth0, dismiss the browser, land on the Home tab"
+    introduced_by: onboarding-authentication/US-1
+    destinations:
+      - Onboarding
+      - Home
+    test_file: app/src/androidTest/java/com/example/notesapp/AccountJourneyTest.kt
+    test_method: testOnboardingEnterHomeAfterAuthentication
+    gradle_selector: "com.example.notesapp.AccountJourneyTest#testOnboardingEnterHomeAfterAuthentication"
+    boundary: "MainActivity launch root; hosted Auth0 login is replaced by the fake gateway (mock-verified, user-approved exception 2026-12-02); the real Custom Tabs hosted login is not verified by automation"
+    post_return_assertion: "Home selected in the tab shell after the browser is dismissed"
 
   - id: J-SAMPLE-TABS-IOS
     platform: ios
@@ -27,5 +40,18 @@ journeys:
     test_file: NotesTakingAppiOSUITests/SampleTabsJourneyTests.swift
     test_method: testSwitchTabsAndReturn
     xcode_selector: "NotesTakingAppiOSUITests/SampleTabsJourneyTests/testSwitchTabsAndReturn"
-    boundary: "ContentView launch root; tab selection returns to Home"
-    post_return_assertion: "Home sample content visible and Home tab selected"
+    boundary: "NotesTakingAppiOSApp/ContentView launch root with a signed-in session; tab selection returns to Home"
+    post_return_assertion: "Home notes heading visible and Home tab selected"
+
+  - id: J-AUTH-ENTRY-IOS
+    platform: ios
+    description: "Launch onboarding, log in through hosted Auth0, and enter Home with onboarding removed from navigation"
+    introduced_by: onboarding-authentication/FR-003
+    destinations:
+      - Onboarding
+      - Home
+    test_file: NotesTakingAppiOSUITests/AccountJourneyTests.swift
+    test_method: testOnboardingEnterHomeAfterAuthentication
+    xcode_selector: "NotesTakingAppiOSUITests/AccountJourneyTests/testOnboardingEnterHomeAfterAuthentication"
+    boundary: "NotesTakingAppiOSApp/ContentView launch root; hosted Auth0 login is mock-verified (user-approved exception 2026-12-02), so the real ASWebAuthenticationSession callback is not verified by automation; the session commit precedes the tab shell"
+    post_return_assertion: "Home selected in the tab shell and onboarding absent from navigation"
