@@ -26,7 +26,7 @@ Lifecycle rules:
 <!-- HARNESS_TRACKER_START -->
 | ID | Feature | Workspace | Status | Updated | Notes |
 |---|---|---|---|---|---|
-| onboarding-authentication | Onboarding and Authentication | [.scratch/2026-11-30-onboarding-authentication/](../../.scratch/2026-11-30-onboarding-authentication/) | In Progress | 2026-12-02 | Android + iOS. Implementation plan approved 2026-12-01; sliced lane US-1 passing (documented exceptions in summary.md), US-2 pending. |
+| onboarding-authentication | Onboarding and Authentication | [.scratch/2026-11-30-onboarding-authentication/](../../.scratch/2026-11-30-onboarding-authentication/) | To be reviewed | 2026-12-02 | Android + iOS. Implementation plan approved 2026-12-01; sliced lane US-1 and US-2 passing (documented exceptions in summary.md). Awaiting review; deltas not yet archived. |
 | sample-tabs | Sample tab experience | [.scratch/2026-11-30-sample-tabs/](../../.scratch/2026-11-30-sample-tabs/) | Complete | 2026-12-01 | Android + iOS. Temporary launch experience with static sample content. |
 <!-- HARNESS_TRACKER_END -->
 

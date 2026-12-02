@@ -1,0 +1,449 @@
+{
+  "id": "notes-authenticated-titles",
+  "description": "Notes GET /v1/items?type=note responses and Auth0 refresh-grant responses for the authenticated Home title load and 401 recovery. Shared by the Android and iOS tests. Every value is a fixture identity on the reserved example.test domain or a fixture token string, not a credential. Session seeds name cases in auth0-token-grants.json.",
+  "request": {
+    "method": "GET",
+    "path": "/v1/items",
+    "query": { "type": "note" },
+    "authorizationScheme": "Bearer"
+  },
+  "steps_contract": {
+    "notes": "Ordered list of responses. Each step names the exact Authorization token it answers (authorization), its HTTP status and optional JSON body. A request is matched to the first unused step whose authorization equals the request's bearer token; a request with no matching step is a test failure. hold=true means the response is withheld until the test releases it.",
+    "renewal": "Key into renewalResponses for the Auth0 refresh-token grant triggered by the first 401 of the case, or null when no renewal is expected.",
+    "change": "Optional action taken while the first titles load is pending: signOut, or signInAs with a session seed from auth0-token-grants.json (the current session is signed out first, then the named seed signs in)."
+  },
+  "renewalResponses": {
+    "rotated": {
+      "status": 200,
+      "body": {
+        "access_token": "fixture-access-renewed-account-one",
+        "refresh_token": "fixture-refresh-rotated-account-one",
+        "id_token": "fixture-id-rotated-account-one",
+        "expires_in": 3600,
+        "token_type": "Bearer"
+      }
+    },
+    "omittedOptional": {
+      "status": 200,
+      "body": {
+        "access_token": "fixture-access-renewed-account-one",
+        "expires_in": 3600,
+        "token_type": "Bearer"
+      }
+    },
+    "blankOptional": {
+      "status": 200,
+      "body": {
+        "access_token": "fixture-access-renewed-account-one",
+        "refresh_token": "",
+        "id_token": "",
+        "expires_in": 3600,
+        "token_type": "Bearer"
+      }
+    },
+    "rejectedInvalidGrant403": {
+      "status": 403,
+      "body": { "error": "invalid_grant", "error_description": "Unknown or invalid refresh token." }
+    },
+    "rejectedBadRequest400": {
+      "status": 400,
+      "body": { "error": "invalid_grant", "error_description": "Refresh token is expired." }
+    },
+    "temporaryUnavailable503": {
+      "status": 503,
+      "body": { "error": "temporarily_unavailable", "error_description": "Service is temporarily unavailable." }
+    }
+  },
+  "cases": {
+    "titlesLoaded": {
+      "session": "authorizationCodeGrant",
+      "notes": [
+        {
+          "authorization": "fixture-access-account-one",
+          "status": 200,
+          "body": [
+            { "id": "note_001", "type": "note", "name": "Groceries", "content": "Milk, eggs, bread", "version": 4 },
+            { "id": "note_002", "type": "note", "name": null, "content": "Untitled body text", "version": 2 },
+            { "id": "note_003", "type": "note", "name": "   ", "content": "Whitespace title body", "version": 1 }
+          ]
+        }
+      ],
+      "renewal": null,
+      "change": null,
+      "expected": {
+        "home": "loaded",
+        "rows": [
+          { "id": "note_001", "displayTitle": "Groceries" },
+          { "id": "note_002", "displayTitle": "Untitled note" },
+          { "id": "note_003", "displayTitle": "Untitled note" }
+        ],
+        "noteBodiesVisible": false,
+        "sampleNotesVisible": false,
+        "notesRequests": 1,
+        "renewRequests": 0,
+        "retries": 0
+      }
+    },
+    "loadingPending": {
+      "session": "authorizationCodeGrant",
+      "notes": [
+        {
+          "authorization": "fixture-access-account-one",
+          "status": 200,
+          "hold": true,
+          "body": [
+            { "id": "note_001", "type": "note", "name": "Groceries", "content": "Milk, eggs, bread", "version": 4 }
+          ]
+        }
+      ],
+      "renewal": null,
+      "change": null,
+      "expected": {
+        "home": "loading",
+        "rows": [],
+        "afterRelease": {
+          "home": "loaded",
+          "rows": [
+            { "id": "note_001", "displayTitle": "Groceries" }
+          ]
+        },
+        "notesRequests": 1,
+        "renewRequests": 0,
+        "retries": 0
+      }
+    },
+    "emptyList": {
+      "session": "authorizationCodeGrant",
+      "notes": [
+        { "authorization": "fixture-access-account-one", "status": 200, "body": [] }
+      ],
+      "renewal": null,
+      "change": null,
+      "expected": {
+        "home": "empty",
+        "message": "No notes yet",
+        "rows": [],
+        "notesRequests": 1,
+        "renewRequests": 0,
+        "retries": 0
+      }
+    },
+    "loadError": {
+      "session": "authorizationCodeGrant",
+      "notes": [
+        {
+          "authorization": "fixture-access-account-one",
+          "status": 500,
+          "body": { "error": "server_error" }
+        }
+      ],
+      "renewal": null,
+      "change": null,
+      "expected": {
+        "home": "error",
+        "retryAction": true,
+        "rows": [],
+        "signedIn": true,
+        "notesRequests": 1,
+        "renewRequests": 0,
+        "retries": 0
+      }
+    },
+    "retryAfterLoadError": {
+      "session": "authorizationCodeGrant",
+      "notes": [
+        {
+          "authorization": "fixture-access-account-one",
+          "status": 500,
+          "body": { "error": "server_error" }
+        },
+        {
+          "authorization": "fixture-access-account-one",
+          "status": 200,
+          "body": [
+            { "id": "note_001", "type": "note", "name": "Groceries", "content": "Milk, eggs, bread", "version": 4 }
+          ]
+        }
+      ],
+      "renewal": null,
+      "change": null,
+      "expected": {
+        "home": "loaded",
+        "rows": [
+          { "id": "note_001", "displayTitle": "Groceries" }
+        ],
+        "notesRequests": 2,
+        "renewRequests": 0,
+        "retries": 0
+      }
+    },
+    "unauthorizedRecovered": {
+      "session": "authorizationCodeGrant",
+      "notes": [
+        {
+          "authorization": "fixture-access-account-one",
+          "status": 401,
+          "body": "invalid token"
+        },
+        {
+          "authorization": "fixture-access-renewed-account-one",
+          "status": 200,
+          "body": [
+            { "id": "note_001", "type": "note", "name": "Groceries", "content": "Milk, eggs, bread", "version": 5 }
+          ]
+        }
+      ],
+      "renewal": "rotated",
+      "change": null,
+      "expected": {
+        "home": "loaded",
+        "rows": [
+          { "id": "note_001", "displayTitle": "Groceries" }
+        ],
+        "notesRequests": 2,
+        "renewRequests": 1,
+        "retries": 1,
+        "authorizationSequence": ["fixture-access-account-one", "fixture-access-renewed-account-one"],
+        "persistedRefreshTokenAfterRenewal": "fixture-refresh-rotated-account-one",
+        "persistedIdTokenAfterRenewal": "fixture-id-rotated-account-one"
+      }
+    },
+    "unauthorizedRetryRejected": {
+      "session": "authorizationCodeGrant",
+      "notes": [
+        {
+          "authorization": "fixture-access-account-one",
+          "status": 401,
+          "body": "invalid token"
+        },
+        {
+          "authorization": "fixture-access-renewed-account-one",
+          "status": 401,
+          "body": "invalid token"
+        }
+      ],
+      "renewal": "omittedOptional",
+      "change": null,
+      "expected": {
+        "home": "signedOutSessionExpired",
+        "message": "Sign in again",
+        "rows": [],
+        "notesRequests": 2,
+        "renewRequests": 1,
+        "retries": 1,
+        "authorizationSequence": ["fixture-access-account-one", "fixture-access-renewed-account-one"],
+        "furtherRetries": 0
+      }
+    },
+    "unauthorizedWithoutRefreshToken": {
+      "session": "profileEmailOnly",
+      "notes": [
+        {
+          "authorization": "fixture-access-account-three",
+          "status": 401,
+          "body": "invalid token"
+        }
+      ],
+      "renewal": null,
+      "change": null,
+      "expected": {
+        "home": "signedOutSessionExpired",
+        "message": "Sign in again",
+        "rows": [],
+        "notesRequests": 1,
+        "renewRequests": 0,
+        "retries": 0,
+        "authorizationSequence": ["fixture-access-account-three"]
+      }
+    },
+    "renewalDefinitivelyRejected": {
+      "session": "authorizationCodeGrant",
+      "notes": [
+        {
+          "authorization": "fixture-access-account-one",
+          "status": 401,
+          "body": "invalid token"
+        }
+      ],
+      "renewal": "rejectedInvalidGrant403",
+      "change": null,
+      "expected": {
+        "home": "signedOutSessionExpired",
+        "message": "Sign in again",
+        "rows": [],
+        "notesRequests": 1,
+        "renewRequests": 1,
+        "retries": 0,
+        "authorizationSequence": ["fixture-access-account-one"]
+      }
+    },
+    "renewalRejectedBadRequest": {
+      "session": "authorizationCodeGrant",
+      "notes": [
+        {
+          "authorization": "fixture-access-account-one",
+          "status": 401,
+          "body": "invalid token"
+        }
+      ],
+      "renewal": "rejectedBadRequest400",
+      "change": null,
+      "expected": {
+        "home": "signedOutSessionExpired",
+        "message": "Sign in again",
+        "rows": [],
+        "notesRequests": 1,
+        "renewRequests": 1,
+        "retries": 0,
+        "authorizationSequence": ["fixture-access-account-one"]
+      }
+    },
+    "renewalTemporaryFailure": {
+      "session": "authorizationCodeGrant",
+      "notes": [
+        {
+          "authorization": "fixture-access-account-one",
+          "status": 401,
+          "body": "invalid token"
+        }
+      ],
+      "renewal": "temporaryUnavailable503",
+      "change": null,
+      "expected": {
+        "home": "error",
+        "retryAction": true,
+        "rows": [],
+        "signedIn": true,
+        "notesRequests": 1,
+        "renewRequests": 1,
+        "retries": 0,
+        "authorizationSequence": ["fixture-access-account-one"],
+        "persistedRefreshTokenAfterRenewal": "fixture-refresh-account-one"
+      }
+    },
+    "concurrentUnauthorizedShareRenewal": {
+      "session": "authorizationCodeGrant",
+      "concurrentRequests": 2,
+      "notes": [
+        {
+          "authorization": "fixture-access-account-one",
+          "status": 401,
+          "body": "invalid token"
+        },
+        {
+          "authorization": "fixture-access-account-one",
+          "status": 401,
+          "body": "invalid token"
+        },
+        {
+          "authorization": "fixture-access-renewed-account-one",
+          "status": 200,
+          "body": [
+            { "id": "note_001", "type": "note", "name": "Groceries", "content": "Milk, eggs, bread", "version": 5 }
+          ]
+        },
+        {
+          "authorization": "fixture-access-renewed-account-one",
+          "status": 200,
+          "body": [
+            { "id": "note_001", "type": "note", "name": "Groceries", "content": "Milk, eggs, bread", "version": 5 }
+          ]
+        }
+      ],
+      "renewal": "rotated",
+      "change": null,
+      "expected": {
+        "home": "loaded",
+        "rows": [
+          { "id": "note_001", "displayTitle": "Groceries" }
+        ],
+        "notesRequests": 4,
+        "renewRequests": 1,
+        "retriesPerRequest": 1,
+        "maxRetriesPerRequest": 1
+      }
+    },
+    "staleSignOutDiscardsPendingLoad": {
+      "session": "authorizationCodeGrant",
+      "notes": [
+        {
+          "authorization": "fixture-access-account-one",
+          "status": 200,
+          "hold": true,
+          "body": [
+            { "id": "note_001", "type": "note", "name": "Old account note", "content": "Earlier session body", "version": 3 }
+          ]
+        }
+      ],
+      "renewal": null,
+      "change": "signOut",
+      "expected": {
+        "home": "signedOut",
+        "rows": [],
+        "staleTitlesVisible": false,
+        "staleResultApplied": false,
+        "notesRequests": 1,
+        "renewRequests": 0,
+        "retries": 0
+      }
+    },
+    "staleAccountChangeDiscardsPendingLoad": {
+      "session": "authorizationCodeGrant",
+      "notes": [
+        {
+          "authorization": "fixture-access-account-one",
+          "status": 200,
+          "hold": true,
+          "body": [
+            { "id": "note_001", "type": "note", "name": "Old account note", "content": "Earlier session body", "version": 3 }
+          ]
+        },
+        {
+          "authorization": "fixture-access-account-six",
+          "status": 200,
+          "body": [
+            { "id": "note_900", "type": "note", "name": "Second account note", "content": "Second account body", "version": 1 }
+          ]
+        }
+      ],
+      "renewal": null,
+      "change": { "signInAs": "secondAccountGrant" },
+      "expected": {
+        "home": "loaded",
+        "rows": [
+          { "id": "note_900", "displayTitle": "Second account note" }
+        ],
+        "staleTitlesVisible": false,
+        "staleResultApplied": false,
+        "notesRequests": 2,
+        "renewRequests": 0,
+        "retries": 0
+      }
+    },
+    "titlesRetainedAcrossTabs": {
+      "session": "authorizationCodeGrant",
+      "notes": [
+        {
+          "authorization": "fixture-access-account-one",
+          "status": 200,
+          "body": [
+            { "id": "note_001", "type": "note", "name": "Groceries", "content": "Milk, eggs, bread", "version": 4 }
+          ]
+        }
+      ],
+      "renewal": null,
+      "change": null,
+      "tabSequence": ["Home", "Folders", "Home"],
+      "expected": {
+        "home": "loaded",
+        "rows": [
+          { "id": "note_001", "displayTitle": "Groceries" }
+        ],
+        "notesRequests": 1,
+        "renewRequests": 0,
+        "retries": 0,
+        "selectedTabAfterReturn": "Home"
+      }
+    }
+  }
+}

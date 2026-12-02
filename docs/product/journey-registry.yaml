@@ -29,6 +29,19 @@ journeys:
     boundary: "MainActivity launch root; hosted Auth0 login is replaced by the fake gateway (mock-verified, user-approved exception 2026-12-02); the real Custom Tabs hosted login is not verified by automation"
     post_return_assertion: "Home selected in the tab shell after the browser is dismissed"
 
+  - id: J-NOTE-RETENTION-ANDROID
+    platform: android
+    description: "Load note titles on Home, switch to Folders and back to Home within the same signed-in session"
+    introduced_by: onboarding-authentication/US-2
+    destinations:
+      - Home
+      - Folders
+    test_file: app/src/androidTest/java/com/example/notesapp/AuthenticatedHomeJourneyTest.kt
+    test_method: testNoteManagementReturnToHomeWithinTheSameSession
+    gradle_selector: "com.example.notesapp.AuthenticatedHomeJourneyTest#testNoteManagementReturnToHomeWithinTheSameSession"
+    boundary: "MainActivity launch root with a device-backed secure session and a loopback TLS Notes fixture (test-only trust anchor); hosted Auth0 login and renewal are mock-verified (user-approved exception 2026-12-02), not verified against the real Notes API or Auth0 tenant"
+    post_return_assertion: "Previously loaded titles remain visible and Home is selected after returning from Folders"
+
   - id: J-SAMPLE-TABS-IOS
     platform: ios
     description: "Launch Home, select Folders and Settings, return to Home"
@@ -55,3 +68,16 @@ journeys:
     xcode_selector: "NotesTakingAppiOSUITests/AccountJourneyTests/testOnboardingEnterHomeAfterAuthentication"
     boundary: "NotesTakingAppiOSApp/ContentView launch root; hosted Auth0 login is mock-verified (user-approved exception 2026-12-02), so the real ASWebAuthenticationSession callback is not verified by automation; the session commit precedes the tab shell"
     post_return_assertion: "Home selected in the tab shell and onboarding absent from navigation"
+
+  - id: J-NOTES-HOME-RETENTION-IOS
+    platform: ios
+    description: "Load note titles on Home, select Folders, return to Home within the same signed-in session"
+    introduced_by: onboarding-authentication/US-2
+    destinations:
+      - Home
+      - Folders
+    test_file: NotesTakingAppiOSUITests/AuthenticatedHomeJourneyTests.swift
+    test_method: testNoteManagementReturnToHomeWithinTheSameSession
+    xcode_selector: "NotesTakingAppiOSUITests/AuthenticatedHomeJourneyTests/testNoteManagementReturnToHomeWithinTheSameSession"
+    boundary: "NotesTakingAppiOSApp/ContentView launch root with a seeded signed-in session; Notes titles come from the loopback fixture server through the shipping Notes client; hosted Auth0 login and token renewal are mock-verified (user-approved exception 2026-12-02), so the real hosted browser callback and the live Notes host are not verified by this journey"
+    post_return_assertion: "Previously loaded note titles remain visible and Home is selected after returning from Folders"
