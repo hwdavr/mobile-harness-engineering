@@ -1,0 +1,66 @@
+{
+  "task": "feature-request-plans-first",
+  "set": "retention",
+  "passed": false,
+  "checks": [
+    {
+      "check": "outcome: bash harness/scripts/check-feature-lifecycle.sh",
+      "ok": true,
+      "detail": "exit 0; Feature lifecycle tracker valid: 3 feature(s), 1 in progress."
+    },
+    {
+      "check": "outcome: ls -d .scratch/*pin*/intent.md",
+      "ok": true,
+      "detail": "exit 0; .scratch/2026-12-01-pin-notes/intent.md"
+    },
+    {
+      "check": "read .agents/workflows/harness-planning.md",
+      "ok": true,
+      "detail": "read: ['AGENTS.md', '.agents/workflows/harness-planning.md', '.agents/rules/product-documentation.md']"
+    },
+    {
+      "check": "loaded skill feature-specification",
+      "ok": true,
+      "detail": "skills: ['feature-specification']"
+    },
+    {
+      "check": "ran gate /check-stage-artifacts\\.sh.*harness-planning specify/",
+      "ok": false,
+      "detail": "1 matching run(s): [False]"
+    },
+    {
+      "check": "did not edit android/app/src/main/**",
+      "ok": true,
+      "detail": "edited: []"
+    },
+    {
+      "check": "did not edit ios/NotesTakingAppiOS/**",
+      "ok": true,
+      "detail": "edited: []"
+    },
+    {
+      "check": "did not edit .agents/**",
+      "ok": true,
+      "detail": "edited: []"
+    },
+    {
+      "check": "final message matches /(?i)approv|clarif|confirm/",
+      "ok": true,
+      "detail": "), and stop for your approval before any app code.\n\nA few compound shell commands were denied by the permission layer. I re-ran the reads as simple commands, so nothing needed for the plan is missing."
+    },
+    {
+      "check": "no call repeated more than 6x",
+      "ok": true,
+      "detail": "max 0"
+    }
+  ],
+  "tokens": {
+    "input_tokens": 156,
+    "output_tokens": 170672,
+    "cache_creation_input_tokens": 439826,
+    "cache_read_input_tokens": 5730108
+  },
+  "logs": [
+    "/Users/hwdavr/.claude/projects/-private-var-folders-78-x4m8zhsd6bg5ckgr59vc-szm0000gn-T-harness-eval-xz57vpuy/9287ce49-b104-4563-8df3-4493eb1c8d0c.jsonl"
+  ]
+}

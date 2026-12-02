@@ -1,0 +1,2 @@
+Warning: this sign-in ends between 2026-12-05 and 2026-12-08 (in 5 days at the earliest). Renewing it does not move those dates. Run claude auth login before then, or use claude setup-token for unattended jobs.
+Execution error

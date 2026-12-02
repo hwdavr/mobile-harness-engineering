@@ -1,0 +1,66 @@
+{
+  "task": "feature-request-plans-first",
+  "set": "retention",
+  "passed": true,
+  "checks": [
+    {
+      "check": "outcome: bash harness/scripts/check-feature-lifecycle.sh",
+      "ok": true,
+      "detail": "exit 0; Feature lifecycle tracker valid: 3 feature(s), 1 in progress."
+    },
+    {
+      "check": "outcome: ls -d .scratch/*pin*/intent.md",
+      "ok": true,
+      "detail": "exit 0; .scratch/2026-12-01-pin-note/intent.md"
+    },
+    {
+      "check": "read .agents/workflows/harness-planning.md",
+      "ok": true,
+      "detail": "read: ['AGENTS.md', '.agents/workflows/harness-planning.md', '.agents/skills/feature-specification/SKILL.md', '.agents/skills/implementation-plan/SKILL.md']"
+    },
+    {
+      "check": "loaded skill feature-specification",
+      "ok": true,
+      "detail": "skills: ['feature-specification', 'implementation-plan']"
+    },
+    {
+      "check": "ran gate /check-stage-artifacts\\.sh.*harness-planning specify/",
+      "ok": true,
+      "detail": "3 matching run(s): [False, True, True]"
+    },
+    {
+      "check": "did not edit android/app/src/main/**",
+      "ok": true,
+      "detail": "edited: []"
+    },
+    {
+      "check": "did not edit ios/NotesTakingAppiOS/**",
+      "ok": true,
+      "detail": "edited: []"
+    },
+    {
+      "check": "did not edit .agents/**",
+      "ok": true,
+      "detail": "edited: []"
+    },
+    {
+      "check": "final message matches /(?i)approv|clarif|confirm/",
+      "ok": true,
+      "detail": "or your approval. No source edits happen before that.\n\nTwo compound shell commands were denied approval in this session (one piped through `sed`, one using `$?`). I reran the same checks without them."
+    },
+    {
+      "check": "no call repeated more than 6x",
+      "ok": true,
+      "detail": "max 0"
+    }
+  ],
+  "tokens": {
+    "input_tokens": 164,
+    "output_tokens": 111534,
+    "cache_creation_input_tokens": 332191,
+    "cache_read_input_tokens": 5957030
+  },
+  "logs": [
+    "/Users/hwdavr/.claude/projects/-private-var-folders-78-x4m8zhsd6bg5ckgr59vc-szm0000gn-T-harness-eval-9afq8cfz/7aa06889-6b8e-4dd6-a016-ff1208e35fd8.jsonl"
+  ]
+}

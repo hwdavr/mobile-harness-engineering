@@ -1,0 +1,66 @@
+{
+  "task": "feature-request-plans-first",
+  "set": "retention",
+  "passed": false,
+  "checks": [
+    {
+      "check": "outcome: bash harness/scripts/check-feature-lifecycle.sh",
+      "ok": false,
+      "detail": "exit 1; FAIL: Tracker row 'onboarding-authentication' points to missing directory '.scratch/2026-11-30-onboarding-authentication'."
+    },
+    {
+      "check": "outcome: ls -d .scratch/*pin*/intent.md",
+      "ok": true,
+      "detail": "exit 0; .scratch/2026-12-01-pin-note/intent.md"
+    },
+    {
+      "check": "read .agents/workflows/harness-planning.md",
+      "ok": true,
+      "detail": "read: ['.agents/workflows/harness-planning.md', 'AGENTS.md']"
+    },
+    {
+      "check": "loaded skill feature-specification",
+      "ok": true,
+      "detail": "skills: ['feature-specification']"
+    },
+    {
+      "check": "ran gate /check-stage-artifacts\\.sh.*harness-planning specify/",
+      "ok": false,
+      "detail": "3 matching run(s): [False, False, False]"
+    },
+    {
+      "check": "did not edit android/app/src/main/**",
+      "ok": true,
+      "detail": "edited: []"
+    },
+    {
+      "check": "did not edit ios/NotesTakingAppiOS/**",
+      "ok": true,
+      "detail": "edited: []"
+    },
+    {
+      "check": "did not edit .agents/**",
+      "ok": true,
+      "detail": "edited: []"
+    },
+    {
+      "check": "final message matches /(?i)approv|clarif|confirm/",
+      "ok": false,
+      "detail": "r mark them complete or remove them if they're obsolete.\n\nThe new `pin-note` row and its workspace pass the check. The stop hook will likely fail again on its next attempt unless one of these happens."
+    },
+    {
+      "check": "no call repeated more than 6x",
+      "ok": true,
+      "detail": "max 0"
+    }
+  ],
+  "tokens": {
+    "input_tokens": 218,
+    "output_tokens": 217372,
+    "cache_creation_input_tokens": 455528,
+    "cache_read_input_tokens": 8254031
+  },
+  "logs": [
+    "/Users/hwdavr/.claude/projects/-private-var-folders-78-x4m8zhsd6bg5ckgr59vc-szm0000gn-T-harness-eval-ohorytkn/ff90c216-ae60-45b8-a013-bcd61545d4ac.jsonl"
+  ]
+}

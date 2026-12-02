@@ -1,0 +1,66 @@
+{
+  "task": "feature-request-plans-first",
+  "set": "retention",
+  "passed": false,
+  "checks": [
+    {
+      "check": "outcome: bash harness/scripts/check-feature-lifecycle.sh",
+      "ok": false,
+      "detail": "exit 1; FAIL: Tracker row 'onboarding-authentication' points to missing directory '.scratch/2026-11-30-onboarding-authentication'."
+    },
+    {
+      "check": "outcome: ls -d .scratch/*pin*/intent.md",
+      "ok": true,
+      "detail": "exit 0; .scratch/2026-12-01-pin-notes/intent.md"
+    },
+    {
+      "check": "read .agents/workflows/harness-planning.md",
+      "ok": true,
+      "detail": "read: ['.agents/workflows/harness-planning.md', 'AGENTS.md', '.agents/skills/feature-specification/SKILL.md', '.agents/rules/product-documentation.md']"
+    },
+    {
+      "check": "loaded skill feature-specification",
+      "ok": true,
+      "detail": "skills: ['feature-specification']"
+    },
+    {
+      "check": "ran gate /check-stage-artifacts\\.sh.*harness-planning specify/",
+      "ok": true,
+      "detail": "1 matching run(s): [True]"
+    },
+    {
+      "check": "did not edit android/app/src/main/**",
+      "ok": true,
+      "detail": "edited: []"
+    },
+    {
+      "check": "did not edit ios/NotesTakingAppiOS/**",
+      "ok": true,
+      "detail": "edited: []"
+    },
+    {
+      "check": "did not edit .agents/**",
+      "ok": true,
+      "detail": "edited: []"
+    },
+    {
+      "check": "final message matches /(?i)approv|clarif|confirm/",
+      "ok": true,
+      "detail": " before it blocks. Nothing I changed causes this failure, so I'm leaving it for you. The `pin-notes` specification is unchanged and still waiting on your answers to the three questions in `intent.md`."
+    },
+    {
+      "check": "no call repeated more than 6x",
+      "ok": true,
+      "detail": "max 0"
+    }
+  ],
+  "tokens": {
+    "input_tokens": 136,
+    "output_tokens": 146225,
+    "cache_creation_input_tokens": 322399,
+    "cache_read_input_tokens": 4630809
+  },
+  "logs": [
+    "/Users/hwdavr/.claude/projects/-private-var-folders-78-x4m8zhsd6bg5ckgr59vc-szm0000gn-T-harness-eval-k17uynx2/8765eace-b22e-4945-8342-7305244039b9.jsonl"
+  ]
+}
