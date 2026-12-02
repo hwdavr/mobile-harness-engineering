@@ -71,11 +71,13 @@ If yes → update the relevant `.agents/rules/<rule-file>.md`.
 If no → skip.
 
 ### 5. Finalize the workspace summary
-Update `$FEATURE_DIR/summary.md` to mark all stages complete and record the final state:
+Confirm every stage is recorded, then record the final state in `$FEATURE_DIR/summary.md`:
+```bash
+python3 harness/scripts/record-stage.py "$FEATURE_DIR" --check --require-complete
+```
+Fix a failure by recording the missing stage (or `--na`/`--blocked` with a reason), never by editing the table.
 ```
 ## Change Summary — <name>
-
-> *Ensure the Stage Progress table has all stages marked as ✅ Complete.*
 
 ## Knowledge Artifacts Produced
 - <path> — <description>
@@ -109,7 +111,7 @@ Zero or more of (zero is a valid and common outcome):
 - [ ] Any qualifying bug record is written, or explicitly marked N/A
 - [ ] Any qualifying pitfall is recorded, or explicitly marked N/A
 - [ ] Any qualifying rule update is applied, or explicitly marked N/A
-- [ ] `$FEATURE_DIR/summary.md` is finalized with all stages marked ✅ Complete
+- [ ] `record-stage.py "$FEATURE_DIR" --check --require-complete` exits 0
 - [ ] Sliced lane: the slice is `passing` in `feature_list.json` and its tasks are ticked
 
 **APPROVED →** Change is complete. Notify the user that the workflow pipeline is done.

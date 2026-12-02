@@ -26,8 +26,10 @@
 # - Requires codex (OpenAI Codex CLI) on PATH unless --check is used.
 #   Install: npm install -g @openai/codex
 #   Docs:    https://developers.openai.com/codex
-# - Uses --yolo (alias for --dangerously-bypass-approvals-and-sandbox) to
-#   auto-approve all commands and skip sandbox restrictions.
+# - Never bypasses approvals or the sandbox: lib/codex-launch.sh runs Codex in the
+#   workspace-write sandbox with .codex/hooks.json and .codex/rules/ applied; headless runs
+#   are unattended (hooks deny instead of ask) and capped by $HARNESS_CODEX_MAX_SECONDS.
+# - Trust the project hooks once with /hooks in an interactive Codex session.
 
 set -euo pipefail
 
@@ -36,10 +38,10 @@ AGENT_NAME="codex"
 AGENT_BIN="codex"
 AGENT_INSTALL_CMD="npm install -g @openai/codex"
 AGENT_INSTALL_URL="https://developers.openai.com/codex"
-# codex takes the prompt as a positional arg; codex exec = non-interactive.
-# --yolo = --dangerously-bypass-approvals-and-sandbox (auto-approve + no sandbox)
-AGENT_INTERACTIVE_CMD="codex --yolo"
-AGENT_HEADLESS_CMD="codex exec --yolo"
-AGENT_BG_CMD="codex --yolo"
+# codex takes the prompt as a positional arg; codex exec = non-interactive (see lib/codex-launch.sh).
+source "$(dirname "$0")/lib/codex-launch.sh"
+AGENT_INTERACTIVE_CMD="$CODEX_INTERACTIVE_CMD"
+AGENT_HEADLESS_CMD="$CODEX_HEADLESS_CMD"
+AGENT_BG_CMD="$CODEX_BG_CMD"
 
 source "$(dirname "$0")/harness-generator-common.sh"

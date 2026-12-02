@@ -7,6 +7,7 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 . "$SCRIPT_DIR/lib/platform.sh"
+. "$SCRIPT_DIR/lib/sliced-plan.sh"
 harness_platform_init "$@"; shift "$HARNESS_PLATFORM_SHIFT"
 # .scratch/ workspaces live in the common harness (a contract fixture sets HARNESS_PROJECT_ROOT).
 PROJECT_ROOT="${HARNESS_PROJECT_ROOT:-$HARNESS_COMMON_ROOT}"
@@ -50,15 +51,17 @@ FEATURE_JSON="$FEATURE_DIR/feature_list.json"
 CONTRACT="$FEATURE_DIR/test-plan.md"
 [ -f "$FEATURE_JSON" ] || fail "missing $FEATURE_JSON"
 [ -f "$CONTRACT" ] || fail "missing $CONTRACT"
+journey_section=$(sliced_plan_section "$CONTRACT" "Production Journey Planning Contract") || exit 1
+acceptance_section=$(sliced_plan_section "$CONTRACT" "Acceptance Test Cases") || exit 1
 
 JOURNEY_HEADER='| User story | Journey required | Journey reason | Journey acceptance test ID | Production entry point | Planned test file and method | User actions | Return boundary | Post-return assertion |'
 ACCEPTANCE_HEADER='| Test ID | Covers AC | Test layer | Test file and method | Shared scenario(s) | Setup and action | Required assertions | Exact command |'
 
-grep -Eq '^## Production Journey Planning Contract([[:space:]]|$)' "$CONTRACT" \
+grep -Eq '^## Production Journey Planning Contract([[:space:]]|$)' <<< "$journey_section" \
   || fail "test-plan.md is missing the '## Production Journey Planning Contract' section"
-grep -Fq "$JOURNEY_HEADER" "$CONTRACT" \
+grep -Fq "$JOURNEY_HEADER" <<< "$journey_section" \
   || fail "test-plan.md must use the production journey planning table"
-grep -Fq "$ACCEPTANCE_HEADER" "$CONTRACT" \
+grep -Fq "$ACCEPTANCE_HEADER" <<< "$acceptance_section" \
   || fail "test-plan.md must use the acceptance test traceability table"
 
 trim() {
@@ -97,7 +100,7 @@ journey_rows=$(
       }
       next
     }
-  ' "$CONTRACT"
+  ' <<< "$journey_section"
 )
 [ -n "$journey_rows" ] || fail "production journey planning table has no parseable US-* rows"
 
@@ -114,7 +117,7 @@ acceptance_rows=$(
       next
     }
     in_table { in_table = 0 }
-  ' "$CONTRACT"
+  ' <<< "$acceptance_section"
 )
 [ -n "$acceptance_rows" ] || fail "test-plan.md has no parseable acceptance Test ID rows"
 
@@ -130,16 +133,34 @@ if ! jq -e '
   fail "every feature must declare production_journey.required (boolean) and a non-empty feature-specific production_journey.reason"
 fi
 
-feature_rows=$(jq -r '
+jq -e --arg platform "$HARNESS_PLATFORM" '
+  all(.features[].production_journey;
+    if has("platform_targets") then
+      (.platform_targets | type == "object") and
+      (if .required then
+        (.platform_targets[$platform] | type == "object" and
+          all(.production_entry_point, .test_file, .test_method; type == "string" and length > 0))
+      else
+        (.platform_targets[$platform] == null)
+      end)
+    else true end)
+' "$FEATURE_JSON" >/dev/null \
+  || fail "feature_list.json has a missing or invalid production journey platform target for $HARNESS_PLATFORM"
+
+feature_rows=$(jq -r --arg platform "$HARNESS_PLATFORM" '
   .features[] |
+  .production_journey as $journey |
+  (if ($journey | has("platform_targets")) then
+     ($journey.platform_targets[$platform] // {})
+   else $journey end) as $target |
   [
     .id,
     (.production_journey.required | tostring),
     .production_journey.reason,
     (.production_journey.acceptance_test_id // ""),
-    (.production_journey.production_entry_point // ""),
-    (.production_journey.test_file // ""),
-    (.production_journey.test_method // ""),
+    ($target.production_entry_point // ""),
+    ($target.test_file // ""),
+    ($target.test_method // ""),
     (.production_journey.user_actions // ""),
     (.production_journey.return_boundary // ""),
     (.production_journey.post_return_assertion // "")

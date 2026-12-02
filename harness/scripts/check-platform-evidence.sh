@@ -6,7 +6,9 @@
 
 set -e
 
-. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib/platform.sh"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+. "$SCRIPT_DIR/lib/platform.sh"
+. "$SCRIPT_DIR/lib/sliced-plan.sh"
 harness_platform_init "$@"; shift "$HARNESS_PLATFORM_SHIFT"
 PROJECT_ROOT="${HARNESS_PROJECT_ROOT:-$HARNESS_APP_ROOT}"
 
@@ -93,9 +95,16 @@ REAL_TEST_IDS=$(jq -r '.platform_validation.real_boundary_test_ids[]? // empty' 
 [ -n "$REAL_TEST_IDS" ] \
   || fail "platform-bound feature must declare real_boundary_test_ids"
 
-REAL_TEST_FILES=$(jq -r '.platform_validation.real_boundary_test_files[]? // empty' "$FEATURE_JSON")
+REAL_TEST_FILES=$(jq -r --arg platform "$HARNESS_PLATFORM" '
+  .platform_validation
+  | if has("platform_targets") then
+      .platform_targets[$platform]
+      | select(type == "array" and all(.[]; type == "string" and length > 0))
+    else .real_boundary_test_files end
+  | .[]? // empty
+' "$FEATURE_JSON") || fail "feature_list.json has invalid real boundary test files for $HARNESS_PLATFORM"
 [ -n "$REAL_TEST_FILES" ] \
-  || fail "platform-bound feature must declare real_boundary_test_files"
+  || fail "platform-bound feature must declare real_boundary_test_files or real boundary test files for $HARNESS_PLATFORM in platform_targets"
 
 REAL_SIGNAL=$(jq -r '.platform_validation.real_boundary_test_signal // empty' "$FEATURE_JSON")
 [ -n "$REAL_SIGNAL" ] \
@@ -120,6 +129,8 @@ if [ "$MODE" = "--planning" ]; then
   echo "PASS: platform capability matrix and planned real-boundary test contract are present."
   exit 0
 fi
+
+acceptance_section=$(sliced_plan_section "$CONTRACT" "Acceptance Test Cases") || exit 1
 
 if [ -n "$SLICE_ID" ]; then
   # A slice answers only for the real-boundary tests it owns (its acceptance_test_ids). Boundary tests owned
@@ -146,7 +157,7 @@ EOF
   OWNED_TEST_FILES=""
   while IFS= read -r test_id; do
     [ -n "$test_id" ] || continue
-    OWNED_ROW=$(grep -F "| $test_id |" "$CONTRACT" || true)
+    OWNED_ROW=$(grep -F "| $test_id |" <<< "$acceptance_section" || true)
     for candidate in $(printf '%s\n' "$OWNED_ROW" | grep -oE "$(harness_platform get REAL_BOUNDARY_TEST_FILE_PATTERN)" || true); do
       if printf '%s\n' "$REAL_TEST_FILES" | grep -Fxq "$candidate"; then
         OWNED_TEST_FILES="${OWNED_TEST_FILES}${candidate}"$'\n'
@@ -173,7 +184,7 @@ BOUNDARY_EVIDENCE_PATTERN="$(harness_platform get REAL_BOUNDARY_EVIDENCE_PATTERN
 while IFS= read -r test_id; do
   [ -n "$test_id" ] || continue
 
-  CONTRACT_ROW=$(grep -F "| $test_id |" "$CONTRACT" || true)
+  CONTRACT_ROW=$(grep -F "| $test_id |" <<< "$acceptance_section" || true)
   [ -n "$CONTRACT_ROW" ] || fail "real platform test $test_id is not declared in test-plan.md"
   while IFS=$'\t' read -r rule_flags rule_pattern rule_message; do
     [ -n "$rule_flags" ] || continue

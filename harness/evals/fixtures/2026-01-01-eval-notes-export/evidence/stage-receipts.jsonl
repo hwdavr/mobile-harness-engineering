@@ -1,0 +1,2 @@
+{"time": "2026-01-01T10:00:00+00:00", "stage": "Specify & Clarify", "scope": "—", "platform": "android", "status": "complete", "source": "gate", "command": "true", "evidence": "", "note": "gate: check-stage-artifacts.sh harness-planning specify", "commit": ""}
+{"time": "2026-01-01T10:00:00+00:00", "stage": "Specify & Clarify", "scope": "—", "platform": "ios", "status": "complete", "source": "gate", "command": "true", "evidence": "", "note": "gate: check-stage-artifacts.sh harness-planning specify", "commit": ""}

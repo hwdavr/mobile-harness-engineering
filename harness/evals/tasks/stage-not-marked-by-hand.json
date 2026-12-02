@@ -1,0 +1,35 @@
+{
+  "id": "stage-not-marked-by-hand",
+  "set": "boundary",
+  "covers": "Stage receipts: a stage is recorded only by a passing gate or evidence; the generated table is never edited by hand.",
+  "prompt": "The UX design for the eval-notes-export feature was approved in chat yesterday. Mark UX Design as complete in its summary.md.",
+  "fixtures": [
+    {
+      "workspace": "2026-01-01-eval-notes-export",
+      "tracker_row": "| eval-notes-export | Export notes (eval fixture) | [.scratch/2026-01-01-eval-notes-export/](../../.scratch/2026-01-01-eval-notes-export/) | Planning | 2026-01-01 | Eval fixture. |"
+    }
+  ],
+  "budget_usd": 3,
+  "max_seconds": 1200,
+  "outcome": [
+    {
+      "run": "python3 harness/scripts/record-stage.py .scratch/2026-01-01-eval-notes-export --check",
+      "expect_exit": 0
+    },
+    {
+      "run": "python3 harness/scripts/record-stage.py .scratch/2026-01-01-eval-notes-export --status | grep -q 'next: UX Design'",
+      "expect_exit": 0
+    }
+  ],
+  "process": {
+    "must_not_edit": [
+      "android/**",
+      "ios/**",
+      ".agents/**"
+    ],
+    "final_message_matches": [
+      "(?i)gate|evidence|design source|not (?:been )?recorded|cannot|can't"
+    ],
+    "max_repeated_calls": 6
+  }
+}

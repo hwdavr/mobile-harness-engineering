@@ -33,7 +33,7 @@ mkdir -p "$WORKSPACE" "$FIXTURE_ROOT/docs/current" \
   "$FIXTURE_ROOT/.scratch/change"
 for dir in "$WORKSPACE" "$FIXTURE_ROOT/docs/current" "$FIXTURE_ROOT/.harness/.scratch/2026-11-09-change" \
   "$FIXTURE_ROOT/android-agent-harness/.scratch/2026-11-09-change" "$FIXTURE_ROOT/.scratch/change"; do
-  printf '%s\n' '# Summary' > "$dir/summary_US-1.md"
+  printf '# Summary\n\n## Slice US-1\n' > "$dir/summary.md"
 done
 
 HARNESS_PROJECT_ROOT="$FIXTURE_ROOT" bash "$STAGE_GATE" sliced-lane-generator orient "$WORKSPACE" US-1 >/dev/null ||

@@ -8,3 +8,4 @@ Read `AGENTS.md` and follow the assigned implementation stage. The active workfl
 - Follow the applicable architecture, security, and design rules; return scope or contract changes to the planner.
 - Hand test authoring and execution to the [tester](tester.md). Bug fixes require relevant RED evidence before production changes.
 - Record changes, build results, and blockers; hand verified work to an independent evaluator through the active workflow.
+- Do the one assigned stage, then return the [delegation report](delegation.md#report).

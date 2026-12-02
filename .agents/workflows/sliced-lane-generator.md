@@ -4,13 +4,17 @@ description: Implement an approved complex Android and/or iOS feature slice thro
 
 # Workflow: Harness Generator
 
-Use `implementer` for implementation, `tester` for Test, and `evaluator` to review completed evidence.
-If required delegation or a requested model is unavailable or unsupported, block the affected stage and report it; never silently substitute. Record requested and actual models in stage evidence when available. The evaluator must be fresh and independent, having neither implemented nor tested the change; if unavailable, keep independent review pending.
+The orchestrator (the main session) runs each slice. The Role column of the
+[stage profile](../../harness/templates/summary-profiles/sliced-lane-generator.md) names who runs each
+stage: a fresh `implementer` for Implement and Code Quality Fix, a fresh `tester` for Test, and the
+orchestrator for the rest. An `evaluator` reviews completed evidence through
+[harness-evaluation](harness-evaluation.md).
+Delegate one fresh subagent per stage and follow [delegation](../agents/delegation.md).
 
 Read and follow Product documentation flow (rule `PRODUCT-DOCS`). Load affected living capability requirements before scoping or reviewing this change. Dated complex-change contracts and evidence belong under `.scratch/`.
 
 ## When to use
-Use this workflow when you are acting as the **Generator** (Implementer) agent. This workflow ensures that you are properly oriented, verify safety baselines, implement features surgical-by-surgical, test continuously on runtime, and commit clean states back to the repository.
+Use this workflow as the orchestrator of an approved slice. This workflow ensures that you are properly oriented, verify safety baselines, implement features surgical-by-surgical, test continuously on runtime, and commit clean states back to the repository.
 
 ## Planning Authorization
 
@@ -37,9 +41,10 @@ be recorded as `⚠️ Blocked` or non-passing, and the workflow must stop befor
 ### Stage 1 — Orient
 Before making any changes or planning code, gather complete session and git context. Select the next task to implement.
 *   **Action**: **INVOKE** the `feature-orient` skill via the Skill tool (name: `feature-orient`). Reading the SKILL.md manually is not a substitute — the Skill tool is the required mechanism.
-*   **Action**: Run `bash harness/scripts/check-stage-artifacts.sh --platform <android|ios> sliced-lane-generator orient "$FEATURE_DIR" "$FEATURE_ID"` after the orientation skill completes. If it fails, record Stage 1 as `⚠️ Blocked` and stop.
-*   **Objective**: Run `bash harness/scripts/check-feature-lifecycle.sh`, select the approved `.scratch/` workspace from the Harness Feature Tracker by status, run `bash harness/scripts/print-context-index.sh --platform <android|ios> --feature-dir "$FEATURE_DIR" --slice "$FEATURE_ID"`, and establish `implementation-plan.md`, the slice's `test-plan.md` section, and `feature_list.json` as the approved change-scope and execution authorities; read linked capability requirements for product intent. The slice summary must exist at `$FEATURE_DIR/summary_{feature_id}.md` and records their paths and hashes as Context Provenance; it does not duplicate scope, acceptance criteria, or the Rule Applicability matrix. Read and validate `$FEATURE_DIR/platform-capability-matrix.md` when the feature is platform-bound (`platform_validation.required: true`). If the index reports `affects_ui: true`, read `docs/product/design_system.md`, the approved feature `UI_contract.md`, and each state's `design/*.layout.json` (extracted from the canonical design source; `check-ui-contract.py` rejects a stale one) before implementation. The PNG exports are a review aid only.
-*   **Gate**: `check-stage-artifacts.sh --platform <android|ios> sliced-lane-generator orient` must exit `0` and find the exact `$FEATURE_DIR/summary_{feature_id}.md` file. A missing summary or missing feature id is `⚠️ Blocked`; do not advance to Setup.
+*   **Action**: Run `bash harness/scripts/check-stage-artifacts.sh --platform <android|ios> sliced-lane-generator orient "$FEATURE_DIR" "$FEATURE_ID"` after the orientation skill completes; when it passes it records the slice's **Orient** stage. If it fails, record `--stage Orient --blocked "<reason>"` and stop.
+*   **Stage recording**: `summary.md`'s Stage Progress table is generated from receipts; never edit it. Record each later stage with `python3 harness/scripts/record-stage.py "$FEATURE_DIR" --slice "$FEATURE_ID" --stage "<Stage>" --platform <android|ios> -- <verifying command>` (recorded only on exit 0), or `--evidence <path>`, `--na "<reason>"`, `--blocked "<reason>"`. Write the stage's evidence lines under `## Slice $FEATURE_ID` in `summary.md`.
+*   **Objective**: Run `bash harness/scripts/check-feature-lifecycle.sh`, select the approved `.scratch/` workspace from the Harness Feature Tracker by status, run `bash harness/scripts/print-context-index.sh --platform <android|ios> --feature-dir "$FEATURE_DIR" --slice "$FEATURE_ID"`, and establish `implementation-plan.md`, the slice's `test-plan.md` section, and `feature_list.json` as the approved change-scope and execution authorities; read linked capability requirements for product intent. The slice section `## Slice $FEATURE_ID` must exist in `$FEATURE_DIR/summary.md` and records their paths and hashes as Context Provenance; it does not duplicate scope, acceptance criteria, or the Rule Applicability matrix. Read and validate `$FEATURE_DIR/platform-capability-matrix.md` when the feature is platform-bound (`platform_validation.required: true`). If the index reports `affects_ui: true`, read `docs/product/design_system.md`, the approved feature `UI_contract.md`, and each state's `design/*.layout.json` (extracted from the canonical design source; `check-ui-contract.py` rejects a stale one) before implementation. The PNG exports are a review aid only.
+*   **Gate**: `check-stage-artifacts.sh --platform <android|ios> sliced-lane-generator orient` must exit `0` and find the `## Slice $FEATURE_ID` section in `$FEATURE_DIR/summary.md`. A missing section or missing feature id is `⚠️ Blocked`; do not advance to Setup.
 
 ### Stage 2 — Setup
 Verify target emulator/device runtime environment readiness.
@@ -49,7 +54,7 @@ Verify target emulator/device runtime environment readiness.
         adb devices                       # Android
         xcrun simctl list devices booted  # iOS
         ```
-    2. **Update `$FEATURE_DIR/summary_{feature_id}.md`** to mark the **Setup** stage status to completed (✅) with notes and current timestamp.
+    2. **Record** `--stage Setup` per platform with the runtime check as its command (`-- adb devices`, `-- xcrun simctl list devices booted`), or `--na "<reason>"` when no runtime is required.
 *   **Objective**: Confirm device availability for runtime testing. Prefer an emulator/simulator for on-device UI tests (e.g. `ANDROID_SERIAL=emulator-5554`, a booted iPhone simulator UDID), and fall back to a connected physical device only when none is present. Register progress in the summary.
 
 ### Stage 3 — Verify Baseline
@@ -64,14 +69,14 @@ Ensure that the existing codebase compiles and all tests pass before making any 
        The source-rule bundle always scans the complete production and test source
        trees. It runs every checker even when one fails and returns non-zero if any
        checker reports a violation; record the complete output before stopping.
-    2. **Update `$FEATURE_DIR/summary_{feature_id}.md`** to mark the **Verify Baseline** stage status to completed (✅) with notes and current timestamp.
-*   **Objective**: Confirm the repository is in a perfectly stable, compilable, and green state. If the baseline is broken, stop and fix existing regressions first! Register status in `$FEATURE_DIR/summary_{feature_id}.md`.
+    2. **Record** `--stage "Verify Baseline"` per platform with the test suite as its command; it is recorded only when the suite exits 0.
+*   **Objective**: Confirm the repository is in a perfectly stable, compilable, and green state. If the baseline is broken, stop and fix existing regressions first! Record failures under `## Slice $FEATURE_ID` in `$FEATURE_DIR/summary.md`.
 
 ### Stage 4 — Implement
 Build out the selected feature across the necessary layers.
 *   **Action**:
     1. **INVOKE** the platform `implementation` skill via the Skill tool (`android-implementation` / `ios-implementation`, for each affected platform). Reading the SKILL.md manually is not a substitute — the Skill tool is the required mechanism.
-    2. **Update `$FEATURE_DIR/summary_{feature_id}.md`** to mark the **Implement** stage status to completed (✅) with list of created/modified files.
+    2. **Record** `--stage Implement` per platform with the build as its command (`-- ./gradlew assembleDebug`, `-- xcodebuild … build`), and list created/modified files under the slice section.
 *   **Objective**: Only the layers and conditional rules selected by the approved slice are implemented, including
     test-target infrastructure when the slice owns a deterministic loopback boundary. Each affected app's build
     (`./gradlew assembleDebug` / `xcodebuild … build`) compiles cleanly, UI changes conform to `docs/product/design_system.md` plus approved feature exceptions, and
@@ -88,14 +93,15 @@ Verify the correctness of the implemented behavior visually and logically.
     4. Run `bash harness/scripts/check-journey-registry.sh --platform <android|ios> --run-all` to verify that the current implementation does not regress any existing critical journey. A failure blocks the pipeline.
     5. Run `bash harness/scripts/check-acceptance-test-traceability.sh --platform <android|ios> "$FEATURE_DIR" --test "$FEATURE_ID"` before leaving the Test stage. The command must resolve every selected acceptance row in `test-plan.md` to its source method and, for explicit rich-text appearance claims, the named test must pass the rendered-output contract.
     6. For every acceptance claim that says rich text or an inline formatting mark is visibly rendered, ensure the named test asserts the rendered text's style runs through the platform semantics/accessibility tree and passes `bash harness/scripts/check-rendered-output-contract.sh --platform <android|ios>`. A model/state assertion or device screenshot alone is not rendered-output evidence.
-    7. **Update `$FEATURE_DIR/summary_{feature_id}.md`** to mark the **Test** stage status to completed (✅) detailing coverage percentages, passed test counts, platform matrix results, and any blocked runtime explicitly.
+    7. **Record** `--stage Test` per platform with the traceability check of step 5 as its command (or `--blocked "<runtime>"`), and write coverage percentages, passed test counts, platform matrix results, and any blocked runtime under the slice section.
+    8. A failure caused by production code goes through the [Test-fix loop](../agents/delegation.md#test-fix-loop); the Strict Verification Gate's 3-retry limit applies.
 *   **Objective**: All local tests pass cleanly, coverage targets are fully met, and verification evidence is documented in the summary.
 
 ### Stage 6 — Code Quality Fix
 Run all static check suites, lint rules, and custom compliance rules, and resolve all violations.
 *   **Action**: **INVOKE** the `code-quality-fix` skill via the Skill tool (name: `code-quality-fix`). Reading the SKILL.md manually is not a substitute — the Skill tool is the required mechanism.
 *   **Required gate**: The skill MUST run `bash harness/scripts/check-full-source-rules.sh` from each affected app root after its individual platform checks. This bundle is the authoritative repository-wide architecture, UI-framework, localization, navigation, and test-assertion gate; do not substitute a changed-file invocation.
-*   **Objective**: Diagnose and resolve all formatting, quality, localization, and architectural style guidelines issues, logging check success in `$FEATURE_DIR/summary_{feature_id}.md`.
+*   **Objective**: Diagnose and resolve all formatting, quality, localization, and architectural style guidelines issues, recording `--stage "Code Quality Fix"` per platform with `-- bash <android|ios>/harness/scripts/check-full-source-rules.sh` as its command.
 
 ### Stage 7 — Update State
 Update repository history, project task logs, and product documentation to reflect completion.
@@ -104,7 +110,7 @@ Update repository history, project task logs, and product documentation to refle
 > **Strict Verification Gate**: A slice transitions to `passing` **only** after every acceptance-test command from the slice's `### US-n` section of `$FEATURE_DIR/test-plan.md` exits `0`, with evidence attached per Test ID. Up to 3 fix retries per failing command; unresolved after 3 → `blocked`. Reuse Test-stage evidence only when `bash harness/scripts/check-evidence-receipt.sh` validates unchanged source/config/command/runtime hashes. Platform-boundary owners require `check-platform-evidence.sh --platform <android|ios> --evaluate --slice "$FEATURE_ID"` exit 0. Visual-verification owners require `check-visual-evidence-contract.sh --platform <android|ios> --evaluate` exit 0, meaning `$FEATURE_DIR/ui_verification.json` records an approved conformance review and a passing structural check for every `UI_contract.md` state. Never record, verify, or compare a screenshot golden.
 
 *   **Action**:
-    1. Once verification passes and evidence is attached, update `$FEATURE_DIR/feature_list.json`, the slice summary, and the slice's row in `$FEATURE_DIR/summary.md`.
+    1. Once verification passes and evidence is attached, update `$FEATURE_DIR/feature_list.json` and the `## Slice $FEATURE_ID` section of `$FEATURE_DIR/summary.md`.
     2. Update `docs/product/product.md` directly:
         *   Reconcile affected living capability requirement files with verified behavior and link evidence.
         *   Update capability links in the overview only where navigation changes. Detailed behavior belongs in the existing capability files.
@@ -118,7 +124,7 @@ Update repository history, project task logs, and product documentation to refle
         ```bash
         git commit -m "feat(<area>): <short description of implemented feature>"
         ```
-    5. **Update `$FEATURE_DIR/summary_{feature_id}.md`** to mark the **Update State** stage status to completed (✅), logging the commit hash and verification execution outcome.
+    5. **Record** `--stage "Update State" -- bash harness/scripts/check-feature-lifecycle.sh` (the receipt stores the commit), and log the verification outcome under the slice section.
 *   **Objective**: Ensure all state updates are backed by mechanical, verifiable evidence. The stable product workspace remains at the same path throughout delivery.
 
 ### Stage 8 — Clean Exit
@@ -129,7 +135,7 @@ Ensure that the final repository state is clean, verified, and fully prepared fo
 
 *   **Action**:
     1. Verify all checklist criteria, reference fresh Test and Code Quality evidence, and write `$FEATURE_DIR/session-handoff.md`. Re-run only a verification command invalidated by a later relevant change.
-    2. **Update `$FEATURE_DIR/summary_{feature_id}.md`** to mark the **Clean Exit** stage status to completed (✅), transition the selected slice summary to Complete, and document key outcomes, open items, and handoff decisions.
+    2. **Record** `--stage "Clean Exit" --evidence "$FEATURE_DIR/session-handoff.md"`, and document key outcomes, open items, and handoff decisions under the slice section.
     3. Apply rule `RETENTION`: run `python3 harness/scripts/prune-harness-artifacts.py --apply`. Cite every run this slice relies on by its full `.qa-artifacts/<run>` path in the summary first. A prune failure is reported in the handoff; it does not block the stage.
 *   **Objective**: Leave the repository in a completely green, stable, and self-documenting state that a fresh session can immediately pick up and resume.
 
@@ -144,7 +150,7 @@ verification, or the user explicitly requests installation. Otherwise record
         ./gradlew installDebug                      # Android, every connected device/emulator
         xcrun simctl install booted <path/to/App.app>  # iOS, after an xcodebuild simulator build
         ```
-    2. **Update `$FEATURE_DIR/summary_{feature_id}.md`** to mark the **Install App To Device** stage status to completed (✅), logging the connected device IDs, install command, timestamp, and exit status.
+    2. **Record** `--stage "Install App To Device"` per platform with the install command as its command (or `--na`/`--blocked` with the reason), and log the connected device IDs under the slice section.
 *   **Objective**: Leave the implemented feature installed on every connected runtime device for immediate manual review.
 *   **Gate**: When required, the install command must exit 0; failure or no connected device is
     `⚠️ Blocked`. When not required, the explicit N/A rationale completes the stage without an
@@ -152,4 +158,4 @@ verification, or the user explicitly requests installation. Otherwise record
 
 ## Product Requirements Reconciliation
 
-Before closing this change, read each affected capability file in full and reconcile its existing claims in place against delivered behavior and verification. Replace or retire stale statements instead of appending a dated proposal beside them. Preserve unverified scope and pending review. Record each affected prior claim in `$FEATURE_DIR/summary_{feature_id}.md` under `## Product Requirement Reconciliation`, with columns `Capability file`, `Existing claim reviewed`, `Disposition` (`Replace`, `Retire`, `Retain`, or `Confirm unchanged`), `Current requirement location or retired status`, and `Evidence / qualification`. Quote an exact, concise prior excerpt; the checker rejects a replaced/retired excerpt that remains or a retained/unchanged excerpt that is absent. For an already-correct bug contract, use `Confirm unchanged` and explain why. Run `python3 harness/scripts/check-product-docs.py --change-dir "$FEATURE_DIR" --summary "$FEATURE_DIR/summary_${FEATURE_ID}.md"` and the lifecycle validator. Relocation never renews approvals or runtime evidence.
+Before closing this change, read each affected capability file in full and reconcile its existing claims in place against delivered behavior and verification. Replace or retire stale statements instead of appending a dated proposal beside them. Preserve unverified scope and pending review. Record each affected prior claim in `$FEATURE_DIR/summary.md` under `## Product Requirement Reconciliation`, with columns `Capability file`, `Existing claim reviewed`, `Disposition` (`Replace`, `Retire`, `Retain`, or `Confirm unchanged`), `Current requirement location or retired status`, and `Evidence / qualification`. Quote an exact, concise prior excerpt; the checker rejects a replaced/retired excerpt that remains or a retained/unchanged excerpt that is absent. For an already-correct bug contract, use `Confirm unchanged` and explain why. Run `python3 harness/scripts/check-product-docs.py --change-dir "$FEATURE_DIR" --summary "$FEATURE_DIR/summary.md"` and the lifecycle validator. Relocation never renews approvals or runtime evidence.

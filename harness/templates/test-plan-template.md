@@ -9,7 +9,7 @@ sections are written earlier, in bug-context and reproduction). It owns everythi
 
 The test plan contains planned cases, preconditions, numbered steps, and expected outcomes only.
 Record actual execution status, observations, evidence links, and cleanup results in
-`summary.md` (sliced lane: `summary_<FEATURE_ID>.md` per slice); keep verbose artifacts in the run
+`summary.md` (sliced lane: its `## Slice <FEATURE_ID>` section); keep verbose artifacts in the run
 directory. Do not add execution records, result tables, or actual evidence to this plan — except
 the RED reproduction result, which is the bug-reproduction stage's planned evidence.
 

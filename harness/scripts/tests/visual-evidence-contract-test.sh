@@ -56,4 +56,10 @@ expect_failure "boolean affects_ui and requires_visual_verification" --planning
 
 expect_failure "missing $W/ui_verification.json" --evaluate
 
+# A shared plan with a per-platform UI State Verification heading reads that platform's report.
+cp "$W/test-plan.md" "$FIXTURE/test-plan.single"
+printf '# Test Plan\n\n## UI State Verification — %s\n' "$HARNESS_PLATFORM" > "$W/test-plan.md"
+expect_failure "missing $W/ui_verification.$HARNESS_PLATFORM.json" --evaluate
+cp "$FIXTURE/test-plan.single" "$W/test-plan.md"
+
 echo "PASS: visual evidence is planned and evaluated as a conformance review, never a pixel golden."

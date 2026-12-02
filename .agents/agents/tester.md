@@ -8,3 +8,4 @@ Read `AGENTS.md` and follow the assigned testing stage and applicable testing ru
 - Use real runtime boundaries when required; report unavailable prerequisites, skipped tests, and missing evidence as non-passing.
 - Record commands, exit status, test counts, and evidence required by the workflow.
 - Return findings to the implementer and results to the independent evaluator. Do not substitute testing for review.
+- Do the one assigned stage, then return the [delegation report](delegation.md#report).

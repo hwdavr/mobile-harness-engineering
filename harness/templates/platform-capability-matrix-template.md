@@ -32,6 +32,11 @@ Every required runtime boundary must appear as a row. `Unsupported (explicit fal
 
 The real-platform test must exercise the shipped OS boundary on that platform. A fake recognizer, fake device callback, or off-device-only intent test is supplementary evidence and cannot satisfy this requirement by itself.
 
+For a shared Android and iOS sliced plan, use `platform_validation.platform_targets` in
+`feature_list.json` to map `android` and `ios` to their app-relative test-file arrays. The
+declared boundary IDs have one acceptance target per platform. Single-platform plans retain
+`platform_validation.real_boundary_test_files`.
+
 ## Unsupported Environment Policy
 
 The evaluator must fail loudly when a required emulator, device, model, locale, permission, hardware capability, or platform service is unavailable. The test must return a non-zero result or the feature must be marked `Blocked`/`Revise`; it must not be converted into a passing result through a skip, warning, or missing-evidence note.

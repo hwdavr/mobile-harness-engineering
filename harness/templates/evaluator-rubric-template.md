@@ -57,7 +57,7 @@ If any required answer is `No`, the evaluator MUST score `Verification` below `5
 | File | Present | Quality | Notes |
 |------|---------|---------|-------|
 | feature_list.json | Yes | Complete | 15 features, all pass with evidence |
-| summary.md / summary_<slice>.md | Yes | Complete | Stage evidence and execution metrics |
+| summary.md (incl. `## Slice` sections) | Yes | Complete | Stage evidence and execution metrics |
 | session-handoff.md | Yes | Complete | Full handoff with decisions and files modified |
 | clean-state-checklist.md | Yes | Complete | 30 check items across 7 categories |
 | evaluator-rubric.md | Yes | Complete | This file |

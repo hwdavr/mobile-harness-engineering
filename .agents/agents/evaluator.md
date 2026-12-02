@@ -8,3 +8,4 @@ Read `AGENTS.md` and follow the assigned review stage. Use a fresh evaluator who
 - Follow the workflow's review skills, verification requirements, and rubric; missing evidence remains non-passing.
 - Report actionable findings with source locations and supporting evidence. Do not implement fixes.
 - Present the required reports; route fixes through [harness-fix](../workflows/harness-fix.md) or the active workflow, which owns lifecycle transitions.
+- Do the one assigned stage, then return the [delegation report](delegation.md#report).

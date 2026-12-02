@@ -56,7 +56,7 @@ CONTRACT="$DOCS_DIR/test-plan.md"
 RUBRIC="$DOCS_DIR/evaluator-rubric.md"
 CODE_REVIEW="$DOCS_DIR/code_review_$FEATURE_SLUG.md"
 TEST_REVIEW="$DOCS_DIR/test_review_$FEATURE_SLUG.md"
-SUMMARY="$DOCS_DIR/summary_$FEATURE_SLUG.md"
+SUMMARY="$DOCS_DIR/summary.md"
 PRODUCT_FILE="$(harness_product_root "$PROJECT_ROOT")/docs/product/product.md"
 
 [ -f "$FEATURE_JSON" ] || fail "missing $FEATURE_JSON"
@@ -249,17 +249,13 @@ validate_fix_reports() {
 }
 
 validate_fix_stage_summary() {
-  local stage_rows stage_count failed_rows
-  stage_rows=$(awk '
-    /^## Stage Status/ { in_section=1; next }
-    in_section && /^## / { exit }
-    in_section && /^\| Fix-Stage/ { print }
-  ' "$SUMMARY")
-  stage_count=$(printf '%s\n' "$stage_rows" | sed '/^[[:space:]]*$/d' | wc -l | tr -d ' ')
-  [ "$stage_count" -eq 6 ] || fail "$SUMMARY must record all six Fix-Stage rows"
-  failed_rows=$(printf '%s\n' "$stage_rows" | grep -Evc '\|[[:space:]]*✅ Complete[[:space:]]*\|' || true)
-  [ "$failed_rows" -eq 0 ] \
-    || fail "$SUMMARY contains a blocked or incomplete fix stage; the pipeline cannot advance"
+  # The six fix stages are recorded as receipts (record-stage.py --fix); summary.md's generated
+  # Stage Progress table must match them, and Fix-Stages 1-4 (run before this gate) must be
+  # Complete or N/A.
+  local out
+  out=$(python3 "$SCRIPT_DIR/record-stage.py" "$DOCS_DIR" --check --fix --require-complete --through "Fix Re-verify" 2>&1) \
+    || fail "$SUMMARY contains a blocked or incomplete fix stage; the pipeline cannot advance:
+$out"
 }
 
 all_slices_passing

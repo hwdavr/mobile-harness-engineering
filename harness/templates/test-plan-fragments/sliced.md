@@ -22,6 +22,10 @@ outcome needs its own `AC-###` and its own test. Visual appearance is approved t
 |---|---|---|---|---|---|---|---|
 | TC-US-1-01 | AC-### | JVM integration / Instrumented UI | `app/src/.../<Class>Test.kt#<method>` | `N/A — no API` | Given <fixture>, when <event> | Assert <…> | `./gradlew <task> --tests "<…>"` |
 
+For a shared Android and iOS plan, use `## Acceptance Test Cases — android` and
+`## Acceptance Test Cases — ios` in place of the unqualified section. Include the same story sections,
+test IDs, and covered criteria in both. Use each platform's test file, method, and runner command.
+
 ## Spec Coverage Matrix *(sliced lane only)*
 
 Map every ADDED or MODIFIED `FR-###` and `AC-###` in the approved `specs/` deltas (Capability file = `<capability>.md`) and every `SC-###` in `intent.md` (Capability file = `intent.md`) to its user story and
@@ -45,4 +49,10 @@ journey in `## Production Journey Boundary` ([`nav-journey.md`](nav-journey.md))
 | User story | Journey required | Journey reason | Journey acceptance test ID | Production entry point | Planned test file and method | User actions | Return boundary | Post-return assertion |
 |---|---|---|---|---|---|---|---|---|
 | US-1 | Yes / No | <reason> | `TC-US-1-01` or `N/A` | `AppNavigationHost` or `N/A` | `app/src/androidTest/.../<Class>Test.kt#<method>` or `N/A` | <real gestures> | <boundary> or `N/A` | <visible result> or `N/A` |
+
+For a shared plan, likewise use `## Production Journey Planning Contract — android` and
+`## Production Journey Planning Contract — ios`. The entry point and test target may differ by
+platform. In `feature_list.json`, declare them as `production_journey.platform_targets.android`
+and `production_journey.platform_targets.ios` with `production_entry_point`, `test_file`, and
+`test_method` fields. Keep the journey reason, acceptance ID, actions and outcome shared.
 

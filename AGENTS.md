@@ -33,6 +33,7 @@ Reconcile all ten triggers in requirements/planning/review; implementation follo
 A `harness/scripts/<name>` path is this repo's when the script exists here (run from this root; workflow gates take `--platform <android|ios>`); otherwise it is the app's, run from `<app>/`.
 ## Agent Roles
 Planner, Implementer, Tester, Evaluator; workflows own assignment, stages, approvals, and gates.
+When spawning a subagent, use `fork_turns="none"` and include the task, relevant context, constraints, and evidence paths in its handoff.
 Claude Code: `.claude/agents/`; other clients use equivalent roles from `.agents/agents/`.
 ## Workflow Routing — Mandatory Step Before Any Task
 Before any task, identify its type and platform(s), read the matching workflow or direct skill **in full**, and follow every stage before writing code.

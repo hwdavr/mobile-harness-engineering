@@ -91,7 +91,8 @@ EOF
   printf '%s\n' '# Evaluator Rubric' > "$FEATURE_DIR/evaluator-rubric.md"
   printf '%s\n' '# Code Review' > "$FEATURE_DIR/code_review_fixture.md"
   printf '%s\n' '# Test Review' > "$FEATURE_DIR/test_review_fixture.md"
-  printf '%s\n' '# Summary' > "$FEATURE_DIR/summary_fixture.md"
+  printf '%s\n' '# Summary' > "$FEATURE_DIR/summary.md"
+  rm -f "$FEATURE_DIR/evidence/stage-receipts.jsonl"
 }
 
 write_valid_evaluator_rubric() {
@@ -149,18 +150,12 @@ EOF
 
 **APPROVED**
 EOF
-  cat > "$FEATURE_DIR/summary_fixture.md" <<'EOF'
-# Fix Pass Summary
-
-## Stage Status
-
-| Fix-Stage 1 — Orient | ✅ Complete | |
-| Fix-Stage 2 — Setup | ✅ Complete | |
-| Fix-Stage 3 — Fix | ✅ Complete | |
-| Fix-Stage 4 — Re-verify | ✅ Complete | |
-| Fix-Stage 5 — Finalize | ✅ Complete | |
-| Fix-Stage 6 — Install | ✅ Complete | |
-EOF
+  printf '# Fix Pass Summary\n\n**Status**: x\n\n## Fix Pass\n' > "$FEATURE_DIR/summary.md"
+  rm -f "$FEATURE_DIR/evidence/stage-receipts.jsonl"
+  local stage
+  for stage in "Fix Orient" "Fix Setup & Verify Baseline" "Fix Findings" "Fix Re-verify"; do
+    python3 "$REPO_ROOT/harness/scripts/record-stage.py" "$FEATURE_DIR" --fix --stage "$stage" --evidence summary.md >/dev/null
+  done
 }
 
 write_tracker "To be human reviewed"
@@ -184,9 +179,8 @@ write_feature
 write_valid_evaluator_rubric
 write_valid_fix_reports
 write_tracker "To be human reviewed"
-sed 's/| Fix-Stage 2 — Setup | ✅ Complete |/| Fix-Stage 2 — Setup | ⚠️ Blocked |/' \
-  "$FEATURE_DIR/summary_fixture.md" > "$FEATURE_DIR/summary_fixture.tmp"
-mv "$FEATURE_DIR/summary_fixture.tmp" "$FEATURE_DIR/summary_fixture.md"
+python3 "$REPO_ROOT/harness/scripts/record-stage.py" "$FEATURE_DIR" --fix --stage "Fix Setup & Verify Baseline" \
+  --blocked "baseline red" >/dev/null
 expect_failure "contains a blocked or incomplete fix stage" \
   bash "$VALIDATOR" .scratch/2026-08-29-fixture --fix
 

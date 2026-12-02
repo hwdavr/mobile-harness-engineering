@@ -69,9 +69,17 @@ if [ "$MODE" = "--planning" ]; then
   exit 0
 fi
 
-REPORT="$FEATURE_DIR/ui_verification.json"
+# A shared Android and iOS plan has one conformance report and evidence folder per platform
+# (the same convention as check-stage-artifacts.sh require_ui_verification).
+REPORT_NAME="ui_verification.json"
+EVIDENCE_ROOT="evidence/ui"
+if grep -Fxq "## UI State Verification — $HARNESS_PLATFORM" "$TEST_PLAN"; then
+  REPORT_NAME="ui_verification.$HARNESS_PLATFORM.json"
+  EVIDENCE_ROOT="evidence/$HARNESS_PLATFORM/ui"
+fi
+REPORT="$FEATURE_DIR/$REPORT_NAME"
 [ -f "$REPORT" ] || fail "missing $REPORT (record the conformance review before the slice can pass)"
-args=("$CONTRACT" --test-plan "$TEST_PLAN" --report "$REPORT" --runtime --project-root "$ROOT_DIR")
+args=("$CONTRACT" --test-plan "$TEST_PLAN" --report "$REPORT" --evidence-root "$EVIDENCE_ROOT" --runtime --project-root "$ROOT_DIR")
 DESIGN_SYSTEM="$(harness_product_root "$ROOT_DIR")/docs/product/design_system.md"
 if [ -f "$DESIGN_SYSTEM" ]; then
   args+=(--design-system "$DESIGN_SYSTEM")

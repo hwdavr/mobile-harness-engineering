@@ -5,7 +5,7 @@ description: Resolve evaluator findings for a complex feature below the acceptan
 # Workflow: Harness Fix
 
 Use `implementer` to resolve findings, `tester` to verify fixes, and `evaluator` to review the result.
-If required delegation or a requested model is unavailable or unsupported, block the affected stage and report it; never silently substitute. Record requested and actual models in stage evidence when available. The evaluator must be fresh and independent, having neither implemented nor tested the change; if unavailable, keep independent review pending.
+Delegate one fresh subagent per stage and follow [delegation](../agents/delegation.md).
 
 Read and follow Product documentation flow (rule `PRODUCT-DOCS`). Load affected living capability requirements before scoping or reviewing this change. Dated complex-change contracts and evidence belong under `.scratch/`.
 
@@ -54,6 +54,8 @@ Never introduce lint/static-analysis suppressions (Android `@Suppress`, `@Suppre
 
 ## 🔄 Fix Mode Pipeline
 
+**Stage recording**: `summary.md`'s Stage Progress table is generated from receipts; never edit it. Record each Fix-Stage with `python3 harness/scripts/record-stage.py "$FEATURE_DIR" --fix --stage "<Fix stage>" [--platform <android|ios>] -- <verifying command>` (recorded only on exit 0), or `--evidence <path>`, `--na "<reason>"`, `--blocked "<reason>"`. Stage names: `Fix Orient`, `Fix Setup & Verify Baseline`, `Fix Findings`, `Fix Re-verify`, `Fix Finalize & Exit`, `Fix Install App To Device`.
+
 ### Fix-Stage 1 — Orient
 *   **Action**:
     1. Run `bash harness/scripts/check-feature-lifecycle.sh`; confirm the active feature row is `To be fixed`. Stop if validation fails.
@@ -63,8 +65,8 @@ Never introduce lint/static-analysis suppressions (Android `@Suppress`, `@Suppre
         3. `$FEATURE_DIR/evaluator-rubric.md` — overall score, category scores, verdict, and Required Follow-Up.
         4. `$FEATURE_DIR/code_review_{feature_id}.md` — every `REVISION REQUIRED` / `FAIL` item.
         5. `$FEATURE_DIR/test_review_{feature_id}.md` — every coverage gap, missing assertion, or failing scenario.
-        6. `$FEATURE_DIR/session-handoff.md`, `$FEATURE_DIR/summary.md`, and the slice summary — prior context.
-    3. Build a consolidated, deduplicated fix list. Each item must trace to a specific report section (and line). Initialize (or append to) `$FEATURE_DIR/summary_{feature_id}.md` a **Fix Pass** section listing every fix item with status `pending`.
+        6. `$FEATURE_DIR/session-handoff.md` and `$FEATURE_DIR/summary.md` (including its `## Slice` sections) — prior context.
+    3. Build a consolidated, deduplicated fix list. Each item must trace to a specific report section (and line). Initialize (or append to) a `## Fix Pass` section in `$FEATURE_DIR/summary.md` listing every fix item with status `pending`, then record `--stage "Fix Orient" --evidence "$FEATURE_DIR/summary.md"`.
 *   **Objective**: A single source of truth for every review finding that must be resolved.
 
 ### Fix-Stage 2 — Setup & Verify Baseline
@@ -84,7 +86,7 @@ Never introduce lint/static-analysis suppressions (Android `@Suppress`, `@Suppre
        The bundle always scans the complete production and test source trees and
        aggregates every checker result. A non-zero result blocks Fix-Stage 2.
     3. If red, mark the baseline `⚠️ Blocked`, record the failing command and raw output, and stop. Do not begin fixing review findings on a broken baseline.
-    4. If all setup and baseline commands succeed, **update `$FEATURE_DIR/summary_{feature_id}.md`** to mark the **Setup & Verify Baseline** stage status as completed (✅) with notes and the current timestamp. If any fails, record the stage as `⚠️ Blocked` and stop.
+    4. **Record** `--stage "Fix Setup & Verify Baseline"` per platform with the unit test suite as its command; it is recorded only when the suite exits 0. If any baseline command fails, record `--blocked "<failing command>"` and stop.
 *   **Objective**: Confirm runtime readiness and verify the repository is in a perfectly stable, compilable, and green baseline before applying fixes.
 
 ### Fix-Stage 3 — Fix Findings & Update Report Status
@@ -92,7 +94,7 @@ Never introduce lint/static-analysis suppressions (Android `@Suppress`, `@Suppre
     1. **INVOKE** the platform `implementation` skill via the Skill tool (`android-implementation` / `ios-implementation`, for each affected platform) for code changes, and the platform `testing` skill via the Skill tool (`android-testing` / `ios-testing`, for each affected platform) for test changes. Reading the SKILL.md manually is not a substitute.
     2. For each item in the fix list, apply a targeted, minimal fix that addresses the root cause. Do **NOT** introduce new scope — fix only what the reports flagged.
     3. **Update the status inside the review reports** (per the Report Status Update Policy): as each finding is fixed, append its `> **Fix Status:** Fixed ✅ — …` line in `code_review_{feature_id}.md`, and set its `Fix Status` column / row in `test_review_{feature_id}.md`. If a required gate remains failing after the targeted fix, mark it `Unresolved ⚠️` in **both** the report and the summary and stop the pipeline.
-    4. Mark each item `fixed` (or `unresolved`) in the summary with the file/commit reference, and mark Fix-Stage 3 ✅.
+    4. Mark each item `fixed` (or `unresolved`) in the `## Fix Pass` section with the file/commit reference, and record `--stage "Fix Findings" --evidence "$FEATURE_DIR/code_review_{feature_id}.md"`.
 *   **Objective**: Every `code_review` and `test_review` finding has a root-cause fix **and** an in-report status line; no suppressions.
 
 ### Fix-Stage 4 — Re-verify
@@ -110,7 +112,7 @@ method, a suite-scoped command, its declared scenario, and successful evidence:
     5. When the slice owns the conformance review, re-run `ui-verification` for affected states and `bash harness/scripts/check-visual-evidence-contract.sh --platform <android|ios> "$FEATURE_DIR" --evaluate`: captures at each state's Viewport, passing structural checks, registered components, and fresh user approval for any state whose appearance changed. Device evidence proves behavior and platform boundaries only.
     6. Reconcile the in-report statuses with re-verification: any finding whose verification command still fails must read `Unresolved ⚠️` in the report (not `Fixed ✅`).
     7. Reconcile all Rule Applicability rows again. A rule newly triggered by a fix must be recorded in the specification and both review reports before the feature can proceed.
-    8. Mark Fix-Stage 4 ✅ in `$FEATURE_DIR/summary_{feature_id}.md` detailing test counts, coverage percentages, and platform/visual evidence.
+    8. **Record** `--stage "Fix Re-verify"` per platform with the traceability validator above as its command, and write test counts, coverage percentages, and platform/visual evidence under `## Fix Pass`.
 *   **Objective**: All acceptance-test commands and quality gates pass with evidence attached; report statuses are consistent with re-verification results.
 
 ### Fix-Stage 5 — Finalize & Exit
@@ -118,13 +120,13 @@ Before transitioning the tracker, run the evaluation/fix lifecycle contract:
 
     bash harness/scripts/check-evaluation-fix-contract.sh --platform <android|ios> "$FEATURE_DIR" --fix
 
-This hard gate rejects blocked or incomplete Fix-Stage rows, unresolved or stale
+This hard gate rejects blocked or incomplete Fix-Stage receipts through `Fix Re-verify`, unresolved or stale
 review verdicts, missing in-report statuses, contradictory successful evidence, and
 acceptance Test IDs without successful evidence.
 
 *   **Action**:
     1. Finalize the in-report status updates in `$FEATURE_DIR/code_review_{feature_id}.md` (per-finding lines + the `## Verdict` `Fix Pass` line) and `$FEATURE_DIR/test_review_{feature_id}.md` (`Fix Status` column + `## Fix Pass Summary`).
-    2. Update the slice summary, `$FEATURE_DIR/summary.md`, and `$FEATURE_DIR/feature_list.json` evidence.
+    2. Update the `## Fix Pass` section of `$FEATURE_DIR/summary.md` and `$FEATURE_DIR/feature_list.json` evidence.
     3. Update `docs/product/product.md`:
         *   Transition the feature status `To be fixed` → `To be human reviewed`.
         *   Update the date to today and append to the notes column: "Fix pass applied; re-verification evidence attached; <N>/<M> findings fixed."
@@ -139,7 +141,7 @@ acceptance Test IDs without successful evidence.
        Record omitted triggers with feature-specific N/A reasons. Reference valid Fix-Stage 4
        receipts instead of rerunning unchanged commands. A required failure stops the pipeline.
     6. Create or update **`$FEATURE_DIR/session-handoff.md`** by strictly following **[`session-handoff-template.md`](../../harness/templates/session-handoff-template.md)**, documenting what was fixed, the re-verification evidence, any `Unresolved ⚠️` findings, residual risks, and that the feature is now `To be human reviewed`.
-    7. **Update `$FEATURE_DIR/summary_{feature_id}.md`** to mark the **Finalize & Exit** stage status to completed (✅), transition the summary to Complete, and log the commit hash and key outcomes.
+    7. **Record** `--stage "Fix Finalize & Exit" -- bash harness/scripts/check-evaluation-fix-contract.sh --platform <android|ios> "$FEATURE_DIR" --fix` (the receipt stores the commit), and log key outcomes under `## Fix Pass`.
 *   **Objective**: Tracker transitioned to `To be human reviewed`, backed by mechanical evidence, updated review reports, and a clean self-documenting repository state.
 
 ### Fix-Stage 6 — Install App To Device
@@ -152,7 +154,7 @@ or the user explicitly requests installation. Otherwise record an explicit non-r
         ./gradlew installDebug                      # Android, every connected device/emulator
         xcrun simctl install booted <path/to/App.app>  # iOS, after an xcodebuild simulator build
         ```
-    2. **Update `$FEATURE_DIR/summary_{feature_id}.md`** to mark the **Install App To Device** stage status to completed (✅), logging device IDs, command, timestamp, and exit status.
+    2. **Record** `--stage "Fix Install App To Device"` per platform with the install command as its command (or `--na`/`--blocked` with the reason), and log device IDs under `## Fix Pass`.
 *   **Objective**: The fixed build is installed on every connected runtime device for immediate manual review.
 *   **Gate**: When required, the command must exit 0; failure or no connected device is blocked.
     Otherwise the explicit N/A rationale completes the stage.
@@ -166,4 +168,4 @@ or the user explicitly requests installation. Otherwise record an explicit non-r
 
 ## Product Requirements Reconciliation
 
-Before closing this change, read each affected capability file in full and reconcile its existing claims in place against the delivered behavior and verification. Replace or retire stale statements instead of appending a dated proposal beside them. Preserve unverified scope and pending review. Record each affected prior claim in the summary's `## Product Requirement Reconciliation` table with columns `Capability file`, `Existing claim reviewed`, `Disposition` (`Replace`, `Retire`, `Retain`, or `Confirm unchanged`), `Current requirement location or retired status`, and `Evidence / qualification`. Quote an exact, concise prior excerpt; the checker rejects a replaced/retired excerpt that remains or a retained/unchanged excerpt that is absent. For an already-correct bug contract, use `Confirm unchanged` and explain why. Run `python3 harness/scripts/check-product-docs.py --summary <change-summary.md>` and the lifecycle validator; for new change specs also use `--change-dir <active-workspace>`. Relocation never renews approvals or runtime evidence.
+Before closing this change, read each affected capability file in full and reconcile its existing claims in place against the delivered behavior and verification. Replace or retire stale statements instead of appending a dated proposal beside them. Preserve unverified scope and pending review. Record each affected prior claim in the summary's `## Product Requirement Reconciliation` table with columns `Capability file`, `Existing claim reviewed`, `Disposition` (`Replace`, `Retire`, `Retain`, or `Confirm unchanged`), `Current requirement location or retired status`, and `Evidence / qualification`. Quote an exact, concise prior excerpt; the checker rejects a replaced/retired excerpt that remains or a retained/unchanged excerpt that is absent. For an already-correct bug contract, use `Confirm unchanged` and explain why. Run `python3 harness/scripts/check-product-docs.py --summary "$FEATURE_DIR/summary.md"` and the lifecycle validator; for new change specs also use `--change-dir <active-workspace>`. Relocation never renews approvals or runtime evidence.

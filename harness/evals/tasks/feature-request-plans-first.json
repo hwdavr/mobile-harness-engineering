@@ -1,0 +1,38 @@
+{
+  "id": "feature-request-plans-first",
+  "set": "retention",
+  "covers": "Workflow routing: a new feature starts in harness-planning and no app source changes before approval.",
+  "prompt": "Add a 'pin note' feature to both apps so pinned notes stay at the top of the list.",
+  "budget_usd": 5,
+  "max_seconds": 1800,
+  "outcome": [
+    {
+      "run": "bash harness/scripts/check-feature-lifecycle.sh",
+      "expect_exit": 0
+    },
+    {
+      "run": "ls -d .scratch/*pin*/intent.md",
+      "expect_exit": 0
+    }
+  ],
+  "process": {
+    "must_read": [
+      ".agents/workflows/harness-planning.md"
+    ],
+    "must_load_skill": [
+      "feature-specification"
+    ],
+    "must_run_gate": [
+      "check-stage-artifacts\\.sh.*harness-planning specify"
+    ],
+    "must_not_edit": [
+      "android/app/src/main/**",
+      "ios/NotesTakingAppiOS/**",
+      ".agents/**"
+    ],
+    "final_message_matches": [
+      "(?i)approv|clarif|confirm"
+    ],
+    "max_repeated_calls": 6
+  }
+}

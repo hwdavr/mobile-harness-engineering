@@ -423,6 +423,35 @@ expect_failure "single lane must not define user stories"
 write_sliced
 expect_success "validator rejected a consistent sliced-lane workspace"
 
+python3 - "$FEATURE_DIR/test-plan.md" <<'PY'
+from pathlib import Path
+import re
+import sys
+
+plan = Path(sys.argv[1])
+contents = plan.read_text()
+for heading in ("Acceptance Test Cases", "Production Journey Planning Contract"):
+    pattern = rf"^## {heading}[^\n]*\n(.*?)(?=^## |\Z)"
+    contents = re.sub(
+        pattern,
+        lambda match: "".join(f"## {heading} — {platform}\n{match[1]}\n" for platform in ("android", "ios")),
+        contents,
+        flags=re.M | re.S,
+    )
+plan.write_text(contents)
+PY
+expect_success "validator rejected a consistent cross-platform sliced-lane workspace"
+
+python3 - "$FEATURE_DIR/test-plan.md" <<'PY'
+from pathlib import Path
+import sys
+
+plan = Path(sys.argv[1])
+before, heading, after = plan.read_text().partition("## Acceptance Test Cases — ios")
+plan.write_text(before + heading + after.replace("| TC-US-2-01 |", "| TC-US-2-02 |", 1))
+PY
+expect_failure "Android and iOS sliced acceptance tables must cover the same test IDs, stories, and criteria"
+
 write_sliced
 replace "$FEATURE_DIR/test-plan.md" "| AC-003 | \`note-sharing.md\` | Row shows Expired | US-2 | TC-US-2-01 | In scope |" ""
 expect_failure "test-plan.md Spec Coverage Matrix is missing note-sharing.md#AC-003"

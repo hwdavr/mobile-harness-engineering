@@ -37,7 +37,7 @@ Before making any changes or planning code, gather complete session and git cont
 1. **Validate and select `FEATURE_DIR` first**: run `bash harness/scripts/check-feature-lifecycle.sh`, then read the Harness Feature Tracker in `docs/product/product.md`. Continue an `In Progress` product workspace, or select the approved `Awaiting implementation approval` product workspace. Stop if validation fails; never infer lifecycle state by scanning directories or start a second feature while one is `In Progress`.
 2. **Select the slice, then generate the context index**: read the selected slice in `$FEATURE_DIR/feature_list.json`, run `bash harness/scripts/print-context-index.sh --platform <android|ios> --feature-dir "$FEATURE_DIR" --slice "$FEATURE_ID"`, and retain its source hashes. Read only the `FR-*` / `AC-*` rows mapped to that slice, the selected user-story section, and the matching rows in the feature block(s) under `## Planned changes` and the slice's `### US-n` acceptance tests and Spec Coverage Matrix rows in `$FEATURE_DIR/test-plan.md`.
 3. **Read `$FEATURE_DIR/evaluator-rubric.md`** only when it names unresolved findings for the selected slice.
-4. **Read active logs**: start with the latest relevant entry in `$FEATURE_DIR/summary.md` and the latest slice summary (or session logs); expand only when it names an unresolved dependency or blocker.
+4. **Read active logs**: start with `python3 harness/scripts/record-stage.py "$FEATURE_DIR" --status` and the latest `## Slice` section of `$FEATURE_DIR/summary.md` (or session logs); expand only when it names an unresolved dependency or blocker.
 5. **Run recent git history analysis** (`git log -n 5 --oneline`).
 6. **Review prior knowledge** in `docs/knowledge/`:
    - Search titles and metadata for the selected feature area, affected components, and required-rule IDs first.
@@ -46,8 +46,8 @@ Before making any changes or planning code, gather complete session and git cont
 7. **Select the next task & initialize summary**:
    - Review `$FEATURE_DIR/feature_list.json` and select the highest-priority incomplete task (status `not_started`). Do not work on multiple tasks in parallel.
    - Update its status in `$FEATURE_DIR/feature_list.json` to `in_progress`, update the tracker row to `In Progress`, and run `bash harness/scripts/check-feature-lifecycle.sh` again before continuing.
-   - Generate `$FEATURE_DIR/summary_{feature_id}.md` from `harness/templates/summary-template.md`
-     plus only `harness/templates/summary-profiles/sliced-lane-generator.md`. Its **Context
-     Provenance** section cites the approved `implementation-plan.md`, `test-plan.md`, `feature_list.json`, selected
+   - Add a `## Slice {feature_id}` section to `$FEATURE_DIR/summary.md` (the template's slice
+     section; no separate slice file). Its stage rows are generated from receipts; never edit the
+     Stage Progress table. Its **Context Provenance** cites the approved `implementation-plan.md`, `test-plan.md`, `feature_list.json`, selected
      slice, and generated index hashes. Do not repeat Rule Applicability, scope, acceptance
      criteria, or feature-list metadata.

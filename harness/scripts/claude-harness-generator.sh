@@ -20,8 +20,14 @@
 # - Requires python3 for JSON parsing.
 # - Requires claude (Claude Code) on PATH unless --check is used.
 #   Docs: https://code.claude.com/docs
-# - Uses --dangerously-skip-permissions to auto-approve all commands. Run it only
-#   in a checkout you trust. Models and effort come from .claude/agents/*.md.
+# - Permissions are never bypassed: .claude/settings.json (allow/deny rules) and the
+#   hooks in harness/scripts/claude_hooks.py apply to every launch.
+#     interactive  --permission-mode $HARNESS_CLAUDE_PERMISSION_MODE (default: auto)
+#     headless     acceptEdits; anything that would prompt is denied (--permission-prompts none);
+#                  HARNESS_UNATTENDED=1 makes the hooks deny instead of ask; spend capped by
+#                  $HARNESS_CLAUDE_MAX_BUDGET_USD (default 25) and wall clock by
+#                  $HARNESS_CLAUDE_MAX_SECONDS (default 7200; exit 142 when reached).
+#   Models and effort come from .claude/agents/*.md.
 
 set -euo pipefail
 
@@ -30,9 +36,16 @@ AGENT_NAME="claude"
 AGENT_BIN="claude"
 AGENT_INSTALL_CMD="curl -fsSL https://claude.ai/install.sh | bash"
 AGENT_INSTALL_URL="https://code.claude.com/docs"
+CLAUDE_PERMISSION_MODE="${HARNESS_CLAUDE_PERMISSION_MODE:-auto}"
+CLAUDE_MAX_BUDGET_USD="${HARNESS_CLAUDE_MAX_BUDGET_USD:-25}"
+CLAUDE_MAX_SECONDS="${HARNESS_CLAUDE_MAX_SECONDS:-7200}"
+case "$CLAUDE_PERMISSION_MODE" in
+  bypassPermissions) echo "FAIL: HARNESS_CLAUDE_PERMISSION_MODE=bypassPermissions is not allowed; it skips the harness gates." >&2; exit 1 ;;
+esac
+WITH_TIMEOUT="$(cd "$(dirname "$0")" && pwd)/lib/with-timeout.sh"
 # claude "<prompt>" = interactive TUI seeded with the prompt; claude -p = non-interactive.
-AGENT_INTERACTIVE_CMD="claude --dangerously-skip-permissions"
-AGENT_HEADLESS_CMD="claude --dangerously-skip-permissions -p"
-AGENT_BG_CMD="claude --dangerously-skip-permissions"
+AGENT_INTERACTIVE_CMD="claude --permission-mode $CLAUDE_PERMISSION_MODE"
+AGENT_HEADLESS_CMD="bash $WITH_TIMEOUT $CLAUDE_MAX_SECONDS env HARNESS_UNATTENDED=1 claude --permission-mode acceptEdits --permission-prompts none --max-budget-usd $CLAUDE_MAX_BUDGET_USD -p"
+AGENT_BG_CMD="claude --permission-mode $CLAUDE_PERMISSION_MODE"
 
 source "$(dirname "$0")/harness-generator-common.sh"

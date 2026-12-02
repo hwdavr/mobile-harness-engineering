@@ -15,8 +15,9 @@ and record the missing interface, as `AGENTS.md` requires.
 Root Cause → Reproduction (RED) → Fix Plan ⛔ → Implementation → Testing → Code Quality (+ Install) → Review ⛔
 ```
 
-**Workspace**: `FEATURE_DIR=.scratch/<YYYY-MM-DD>-fix-<short-name>/` with `summary.md` (bug-fixing
-stage profile) and a Harness Feature Tracker row (`Planning`). A bug that restores specified
+**Workspace**: `FEATURE_DIR=.scratch/<YYYY-MM-DD>-fix-<short-name>/` with `summary.md` (`**Type**: bugfix`;
+its Stage Progress is generated from gate receipts with the bug-fixing profile; record stages
+without a gate via `harness/scripts/record-stage.py`) and a Harness Feature Tracker row (`Planning`). A bug that restores specified
 behavior adds no `intent.md` or `specs/`; `implementation-plan.md` cites the violated
 `<capability>.md#FR-###`. A wrong or missing requirement is a behavior change: route that part
 through `harness-planning`.

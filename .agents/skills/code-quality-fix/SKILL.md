@@ -83,7 +83,7 @@ For any remaining failures or warnings:
 - Fix root causes, do not suppress rules.
 
 ### 4. Record Results
-**Update `summary.md`** (single lane) or `summary_<FEATURE_ID>.md` (sliced lane slice) to mark **Code Quality Fix** ✅ with notes and timestamp once all checks pass with 0 violations.
+**Record** the stage once all checks pass with 0 violations: `python3 harness/scripts/record-stage.py "$FEATURE_DIR" --stage "Code Quality Fix" --platform <android|ios> [--slice <FEATURE_ID>] -- bash <app>/harness/scripts/check-full-source-rules.sh`; it is recorded only on exit 0. Write notes in `summary.md` (the slice's `## Slice <ID>` section in the sliced lane); never edit the Stage Progress table.
 
 ---
 

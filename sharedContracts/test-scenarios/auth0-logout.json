@@ -1,0 +1,27 @@
+{
+  "id": "auth0-logout",
+  "description": "Hosted Auth0 logout outcomes. Local credentials are cleared only after the hosted logout succeeds; a failed logout keeps the active account and offers a retry.",
+  "cases": {
+    "logoutSuccess": {
+      "hostedLogout": "success",
+      "expected": {
+        "domain": "local-session-cleared",
+        "ui": "onboarding"
+      }
+    },
+    "logoutFailure": {
+      "hostedLogout": "failed",
+      "expected": {
+        "domain": "session-retained",
+        "ui": "settings-error-retry"
+      }
+    },
+    "logoutPending": {
+      "hostedLogout": "pending",
+      "expected": {
+        "domain": "session-retained",
+        "ui": "settings-sign-out-progress"
+      }
+    }
+  }
+}
