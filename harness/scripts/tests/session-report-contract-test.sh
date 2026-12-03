@@ -3,7 +3,9 @@
 # Invariant: a Claude Code or Codex session log is summarised into skills invoked, instruction files
 # read, gates executed (with pass/fail), files edited, repeated calls, and tokens; a gate counts only
 # when executed (not when printed), internal duplicate records are not double-counted, and an
-# unrecognisable log fails loudly instead of producing an empty report.
+# unrecognisable log fails loudly instead of producing an empty report. With no log or --agent, it
+# reports the agent running it (CLAUDECODE / CODEX_THREAD_ID), never a Codex subagent rollout, and
+# fails with a usage error when both agents' markers are set.
 set -euo pipefail
 
 PROJECT_ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
@@ -82,10 +84,49 @@ python3 "$REPORT" "$T/codex.jsonl" --json > "$T/x.json" || fail "a Codex log mus
 [ "$(field "$T/x.json" 'd["edited_files"]')" = '["ios/NotesTakingAppiOS/Foo.swift"]' ] || fail "apply_patch files must be listed"
 [ "$(field "$T/x.json" 'd["tokens"]["input_tokens"]')" = 500 ] || fail "Codex token totals must be read"
 
+# --- with no log or --agent, report the agent that runs the command ----------------------
+# Fake HOME (Claude logs) and CODEX_HOME (Codex logs) for a project, then vary the agent markers.
+mkdir -p "$T/proj" "$T/home"
+PROJ="$(cd "$T/proj" && pwd -P)"
+python3 - "$T" "$PROJ" <<'PY'
+import json, os, re, sys, time
+t, proj = sys.argv[1], sys.argv[2]
+cdir = f"{t}/home/.claude/projects/" + re.sub(r"[^A-Za-z0-9]", "-", proj)
+os.makedirs(cdir)
+open(f"{cdir}/main.jsonl", "w").write(json.dumps({"type": "assistant", "sessionId": "s", "message": {"role": "assistant", "content": [
+    {"type": "tool_use", "id": "a", "name": "Bash", "input": {"command": "git status"}}]}}) + "\n")
+xdir = f"{t}/codex/sessions/2026/12/03"
+os.makedirs(xdir)
+def rollout(name, meta):
+    p = f"{xdir}/rollout-2026-12-03T00-00-00-{name}.jsonl"
+    open(p, "w").write(json.dumps({"type": "session_meta", "payload": {"cwd": proj, **meta}}) + "\n")
+    return p
+rollout("parent", {"id": "parent"})
+time.sleep(0.05)
+# A subagent rollout written after its parent must never be reported as "the latest session".
+rollout("child", {"id": "child", "source": {"subagent": {"thread_spawn": {"parent_thread_id": "parent", "agent_path": "/root/plan"}}}})
+os.utime(f"{cdir}/main.jsonl", (time.time() - 60, time.time() - 60))
+PY
+run() { env -u CLAUDECODE -u CODEX_THREAD_ID -u CODEX_SANDBOX -u CODEX_SANDBOX_NETWORK_DISABLED \
+  HOME="$T/home" CODEX_HOME="$T/codex" "$@" python3 "$REPORT" --project "$PROJ" --json; }
+run CLAUDECODE=1 > "$T/r.json" || fail "under Claude Code the report must find the Claude session"
+[ "$(field "$T/r.json" 'd["agent"]')" = '"claude"' ] || fail "CLAUDECODE must select the Claude session"
+run CODEX_THREAD_ID=parent > "$T/r.json" || fail "under Codex the report must find the Codex session"
+[ "$(field "$T/r.json" 'd["agent"]')" = '"codex"' ] || fail "CODEX_THREAD_ID must select the Codex session, not --agent claude by default"
+[ "$(field "$T/r.json" '[s["label"] for s in d["subagents"]]')" = '["? /root/plan"]' ] ||
+  fail "the Codex parent, not its newer subagent rollout, is the latest session: $(field "$T/r.json" 'd["subagents"]')"
+run > "$T/r.json" || fail "outside both agents the report must still find a session"
+[ "$(field "$T/r.json" 'd["agent"]')" = '"codex"' ] || fail "outside both agents the newest session (Codex here) is reported"
+set +e; run CLAUDECODE=1 CODEX_THREAD_ID=parent >/dev/null 2>"$T/err"; code=$?; set -e
+[ "$code" -eq 2 ] && grep -q "pass --agent claude or --agent codex" "$T/err" || fail "both agents' markers must fail with a usage error"
+rm "$T"/codex/sessions/2026/12/03/*.jsonl
+set +e; run CODEX_THREAD_ID=parent >/dev/null 2>"$T/err"; code=$?; set -e
+[ "$code" -eq 1 ] && grep -q "no codex session log found.*try --agent claude" "$T/err" || fail "a missing Codex log must fail and name the other agent"
+
 # --- unrecognisable logs fail loudly ----------------------------------------------------
 printf '{"hello": 1}\n' > "$T/other.jsonl"
 set +e; python3 "$REPORT" "$T/other.jsonl" >/dev/null 2>"$T/err"; code=$?; set -e
 [ "$code" -eq 1 ] && grep -q "not a recognisable" "$T/err" || fail "an unknown log format must fail, not report nothing"
 python3 "$REPORT" "$T/claude.jsonl" | grep -q "^\*\*Gates run:\*\* 2 (1 passed, 1 failed" || fail "the Markdown report must count gates"
 
-echo "PASS: session-report summarises Claude Code and Codex logs (skills, instructions, executed gates, edits, repeats, tokens) and rejects unknown formats."
+echo "PASS: session-report summarises Claude Code and Codex logs (skills, instructions, executed gates, edits, repeats, tokens) and rejects unknown formats; with no log it reports the agent that runs it."

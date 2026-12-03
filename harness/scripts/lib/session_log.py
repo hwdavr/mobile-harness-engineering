@@ -337,6 +337,23 @@ def codex_sessions_root() -> Path:
     return Path(os.environ.get("CODEX_HOME", str(Path.home() / ".codex"))) / "sessions"
 
 
+# Variables each agent exports to the commands it runs: Claude Code sets CLAUDECODE; Codex sets
+# CODEX_THREAD_ID (and CODEX_SANDBOX* when sandboxed). CODEX_HOME is user config, not a marker.
+AGENT_MARKERS = {"claude": ("CLAUDECODE",),
+                 "codex": ("CODEX_THREAD_ID", "CODEX_SANDBOX", "CODEX_SANDBOX_NETWORK_DISABLED")}
+
+
+def running_agents(env: dict[str, str]) -> list[str]:
+    """The agents whose markers are set in env: [] outside both, two entries if ambiguous."""
+    return [agent for agent, keys in AGENT_MARKERS.items() if any(env.get(k) for k in keys)]
+
+
+def is_codex_subagent(meta: dict) -> bool:
+    """A spawned subagent or guardian rollout, not a top-level Codex session."""
+    source = meta.get("source")
+    return isinstance(source, dict) and "subagent" in source
+
+
 def _codex_meta(path: Path) -> dict:
     with path.open(encoding="utf-8", errors="replace") as fh:
         for line in fh:

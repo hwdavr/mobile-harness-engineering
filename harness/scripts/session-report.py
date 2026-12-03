@@ -7,8 +7,9 @@ one row per subagent (role, stages, tool calls, tokens, report length) flagged a
 .agents/agents/delegation.md. This is the raw data for
 harness retrospectives and for grading the behavioural evals (harness/evals/).
 
-  session-report.py                          latest Claude Code session for this project (+ subagents)
-  session-report.py --agent codex            latest Codex session whose cwd is this project
+  session-report.py                          latest session of the agent running it (+ subagents);
+                                             from a plain terminal, the agent with the newest session
+  session-report.py --agent claude|codex     latest session of that agent whose cwd is this project
   session-report.py --latest 5               the five latest sessions, one report each
   session-report.py <log.jsonl> [...]        specific logs (agent detected from the format)
   session-report.py ... --json               machine-readable output
@@ -21,6 +22,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -37,15 +39,13 @@ def latest_claude(project: Path, n: int) -> list[list[Path]]:
 
 
 def latest_codex(project: Path, n: int) -> list[list[Path]]:
+    """The n newest top-level Codex sessions whose cwd is the project (subagent rollouts excluded)."""
     found = []
-    logs = sorted((Path.home() / ".codex/sessions").glob("*/*/*/rollout-*.jsonl"),
+    logs = sorted(sl.codex_sessions_root().glob("*/*/*/rollout-*.jsonl"),
                   key=lambda p: p.stat().st_mtime, reverse=True)
     for log in logs:
-        with log.open(encoding="utf-8", errors="replace") as fh:
-            first = fh.readline()
-        try:
-            meta = json.loads(first).get("payload", {})
-        except json.JSONDecodeError:
+        meta = sl._codex_meta(log)
+        if not meta or sl.is_codex_subagent(meta):
             continue
         cwd = str(meta.get("cwd", ""))
         if cwd == str(project) or cwd.startswith(str(project) + "/"):
@@ -53,6 +53,24 @@ def latest_codex(project: Path, n: int) -> list[list[Path]]:
             if len(found) == n:
                 break
     return found
+
+
+LATEST = {"claude": latest_claude, "codex": latest_codex}
+
+
+def choose_agent(project: Path) -> tuple[str | None, str]:
+    """(agent, why) for a report with no --agent: the agent running this command, or outside
+    both agents the one with the newest session for the project. (None, why) when ambiguous."""
+    running = sl.running_agents(dict(os.environ))
+    if len(running) == 1:
+        return running[0], f"running under {running[0]}"
+    if running:
+        return None, "both Claude Code and Codex markers are set"
+    newest = {a: g[0][0].stat().st_mtime for a, f in LATEST.items() if (g := f(project, 1))}
+    if not newest:
+        return "claude", "no session found for either agent"
+    agent = max(newest, key=newest.get)
+    return agent, f"not run by an agent; {agent} has the newest session for this project"
 
 
 def render(s: dict) -> str:
@@ -91,7 +109,8 @@ def render(s: dict) -> str:
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("logs", nargs="*", type=Path)
-    ap.add_argument("--agent", choices=("claude", "codex"), default="claude")
+    ap.add_argument("--agent", choices=("claude", "codex"),
+                    help="default: the agent running this command (CLAUDECODE / CODEX_THREAD_ID)")
     ap.add_argument("--project", type=Path, default=ROOT)
     ap.add_argument("--latest", type=int, default=1)
     ap.add_argument("--json", action="store_true")
@@ -102,13 +121,18 @@ def main(argv: list[str]) -> int:
 
     if args.logs:
         groups = [[p] for p in args.logs]
-    elif args.agent == "claude":
-        groups = latest_claude(args.project.resolve(), args.latest)
     else:
-        groups = latest_codex(args.project.resolve(), args.latest)
-    if not groups:
-        print(f"FAIL: no {args.agent} session log found for {args.project}", file=sys.stderr)
-        return 1
+        agent, why = (args.agent, "--agent") if args.agent else choose_agent(args.project.resolve())
+        if agent is None:
+            print(f"FAIL: cannot tell which agent to report ({why}); pass --agent claude or --agent codex",
+                  file=sys.stderr)
+            return 2
+        groups = LATEST[agent](args.project.resolve(), args.latest)
+        if not groups:
+            other = "codex" if agent == "claude" else "claude"
+            print(f"FAIL: no {agent} session log found for {args.project} ({why}); "
+                  f"try --agent {other} or pass a log path", file=sys.stderr)
+            return 1
     try:
         summaries = []
         for g in groups:
