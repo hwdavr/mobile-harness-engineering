@@ -62,6 +62,10 @@ set +e; out=$(rec --check 2>&1); code=$?; set -e
 [ "$code" -eq 1 ] && printf '%s' "$out" | grep -q "'Implementation Plan & Analyze' is Pending but the later stage 'Testing'" ||
   fail "a stage left open before a completed stage must fail --check: $out"
 for s in "Implementation Plan & Analyze" "Approval" "Implementation"; do rec --stage "$s" --evidence summary.md >/dev/null; done
+set +e; out=$(rec --check 2>&1); code=$?; set -e
+[ "$code" -eq 1 ] && printf '%s' "$out" | grep -q "'Orient' is Pending but the later stage 'Implementation'" ||
+  fail "single-lane Orient must come before Implementation: $out"
+rec --stage Orient --evidence summary.md >/dev/null
 rec --check >/dev/null || fail "recording the skipped stages must clear the order failure"
 
 sed -i.bak 's/| UI Verification | — | — | Pending |/| UI Verification | — | — | Complete |/' "$WS/summary.md"
@@ -150,6 +154,6 @@ hook stop "{\"session_id\":\"sp-$$-2\"}"
 rm -f "${TMPDIR:-/tmp}"/claude-harness-stop-sp-$$*.count
 
 hook session-start '{"source":"startup"}'
-printf '%s' "$OUT" | grep -q "stages 10/10" || fail "the status bar must show stage progress: $OUT"
+printf '%s' "$OUT" | grep -q "stages 11/11" || fail "the status bar must show stage progress: $OUT"
 
 echo "PASS: stage progress is generated from receipts for every lane, rejects hand edits and skipped stages, and gates stopping."

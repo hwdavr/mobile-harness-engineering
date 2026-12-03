@@ -5,6 +5,7 @@
 
 | Stage | Status | Timestamp | Notes | Role |
 |---|---|---|---|---|
+| Orient | Pending | — | Plan package confirmed; plan and stage state read. | orchestrator |
 | Implementation | Pending | — | Runs before Testing. | implementer |
 | Testing | Pending | — | Post-implementation GREEN verification. | tester |
 | UI Verification | Pending / N/A | — | Conformance review: captures at Viewport, structural checks, user approval. | tester |

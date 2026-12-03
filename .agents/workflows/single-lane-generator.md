@@ -1,12 +1,12 @@
 ---
-description: Implement and verify an approved single-lane feature — implementation, testing, UI verification, code quality, product docs, and install.
+description: Implement and verify an approved single-lane feature — orient, implementation, testing, UI verification, code quality, product docs, and install.
 ---
 
 # Workflow: Single-Lane Generator
 
 The orchestrator (the main session) runs this workflow. The Role column of the
 [stage profile](../../harness/templates/summary-profiles/single-lane-generator.md) names who runs each
-stage: a fresh `implementer` for Implementation and Code Quality Fix, a fresh `tester` for Testing
+stage: the orchestrator for Orient, a fresh `implementer` for Implementation and Code Quality Fix, a fresh `tester` for Testing
 and UI Verification, and the orchestrator for the rest. An `evaluator` reviews the result through
 [feature-review](feature-review.md).
 Delegate one fresh subagent per stage and follow [delegation](../agents/delegation.md).
@@ -29,19 +29,31 @@ every other stage with `python3 harness/scripts/record-stage.py "$FEATURE_DIR" -
 `--na "<reason>"`, `--blocked "<reason>"`. Write each stage's evidence lines in `summary.md`.
 
 ```text
-Implementation → Testing → [UI Verification ↩] → Code Quality → Product Docs → Install
+Orient → Implementation → Testing → [UI Verification ↩] → Code Quality → Product Docs → Install
 ```
 
 ---
 
-### Stage 4 — Implementation
+### Stage 4 — Orient
+
+**INVOKE** `feature-orient` (its Single lane section): validate the lifecycle, confirm the approved
+plan package, read `implementation-plan.md` and `test-plan.md`, and check stage status, recent
+commits, and matching knowledge. Gate: record per platform with
+`python3 harness/scripts/record-stage.py "$FEATURE_DIR" --stage Orient --platform <android|ios> --
+bash harness/scripts/check-stage-artifacts.sh --platform <android|ios> harness-planning implementation-plan "$FEATURE_DIR"`.
+On failure record `--stage Orient --blocked "<reason>"`.
+
+**Resuming:** a later session on the same feature runs the skill's read steps again before the first
+open stage; it does not re-record Orient.
+
+### Stage 5 — Implementation
 
 **INVOKE** the platform `implementation` skill (`android-implementation` / `ios-implementation`). Implement the approved plan before testing; reuse the
 registered components named in UI State Stages.
 Gate: each affected app builds (`./gradlew assembleDebug` / `xcodebuild … build`) and all layer rules hold.
 Record `--stage Implementation` per platform with the build as its command.
 
-### Stage 5 — Testing
+### Stage 6 — Testing
 
 Select maintained regression tests for the approved change; a temporary WireMock journey runs
 separately through `exploratory-qa` / `agent-device`. **INVOKE** the platform `testing` skill (`android-testing` / `ios-testing`); complete the
@@ -56,7 +68,7 @@ affected registered journey. Rich-text appearance claims run
 A failure caused by production code goes through the
 [Test-fix loop](../agents/delegation.md#test-fix-loop).
 
-### Stage 6 — UI Verification ↩ *(UI scope; otherwise record N/A)*
+### Stage 7 — UI Verification ↩ *(UI scope; otherwise record N/A)*
 
 **INVOKE** `ui-verification`. For each `UI_contract.md` state: render the review capture at its
 Viewport, run the structural check, present the capture beside the approved design, and record the
@@ -64,7 +76,7 @@ user's decision in `$FEATURE_DIR/ui_verification.json`. Changes requested → fi
 [Test-fix loop](../agents/delegation.md#test-fix-loop) and repeat; after 3 loops stop and surface the differences. No screenshot golden is recorded or compared.
 Gate: `check-stage-artifacts.sh --platform <android|ios> single-lane-generator ui-verification "$FEATURE_DIR"`.
 
-### Stage 7 — Code Quality Fix
+### Stage 8 — Code Quality Fix
 
 Recording UI Verification triggers this gate per platform (agent hook; see
 `harness/scripts/lib/stage_gates.py`). When it records `Code Quality Fix` for every affected platform,
@@ -74,7 +86,7 @@ platform's format/static-analysis/lint commands (Android `ktlintCheck`, `detekt`
 components" rule) exit 0. Record per platform with `python3 harness/scripts/run-stage-gate.py
 "$FEATURE_DIR" --stage "Code Quality Fix" --platform <android|ios>`.
 
-### Stage 8 — Product Document Update
+### Stage 9 — Product Document Update
 
 Archive the change: merge its `specs/` deltas into the living capability files.
 
@@ -101,7 +113,7 @@ command. Set the tracker row to `Complete` only after these pass. Then apply rul
 `python3 harness/scripts/prune-harness-artifacts.py --apply`; record the results its logs backed in `summary.md` before that.
 A prune failure is reported, not blocking.
 
-### Stage 9 — Install App To Device
+### Stage 10 — Install App To Device
 
 When the feature affects UI, needs on-device/platform verification, or the user asks: install on
 each affected platform (Android `./gradlew installDebug` on every connected device; iOS
@@ -118,12 +130,12 @@ feature-specific reason. Failure or no connected device is `--blocked`.
 | Behavior, scope, data, navigation, or state-inventory change | `harness-planning` Stage 1 (re-approval; the artifact hashes change) |
 | Visual design feedback | `harness-planning` Stage 2 |
 | Plan-only feedback or analyze inconsistency | `harness-planning` Stage 3 |
-| Compilation error | Stage 4 |
-| Conformance review changes requested or structural check fails | Stage 6 (fix in Stage 4) |
-| Selected test, CI suite, or coverage failure | Stage 5 (fix the implementation if needed) |
-| Quality check violation | Stage 7 (root cause; no suppressions) |
-| Install failure or no device | Stage 9 |
+| Compilation error | Stage 5 |
+| Conformance review changes requested or structural check fails | Stage 7 (fix in Stage 5) |
+| Selected test, CI suite, or coverage failure | Stage 6 (fix the implementation if needed) |
+| Quality check violation | Stage 8 (root cause; no suppressions) |
+| Install failure or no device | Stage 10 |
 
 ## Human-in-the-loop confirmation points
 
-1. The per-state conformance review in Stage 6.
+1. The per-state conformance review in Stage 7.

@@ -26,7 +26,7 @@ grep -q "at most $max lines" "$CONTRACT" || fail "delegation.md and session_log.
 # Workflows linking the contract (and not restating it) is checked by agent-routing-contract-test.sh.
 # --- Stage roles: profiles own them, generator workflows link them -------------------------
 roles() { python3 -c "import sys; sys.path.insert(0,'$PROJECT_ROOT/harness/scripts/lib'); import stage_progress as sp, json; print(json.dumps(sp.profile_roles(sys.argv[1]), sort_keys=True))" "$1"; }
-[ "$(roles single-lane-generator)" = '{"Code Quality Fix": "implementer", "Implementation": "implementer", "Install App To Device": "orchestrator", "Product Document Update": "orchestrator", "Testing": "tester", "UI Verification": "tester"}' ] ||
+[ "$(roles single-lane-generator)" = '{"Code Quality Fix": "implementer", "Implementation": "implementer", "Install App To Device": "orchestrator", "Orient": "orchestrator", "Product Document Update": "orchestrator", "Testing": "tester", "UI Verification": "tester"}' ] ||
   fail "single-lane profile roles: $(roles single-lane-generator)"
 [ "$(python3 -c "import json,sys; d=json.loads(sys.argv[1]); print(d['Implement'], d['Test'], d['Code Quality Fix'], d['Orient'])" "$(roles sliced-lane-generator)")" = "implementer tester implementer orchestrator" ] ||
   fail "sliced-lane profile must give Implement to implementer, Test to tester: $(roles sliced-lane-generator)"
