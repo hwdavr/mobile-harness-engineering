@@ -17,11 +17,16 @@ api`) uses `api-contract-update`. A workspace with `android_logic_map.md` starts
 A row is Complete when every platform seen in this workspace's receipts has a passing receipt
 (a receipt without a platform covers all). Later receipts replace earlier ones for the same
 stage, scope, and platform.
+
+A receipt for one platform also stores `source_sha256`, a fingerprint of that app's working tree
+(tracked and untracked, not ignored, files), so a later gate can tell whether the code it would
+check is the code an earlier stage already proved (see stage_gates.py).
 """
 
 from __future__ import annotations
 
 import datetime as _dt
+import hashlib
 import json
 import re
 import subprocess
@@ -180,6 +185,23 @@ def _git_head(path: Path) -> str:
         return ""
 
 
+def source_fingerprint(app: Path) -> str:
+    """SHA-256 over every tracked and untracked (not ignored) file of an app checkout; '' if not a git checkout."""
+    try:
+        res = subprocess.run(["git", "-C", str(app), "ls-files", "-co", "--exclude-standard", "-z"],
+                             capture_output=True, timeout=30)
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
+    if res.returncode != 0:
+        return ""
+    digest = hashlib.sha256()
+    for name in sorted({n for n in res.stdout.split(b"\0") if n}):
+        path = app / name.decode("utf-8", "surrogateescape")
+        if path.is_file() and not path.is_symlink():
+            digest.update(name + b"\0" + hashlib.sha256(path.read_bytes()).digest())
+    return digest.hexdigest()
+
+
 def append_receipt(ws: Path, stage: str, status: str, *, scope: str = FEATURE_SCOPE, platform: str = "",
                    command: str = "", note: str = "", evidence: str = "", source: str = "record") -> dict:
     if status not in ("complete", "na", "blocked"):
@@ -199,6 +221,9 @@ def append_receipt(ws: Path, stage: str, status: str, *, scope: str = FEATURE_SC
     }
     if platform and (root / platform).is_dir():
         rec["app_commit"] = _git_head(root / platform)
+        fingerprint = source_fingerprint(root / platform)
+        if fingerprint:
+            rec["source_sha256"] = fingerprint
     path = ws / RECEIPTS
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("a", encoding="utf-8") as fh:

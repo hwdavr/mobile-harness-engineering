@@ -1,0 +1,165 @@
+#!/usr/bin/env python3
+"""Contract test for the harness-run stage gates (lib/stage_gates.py, run-stage-gate.py, and the
+post-shell hook in claude_hooks.py).
+
+Invariant: Code Quality Fix and Verify Baseline are recorded complete only after every gate command
+exits 0 on the current app source, or — for Verify Baseline — when the app source is byte-identical
+to the source a complete Test and Code Quality Fix already proved. A gate runs only when the stage
+before it is recorded, never twice on unchanged source, and a failing or missing command is never a
+pass.
+
+The fixture app is a git checkout with stub `gradlew` and `check-full-source-rules.sh` scripts that
+log their arguments, so the test needs no JDK, Gradle, or Xcode.
+"""
+
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+SCRIPTS = Path(__file__).resolve().parents[1]
+HOOK = SCRIPTS / "claude_hooks.py"
+RECORD = SCRIPTS / "record-stage.py"
+GATE = SCRIPTS / "run-stage-gate.py"
+WS = ".scratch/2026-12-03-demo"
+
+STUB = r'''#!/bin/sh
+echo "$(basename "$0") $*" >> "$STUB_LOG"
+for arg in "$(basename "$0")" "$@"; do
+  case " $STUB_FAIL " in *" $arg "*) echo "e: $arg failed: Unused import at Foo.kt:3"; exit 1;; esac
+done
+echo "BUILD SUCCESSFUL"
+'''
+
+
+class StageGateHookTest(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory(prefix="stage-gate-")
+        self.root = Path(self.temp.name).resolve()
+        self.log = self.root / "stub.log"
+        app = self.root / "android"
+        (app / "harness/scripts").mkdir(parents=True)
+        for stub in (app / "gradlew", app / "harness/scripts/check-full-source-rules.sh"):
+            stub.write_text(STUB)
+            stub.chmod(0o755)
+        (app / "Main.kt").write_text("fun main() = Unit\n")
+        subprocess.run(["git", "init", "-q", str(app)], check=True)
+        self.ws = self.root / WS
+        self.ws.mkdir(parents=True)
+        self.slices(["US-1", "US-2"])
+        self.env = {**os.environ, "CLAUDE_PROJECT_DIR": str(self.root), "STUB_LOG": str(self.log), "STUB_FAIL": ""}
+        self.env.pop("JAVA_HOME", None)
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def slices(self, ids):
+        (self.ws / "feature_list.json").write_text(json.dumps({"features": [{"id": i, "status": "failing"} for i in ids]}))
+
+    def record(self, stage, scope="US-1", **env):
+        cmd = [sys.executable, str(RECORD), WS, "--stage", stage, "--platform", "android"]
+        cmd += ["--slice", scope] if scope else []
+        subprocess.run(cmd + ["--", "true"], cwd=self.root, check=True, capture_output=True)
+        return self.hook(" ".join(cmd[1:]) + " -- true", **env)
+
+    def hook(self, command, **env):
+        event = {"tool_name": "Bash", "tool_input": {"command": command}, "cwd": str(self.root)}
+        r = subprocess.run([sys.executable, str(HOOK), "post-shell"], input=json.dumps(event), text=True,
+                           capture_output=True, env={**self.env, **env})
+        return r.returncode, r.stdout + r.stderr
+
+    def calls(self):
+        calls = self.log.read_text().splitlines() if self.log.is_file() else []
+        self.log.unlink(missing_ok=True)
+        return calls
+
+    def receipts(self, stage):
+        lines = (self.ws / "evidence/stage-receipts.jsonl").read_text().splitlines()
+        return [r for r in map(json.loads, lines) if r["stage"] == stage]
+
+    def test_code_quality_runs_once_after_test_and_again_only_when_source_changes(self):
+        code, out = self.record("Test")
+        self.assertEqual(code, 0, out)
+        self.assertIn("Code Quality Fix [US-1] (android): PASS", out)
+        self.assertEqual(self.calls(), ["gradlew ktlintCheck detekt lintDebug", "check-full-source-rules.sh "])
+        receipt = self.receipts("Code Quality Fix")[-1]
+        self.assertEqual((receipt["status"], receipt["scope"], receipt["platform"]), ("complete", "US-1", "android"))
+        self.assertEqual(receipt["source_sha256"], self.receipts("Test")[-1]["source_sha256"])
+
+        code, out = self.record("Test")  # re-recorded, same source: already proven
+        self.assertEqual((code, self.calls()), (0, []), out)
+
+        (self.root / "android/Main.kt").write_text("fun main() = println()\n")
+        code, out = self.record("Test")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(len(self.calls()), 2, "a source change after the last pass must rerun the gate")
+
+    def test_failing_code_quality_feeds_findings_back_and_records_nothing(self):
+        code, out = self.record("Test", STUB_FAIL="lintDebug")
+        self.assertEqual(code, 2, out)
+        self.assertIn("Code Quality Fix [US-1] (android): FAIL, not recorded", out)
+        self.assertIn("Unused import at Foo.kt:3", out)
+        self.assertIn("run-stage-gate.py", out)
+        self.assertEqual(self.receipts("Code Quality Fix"), [])
+        self.calls()
+        code, out = subprocess.run([sys.executable, str(GATE), WS, "--stage", "Code Quality Fix", "--platform",
+                                    "android", "--slice", "US-1"], cwd=self.root, env=self.env, text=True,
+                                   capture_output=True).returncode, ""
+        self.assertEqual(code, 0, "the one-call rerun records the stage once the findings are fixed")
+        self.assertEqual(self.receipts("Code Quality Fix")[-1]["status"], "complete")
+
+    def test_missing_command_is_not_a_pass(self):
+        (self.root / "android/gradlew").unlink()
+        code, out = self.record("Test")
+        self.assertEqual(code, 2, out)
+        self.assertIn("exit 127", out)
+        self.assertEqual(self.receipts("Code Quality Fix"), [])
+
+    def test_other_stages_and_commands_trigger_nothing(self):
+        for stage in ("Implement", "Orient"):
+            code, out = self.record(stage)
+            self.assertEqual((code, self.calls()), (0, []), f"{stage}: {out}")
+        self.assertEqual(self.hook(f"ls {WS}"), (0, ""))
+
+    def test_baseline_is_reused_when_source_matches_the_last_green_run(self):
+        self.record("Test")
+        self.calls()
+        code, out = self.record("Setup", scope="US-2")
+        self.assertEqual(code, 0, out)
+        self.assertIn("Verify Baseline [US-2] (android): PASS, reused: source unchanged since", out)
+        self.assertEqual(self.calls(), [], "reuse must not rebuild")
+        self.assertEqual(self.receipts("Verify Baseline")[-1]["evidence"], "evidence/stage-receipts.jsonl")
+
+    def test_baseline_runs_when_source_changed_and_blocks_on_failure(self):
+        self.record("Test")
+        self.calls()
+        (self.root / "android/Other.kt").write_text("val x = 1\n")  # untracked files count too
+        code, out = self.record("Setup", scope="US-2", STUB_FAIL="testDebugUnitTest")
+        self.assertEqual(code, 2, out)
+        self.assertEqual(self.calls(), ["check-full-source-rules.sh ", "gradlew assembleDebug testDebugUnitTest"])
+        self.assertIn("Verify Baseline [US-2] (android): BLOCKED", out)
+        self.assertEqual(self.receipts("Verify Baseline")[-1]["status"], "blocked")
+        code, out = self.record("Setup", scope="US-2")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.receipts("Verify Baseline")[-1]["status"], "complete")
+
+    def test_first_slice_baseline_runs_the_suite(self):
+        code, out = self.record("Setup")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.calls(), ["check-full-source-rules.sh ", "gradlew assembleDebug testDebugUnitTest"])
+
+    def test_single_lane_runs_code_quality_after_ui_verification_not_testing(self):
+        (self.ws / "feature_list.json").unlink()
+        code, out = self.record("Testing", scope=None)
+        self.assertEqual((code, self.calls()), (0, []), out)
+        code, out = self.record("UI Verification", scope=None)
+        self.assertEqual(code, 0, out)
+        self.assertIn("Code Quality Fix (android): PASS", out)
+        self.assertEqual(len(self.calls()), 2)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=1)

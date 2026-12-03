@@ -61,8 +61,9 @@ bash harness/scripts/tests/feature-lifecycle-contract-test.sh
 ### 3. Evidence receipts
 ```bash
 bash harness/scripts/tests/evidence-receipt-contract-test.sh
+python3 harness/scripts/tests/stage-gate-hook-contract-test.py
 ```
-**Must pass.** Reused evidence is accepted only through `check-evidence-receipt.sh`.
+**Must pass.** Reused evidence is accepted only through `check-evidence-receipt.sh`; a reused Verify Baseline only through an unchanged `source_sha256` (`lib/stage_gates.py`).
 
 ### 4. Product docs and change archive
 ```bash

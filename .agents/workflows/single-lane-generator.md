@@ -66,10 +66,13 @@ Gate: `check-stage-artifacts.sh --platform <android|ios> single-lane-generator u
 
 ### Stage 7 — Code Quality Fix
 
-**INVOKE** `code-quality-fix`. Gate: each affected platform's format/static-analysis/lint commands
-(Android `ktlintCheck`, `detekt`, `lintDebug`; iOS `swiftlint`) and all custom check scripts (including
-the UI-framework "Registered design-system components" rule) exit 0. Record `--stage "Code Quality Fix"`
-per platform with `-- bash <android|ios>/harness/scripts/check-full-source-rules.sh`.
+Recording UI Verification triggers this gate per platform (agent hook; see
+`harness/scripts/lib/stage_gates.py`). When it records `Code Quality Fix` for every affected platform,
+the stage is done: spawn no implementer. Otherwise **INVOKE** `code-quality-fix`. Gate: each affected
+platform's format/static-analysis/lint commands (Android `ktlintCheck`, `detekt`, `lintDebug`; iOS
+`swiftlint`) and all custom check scripts (including the UI-framework "Registered design-system
+components" rule) exit 0. Record per platform with `python3 harness/scripts/run-stage-gate.py
+"$FEATURE_DIR" --stage "Code Quality Fix" --platform <android|ios>`.
 
 ### Stage 8 — Product Document Update
 

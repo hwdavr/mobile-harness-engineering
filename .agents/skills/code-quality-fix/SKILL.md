@@ -83,7 +83,7 @@ For any remaining failures or warnings:
 - Fix root causes, do not suppress rules.
 
 ### 4. Record Results
-**Record** the stage once all checks pass with 0 violations: `python3 harness/scripts/record-stage.py "$FEATURE_DIR" --stage "Code Quality Fix" --platform <android|ios> [--slice <FEATURE_ID>] -- bash <app>/harness/scripts/check-full-source-rules.sh`; it is recorded only on exit 0. Write notes in `summary.md` (the slice's `## Slice <ID>` section in the sliced lane); never edit the Stage Progress table.
+If the harness already recorded `Code Quality Fix` for this platform on the current source (its hook runs the gate after the stage before it), stop: nothing to record. Otherwise **record** the stage once all checks pass with 0 violations: `python3 harness/scripts/run-stage-gate.py "$FEATURE_DIR" --stage "Code Quality Fix" --platform <android|ios> [--slice <FEATURE_ID>]`; it reruns every lint and source-rule check and records only when all exit 0. Write notes in `summary.md` (the slice's `## Slice <ID>` section in the sliced lane); never edit the Stage Progress table.
 
 ---
 

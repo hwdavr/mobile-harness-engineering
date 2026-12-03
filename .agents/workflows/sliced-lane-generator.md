@@ -60,16 +60,11 @@ Verify target emulator/device runtime environment readiness.
 ### Stage 3 — Verify Baseline
 Ensure that the existing codebase compiles and all tests pass before making any changes. The previous session or developer may have introduced bugs or broken tests.
 *   **Action**:
-    1. Run, from each affected app root, the platform source-rule bundle, build, and unit/integration test suites:
+    1. The harness runs this gate: recording Setup triggers it per platform (agent hook), running the source-rule bundle, build, and unit tests from each app root, or reusing the last green Test and Code Quality Fix when the app source is unchanged (`source_sha256`). It records `Verify Baseline` as complete or blocked and keeps the full output under `$FEATURE_DIR/evidence/stage-gates/`.
+    2. If the stage is not recorded after Setup (no hook), run it in one call per platform:
         ```bash
-        bash harness/scripts/check-full-source-rules.sh
-        ./gradlew assembleDebug           # iOS: xcodebuild … build
-        ./gradlew testDebugUnitTest       # iOS: xcodebuild … test
+        python3 harness/scripts/run-stage-gate.py "$FEATURE_DIR" --stage "Verify Baseline" --platform <android|ios> --slice "$FEATURE_ID"
         ```
-       The source-rule bundle always scans the complete production and test source
-       trees. It runs every checker even when one fails and returns non-zero if any
-       checker reports a violation; record the complete output before stopping.
-    2. **Record** `--stage "Verify Baseline"` per platform with the test suite as its command; it is recorded only when the suite exits 0.
 *   **Objective**: Confirm the repository is in a perfectly stable, compilable, and green state. If the baseline is broken, stop and fix existing regressions first! Record failures under `## Slice $FEATURE_ID` in `$FEATURE_DIR/summary.md`.
 
 ### Stage 4 — Implement
@@ -99,9 +94,10 @@ Verify the correctness of the implemented behavior visually and logically.
 
 ### Stage 6 — Code Quality Fix
 Run all static check suites, lint rules, and custom compliance rules, and resolve all violations.
+*   **Harness-run gate**: recording Test triggers this gate per platform (agent hook; see `harness/scripts/lib/stage_gates.py`). When it records `Code Quality Fix` for every affected platform, the stage is done: spawn no implementer. Otherwise continue with the action below.
 *   **Action**: **INVOKE** the `code-quality-fix` skill via the Skill tool (name: `code-quality-fix`). Reading the SKILL.md manually is not a substitute — the Skill tool is the required mechanism.
 *   **Required gate**: The skill MUST run `bash harness/scripts/check-full-source-rules.sh` from each affected app root after its individual platform checks. This bundle is the authoritative repository-wide architecture, UI-framework, localization, navigation, and test-assertion gate; do not substitute a changed-file invocation.
-*   **Objective**: Diagnose and resolve all formatting, quality, localization, and architectural style guidelines issues, recording `--stage "Code Quality Fix"` per platform with `-- bash <android|ios>/harness/scripts/check-full-source-rules.sh` as its command.
+*   **Objective**: Diagnose and resolve all formatting, quality, localization, and architectural style guidelines issues, recording `Code Quality Fix` per platform with `python3 harness/scripts/run-stage-gate.py "$FEATURE_DIR" --stage "Code Quality Fix" --platform <android|ios> --slice "$FEATURE_ID"`.
 
 ### Stage 7 — Update State
 Update repository history, project task logs, and product documentation to reflect completion.

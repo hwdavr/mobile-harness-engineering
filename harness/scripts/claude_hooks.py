@@ -15,6 +15,11 @@ Each event reads the hook JSON on stdin. Codex edits arrive as `apply_patch` wit
                  a Codex session by launching it with HARNESS_APPROVED_INSTRUCTION_FILES="<path>,<path>".
   pre-shell      PreToolUse  (Codex: Bash) — commands naming an app secrets file → deny
                  (Claude Code denies those reads through settings.json and its sandbox)
+  post-shell     PostToolUse (Claude and Codex: Bash) — after a command that records a stage
+                 (record-stage.py, check-stage-artifacts.sh), runs the fixed gate that stage triggers
+                 (lib/stage_gates.py): Code Quality Fix after the stage before it, Verify Baseline after
+                 Setup (reused when the app source is unchanged since the last green Test and Code
+                 Quality Fix). Pass → one line of context; fail → the findings, fed back to the agent.
   post-edit      PostToolUse (Edit|Write|MultiEdit)
                  - syntax of edited harness files (.sh, .py, .json)
                  - app source-rule checkers, reported only for the edited file
@@ -29,7 +34,7 @@ Each event reads the hook JSON on stdin. Codex edits arrive as `apply_patch` wit
 Unattended means permission_mode bypassPermissions or dontAsk, or HARNESS_UNATTENDED=1 (set by the
 generator launchers): nobody can answer an "ask", so the hook denies instead.
 
-Usage: claude_hooks.py <pre-edit|pre-shell|post-edit|stop|session-start> [--agent claude|codex]
+Usage: claude_hooks.py <pre-edit|pre-shell|post-shell|post-edit|stop|session-start> [--agent claude|codex]
        (hook JSON on stdin; project root = $CLAUDE_PROJECT_DIR, $HARNESS_PROJECT_DIR, or this repo)
 """
 
@@ -276,6 +281,55 @@ def pre_shell(event: dict) -> int:
     return 0
 
 
+# --- post-shell ---------------------------------------------------------------
+
+STAGE_RECORDING = re.compile(r"record-stage\.py|check-stage-artifacts\.sh")
+WORKSPACE_ARG = re.compile(r"(?:^|[\s'\"=])((?:[^\s'\"=]*/)?\.scratch/[^/\s'\";|&)]+)")
+
+
+def shell_command(event: dict) -> str:
+    tool_input = event.get("tool_input") or {}
+    command = tool_input.get("command", "") if isinstance(tool_input, dict) else ""
+    return " ".join(str(c) for c in command) if isinstance(command, list) else str(command)
+
+
+def recorded_workspaces(command: str, event: dict) -> list[Path]:
+    """Workspaces the command names, else every active workspace (e.g. it used $FEATURE_DIR)."""
+    found: list[Path] = []
+    for raw in WORKSPACE_ARG.findall(command):
+        path = Path(raw)
+        if not path.is_absolute():
+            path = Path(event.get("cwd") or ROOT) / path
+        path = path.resolve()
+        if path.is_dir() and path.parent == (ROOT / ".scratch").resolve() and path not in found:
+            found.append(path)
+    return found or [ws for _row, ws in progress_workspaces()]
+
+
+def post_shell(event: dict) -> int:
+    command = shell_command(event)
+    if not STAGE_RECORDING.search(command) or "run-stage-gate.py" in command:
+        return 0
+    import stage_gates  # noqa: E402  (lib/ on sys.path)
+    sp = stage_progress_module()
+    passed, problems = [], []
+    for ws in recorded_workspaces(command, event):
+        try:
+            for stage, scope, platform in stage_gates.due(ws):
+                result = stage_gates.run_gate(ws, stage, scope, platform)
+                (passed if result.status in ("complete", "reused") else problems).append(f"{sp.ws_rel(ws)}: {result.line()}")
+        except sp.ProgressError as exc:
+            problems.append(f"{sp.ws_rel(ws)}: stage gate could not run (not a pass): {exc}")
+    if problems:
+        print("The harness ran the stage gate this receipt triggers, and it did not pass. Fix the findings, "
+              "then rerun it with `python3 harness/scripts/run-stage-gate.py <workspace> --stage \"<Stage>\" "
+              "--platform <android|ios> [--slice <ID>]`:\n\n" + "\n\n".join(problems + passed), file=sys.stderr)
+        return 2
+    if passed:
+        return emit({"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": "\n".join(passed)}})
+    return 0
+
+
 # --- post-edit ----------------------------------------------------------------
 
 def syntax_error(rel: str) -> str | None:
@@ -466,7 +520,7 @@ def session_start(_event: dict) -> int:
     return 0
 
 
-EVENTS = {"pre-edit": pre_edit, "pre-shell": pre_shell, "post-edit": post_edit, "stop": stop,
+EVENTS = {"pre-edit": pre_edit, "pre-shell": pre_shell, "post-shell": post_shell, "post-edit": post_edit, "stop": stop,
           "session-start": session_start}
 
 if __name__ == "__main__":
