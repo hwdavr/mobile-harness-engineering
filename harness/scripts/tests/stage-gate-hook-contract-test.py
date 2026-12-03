@@ -8,7 +8,8 @@ to the source a complete Test and Code Quality Fix already proved. A gate runs o
 before it is recorded, never twice on unchanged source, and a failing or missing command is never a
 pass.
 
-The fixture app is a git checkout with stub `gradlew` and `check-full-source-rules.sh` scripts that
+The fixture app is a git checkout with stub `gradlew`, `check-full-source-rules.sh`, and
+`check-coverage.sh` scripts that
 log their arguments, so the test needs no JDK, Gradle, or Xcode.
 """
 
@@ -25,6 +26,9 @@ HOOK = SCRIPTS / "claude_hooks.py"
 RECORD = SCRIPTS / "record-stage.py"
 GATE = SCRIPTS / "run-stage-gate.py"
 WS = ".scratch/2026-12-03-demo"
+CODE_QUALITY_CALLS = ["gradlew ktlintCheck detekt lintDebug", "check-full-source-rules.sh ",
+                      "gradlew koverLog :app:koverXmlReportDebug",
+                      "check-coverage.sh app/build/reports/kover/reportDebug.xml"]
 
 STUB = r'''#!/bin/sh
 echo "$(basename "$0") $*" >> "$STUB_LOG"
@@ -42,7 +46,8 @@ class StageGateHookTest(unittest.TestCase):
         self.log = self.root / "stub.log"
         app = self.root / "android"
         (app / "harness/scripts").mkdir(parents=True)
-        for stub in (app / "gradlew", app / "harness/scripts/check-full-source-rules.sh"):
+        for stub in (app / "gradlew", app / "harness/scripts/check-full-source-rules.sh",
+                     app / "harness/scripts/check-coverage.sh"):
             stub.write_text(STUB)
             stub.chmod(0o755)
         (app / "Main.kt").write_text("fun main() = Unit\n")
@@ -84,7 +89,7 @@ class StageGateHookTest(unittest.TestCase):
         code, out = self.record("Test")
         self.assertEqual(code, 0, out)
         self.assertIn("Code Quality Fix [US-1] (android): PASS", out)
-        self.assertEqual(self.calls(), ["gradlew ktlintCheck detekt lintDebug", "check-full-source-rules.sh "])
+        self.assertEqual(self.calls(), CODE_QUALITY_CALLS)
         receipt = self.receipts("Code Quality Fix")[-1]
         self.assertEqual((receipt["status"], receipt["scope"], receipt["platform"]), ("complete", "US-1", "android"))
         self.assertEqual(receipt["source_sha256"], self.receipts("Test")[-1]["source_sha256"])
@@ -95,7 +100,14 @@ class StageGateHookTest(unittest.TestCase):
         (self.root / "android/Main.kt").write_text("fun main() = println()\n")
         code, out = self.record("Test")
         self.assertEqual(code, 0, out)
-        self.assertEqual(len(self.calls()), 2, "a source change after the last pass must rerun the gate")
+        self.assertEqual(self.calls(), CODE_QUALITY_CALLS, "a source change after the last pass must rerun the gate")
+
+    def test_coverage_below_threshold_fails_code_quality(self):
+        code, out = self.record("Test", STUB_FAIL="check-coverage.sh")
+        self.assertEqual(code, 2, out)
+        self.assertIn("Code Quality Fix [US-1] (android): FAIL, not recorded", out)
+        self.assertIn("check-coverage.sh app/build/reports/kover/reportDebug.xml → exit 1", out)
+        self.assertEqual(self.receipts("Code Quality Fix"), [], "lint passing alone must not record the stage")
 
     def test_failing_code_quality_feeds_findings_back_and_records_nothing(self):
         code, out = self.record("Test", STUB_FAIL="lintDebug")
@@ -158,7 +170,7 @@ class StageGateHookTest(unittest.TestCase):
         code, out = self.record("UI Verification", scope=None)
         self.assertEqual(code, 0, out)
         self.assertIn("Code Quality Fix (android): PASS", out)
-        self.assertEqual(len(self.calls()), 2)
+        self.assertEqual(self.calls(), CODE_QUALITY_CALLS)
 
 
 if __name__ == "__main__":

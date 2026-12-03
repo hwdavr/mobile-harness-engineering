@@ -5,7 +5,8 @@ for them. They are run by `run-stage-gate.py` (one call) and, in agent sessions,
 hook in `claude_hooks.py` right after the stage before them is recorded:
 
   - Code Quality Fix runs when the stage before it in the workspace's lane (Test, Testing or
-    UI Verification) is recorded complete for a platform.
+    UI Verification) is recorded complete for a platform. It runs lint, the source-rule bundle, and
+    the app's coverage gate (`check-coverage.sh`, 80% overall), as the `code-quality-fix` skill does.
   - Verify Baseline runs when Setup is recorded complete for a slice. It is reused instead of rerun
     when the app source is unchanged since the last complete Test and Code Quality Fix receipts
     for that platform (same `source_sha256`), because those runs already proved the same code green.
@@ -34,6 +35,9 @@ BASELINE_AFTER = "Setup"
 REUSE_FROM = (("Test", "Testing"), (CODE_QUALITY,))  # every group needs a complete receipt at the same source
 PLATFORMS = ("android", "ios")
 SOURCE_RULES = ["bash", "harness/scripts/check-full-source-rules.sh"]
+COVERAGE = ["bash", "harness/scripts/check-coverage.sh"]
+ANDROID_COVERAGE_REPORT = "app/build/reports/kover/reportDebug.xml"
+IOS_COVERAGE_BUNDLE = "Build/stage-gate-coverage.xcresult"
 ANDROID_STUDIO_JDK = Path("/Applications/Android Studio.app/Contents/jbr/Contents/Home")
 GATE_TIMEOUT = int(os.environ.get("HARNESS_STAGE_GATE_TIMEOUT", "1500"))
 FINDING_LINES = 25
@@ -44,14 +48,19 @@ def gate_commands(platform: str, stage: str) -> list[list[str]]:
     if platform == "android":
         if stage == BASELINE:
             return [SOURCE_RULES, ["./gradlew", "assembleDebug", "testDebugUnitTest"]]
-        return [["./gradlew", "ktlintCheck", "detekt", "lintDebug"], SOURCE_RULES]
+        return [["./gradlew", "ktlintCheck", "detekt", "lintDebug"], SOURCE_RULES,
+                ["./gradlew", "koverLog", ":app:koverXmlReportDebug"], [*COVERAGE, ANDROID_COVERAGE_REPORT]]
     if platform == "ios":
         import harness_platform  # noqa: E402  (lib/ on sys.path)
         adapter = harness_platform.load("ios")
         if stage == BASELINE:
             return [SOURCE_RULES, ["xcodebuild", *adapter.XCODEBUILD_DESTINATION, "test",
                                    f"-only-testing:{adapter.UNIT_TEST_TARGET}"]]
-        return [["swiftlint", "lint", "--quiet"], SOURCE_RULES]
+        return [["swiftlint", "lint", "--quiet"], SOURCE_RULES,
+                ["rm", "-rf", IOS_COVERAGE_BUNDLE],  # xcodebuild refuses an existing result bundle
+                ["xcodebuild", *adapter.XCODEBUILD_DESTINATION, "test", "-enableCodeCoverage", "YES",
+                 "-resultBundlePath", IOS_COVERAGE_BUNDLE],
+                [*COVERAGE, IOS_COVERAGE_BUNDLE]]
     raise sp.ProgressError(f"unknown platform {platform}")
 
 
