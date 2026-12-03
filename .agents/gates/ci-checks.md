@@ -76,6 +76,7 @@ bash harness/scripts/tests/archive-change-contract-test.sh
 bash harness/scripts/tests/pen-export-log-contract-test.sh
 python3 harness/scripts/tests/openpencil-preservation-contract-test.py
 python3 harness/scripts/tests/design-layout-adapter-contract-test.py
+python3 harness/scripts/tests/design-check-contract-test.py
 ```
 
 ### 6. QA regression registry (when exploratory QA promotes a regression)

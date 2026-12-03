@@ -43,6 +43,7 @@ openpencil eval <candidate.fig> -w -c '<minimal Figma Plugin API change>'
 
 ## Verify
 
+- **One call per iteration**: run `python3 harness/scripts/design_adapters/design_check.py --source <source.fig> --candidate <candidate.fig> --node <frame-id>… --out <artifact-dir>` for reopen, export, lint, and diff together; read its summary lines and view the PNGs it lists. Batch each state's edits into one `eval` before rerunning it. The steps below define what it checks.
 - **Normalize first**: inserting any node makes `eval -w` re-lay out the whole page (a new page:
   the whole document), so stale stored geometry in the source (e.g. auto-width text stored wider
   than its characters) changes on the first structural edit. Before editing, copy the source,
