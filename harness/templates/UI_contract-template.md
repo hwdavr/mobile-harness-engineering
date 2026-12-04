@@ -43,6 +43,20 @@ reuse rule in `ux-design`. This field may stay `Pending` only at the inventory g
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | <screen> | <screen-state> | Pending | Pending | Pending | Pending | 390x844 | primary-content; state-controls; persistent-controls | <named controls, selection/disabled status, toolbar or sheet when present> | `TopActionBar`, `NoteCard` | <fixture ID> | UI-01 |
 
+## Variant States
+
+Optional. List a state here when its frame is generated from a designed base state's frame
+(OpenPencil, `design_adapters/make_variants.py`) instead of designed separately. It stays a full
+Screen States row with its own frame, image, and layout file. Changes are `;`-separated and limited
+to `text <layer path>=<value>` (an existing text layer) and `hide <layer path>` (an existing layer
+whose parent uses auto-layout). A layer path is layer names joined by `/` and must match exactly one
+layer in the base frame. Any other change, or a base that is itself a variant, needs a full design.
+Delete this section when no state is a variant.
+
+| State ID | Base state | Changes |
+|---|---|---|
+| <variant-state> | <screen-state> | hide <layer path>; text <layer path>=<value> |
+
 ## System Chrome
 
 State the status bar height measured from the design frames (dp) and whether any state shows a dialog or

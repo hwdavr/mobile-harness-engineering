@@ -49,6 +49,11 @@ anchors, and explicit approved design-system exceptions. Keep design source, nod
 and image all `Pending` until that state's visual reference exists. These four fields and Reused
 components are the only deferred fields; user behavior and keyboard coverage cannot be deferred.
 
+Mark a state as a variant in `## Variant States` when its frame is its base state's frame with only
+text changes and hidden layers whose parent uses auto-layout. Loading, empty, error, overlay,
+keyboard, selection, and any state that adds, moves, or resizes layers, or uses another viewport, is
+a full design. A variant's base must be a designed state, not another variant.
+
 Inventory every editable input in `## IME State Coverage`, including closed, open, and dismissed
 states at the same full-window viewport. Declare resize/pan/overlay and the keyboard behavior:
 `screen-no-toolbar`, `screen-toolbar-dismissed`, `screen-toolbar-stays-visible`, or `sheet-stays-open`.
@@ -84,7 +89,9 @@ fresh-reopen, and visual inspection requirements. Preserve the existing design u
 authorizes a change to it.
 
 Create one complete top-level screen frame per contract row, using the declared viewport,
-content, controls, and keyboard behavior. Reuse registered common components as design-tool instances
+content, controls, and keyboard behavior. Design and inspect each base state first, then generate
+every variant frame in one call with the design tool's variant step (OpenPencil: `make_variants.py`).
+A refused or failed variant becomes a full design; never edit a generated frame by hand. Reuse registered common components as design-tool instances
 where applicable. Screen-specific elements may remain local without registration or an exception.
 Propose a new registry entry when an element is intended to be a common component; approve that entry
 with the design. Deviations from an applicable registered component require an approved exception.

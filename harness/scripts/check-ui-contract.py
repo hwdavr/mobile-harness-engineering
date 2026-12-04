@@ -22,6 +22,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "lib"))
 import harness_platform  # noqa: E402  (harness/scripts/lib/harness_platform.py)
+import design_variants  # noqa: E402  (harness/scripts/lib/design_variants.py)
 
 # Set from --platform in main(); the app's platform adapter and its UI_CONTRACT rules.
 ADAPTER = None
@@ -406,6 +407,7 @@ def validate(contract, spec, plan, report, test_plan=None, runtime=False, projec
             fail(f"invalid or duplicate plan stage: {stage}")
         stages.add(stage)
 
+    validate_variants(contract, rows)
     inventory = ime_states(contract, rows)
     ime_runtime(inventory, test_plan, runtime, project_root)
     if spec:
@@ -437,6 +439,24 @@ def validate(contract, spec, plan, report, test_plan=None, runtime=False, projec
     else:
         print(f"PASS: {len(states)} complete UI state(s) have unique screen-frame, viewport, regions, "
               f"registered components, fixture, and plan mappings.")
+
+
+def validate_variants(contract, rows):
+    """`## Variant States` (optional): each variant is a Screen States row generated from a designed base."""
+    try:
+        variant_rows = design_variants.read_table(contract)
+        if variant_rows is None:
+            return
+        by_id = {}
+        for row in rows:
+            if row["State ID"] in by_id:
+                ids = {v["State ID"] for v in variant_rows} | {v["Base state"] for v in variant_rows}
+                if row["State ID"] in ids:
+                    fail(f"state ID {row['State ID']} is used by two screens; a variant or base needs a unique ID")
+            by_id[row["State ID"]] = row
+        design_variants.validate(variant_rows, by_id)
+    except design_variants.VariantError as exc:
+        fail(str(exc))
 
 
 def validate_component_usage(plan, reused_by_stage, project_root):

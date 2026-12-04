@@ -4,6 +4,7 @@
 Usage:
   design_check.py --candidate <candidate.fig|.pen> --source <source.fig|.pen> --node <id> [--node <id>...]
                   --out <artifact-dir> [--allowlist <reviewed-hunks.json>] [--tool openpencil|pen.dev]
+                  [--variant <variant-node>=<base-node>...]
 
 The tool comes from UX/design-tool.json unless --tool is given, and the files' extension must match
 it (.fig = openpencil, .pen = pen.dev). Each adapter uses only its own tool on its own files:
@@ -81,11 +82,20 @@ def op_lint(fig: Path, out: Path) -> dict:
         raise RuntimeError(f"openpencil lint gave unreadable JSON for {fig} (exit {r.returncode}): {exc}")
 
 
-def lint_keys(report: dict, frame_names: set[str]) -> set[tuple]:
-    """Findings inside the checked frames, keyed without node ids (ids may be regenerated)."""
-    return {(m.get("ruleId"), tuple(m.get("nodePath") or ()), m.get("message"))
-            for m in report.get("messages", [])
-            if len(m.get("nodePath") or ()) > 1 and m["nodePath"][1] in frame_names}
+def lint_keys(report: dict, frame_names: set[str], alias: dict[str, str] | None = None) -> set[tuple]:
+    """Findings inside the checked frames, keyed without node ids (ids may be regenerated).
+
+    `alias` maps a variant frame's name to its base frame's name, so a finding the variant inherits
+    from its base keys the same as the base's finding in the source.
+    """
+    alias = alias or {}
+    keys = set()
+    for m in report.get("messages", []):
+        path = list(m.get("nodePath") or ())
+        if len(path) > 1 and path[1] in frame_names:
+            path[1] = alias.get(path[1], path[1])
+            keys.add((m.get("ruleId"), tuple(path), m.get("message")))
+    return keys
 
 
 def check_openpencil(a: argparse.Namespace) -> list[Step]:
@@ -115,19 +125,38 @@ def check_openpencil(a: argparse.Namespace) -> list[Step]:
                  Step("export", "PASS", f"{len(pngs)} PNG(s) at scale 1; view them: {' '.join(map(str, pngs))}"))
 
     names = {f["name"] for f in frames.values()}
+    alias = {}
+    if a.variant:
+        try:
+            pairs = dict(v.split("=", 1) for v in a.variant)
+            bases = op_frames(a.source, list(pairs.values()))
+        except (ValueError, RuntimeError) as exc:
+            return steps + [Step("lint", "FAIL", f"--variant must be <variant-node>=<base-node> with the base in "
+                                                 f"the source: {exc}")]
+        missing = [b for b, f in bases.items() if not f]
+        if missing or any(v not in frames for v in pairs):
+            return steps + [Step("lint", "FAIL", f"--variant nodes not found: variant must be a checked --node, "
+                                                 f"base must exist in the source ({', '.join(missing) or 'variant'})")]
+        alias = {frames[v]["name"]: bases[b]["name"] for v, b in pairs.items()}
     try:
-        before = lint_keys(op_lint(a.source, a.out / "lint-source.json"), names)
-        after = lint_keys(op_lint(a.candidate, a.out / "lint.json"), names)
+        before = lint_keys(op_lint(a.source, a.out / "lint-source.json"), names | set(alias.values()))
+        after = lint_keys(op_lint(a.candidate, a.out / "lint.json"), names, alias)
     except RuntimeError as exc:
         steps.append(Step("lint", "UNAVAILABLE", str(exc)))
     else:
         new = sorted(after - before)
+        # A variant's `hide` changes are meant to leave hidden layers; make_variants.py already proved
+        # that visibility differs from the base only on the contract's hide targets.
+        hidden = [k for k in new if k[0] == "no-hidden-layers" and k[1][1] in set(alias.values())]
+        new = [k for k in new if k not in hidden]
         (a.out / "lint-new.json").write_text(json.dumps(
             [{"ruleId": r, "nodePath": list(p), "message": m} for r, p, m in new], indent=2))
         steps.append(Step("lint", "FAIL", f"{len(new)} new finding(s) in checked frames; see "
                                           f"{a.out / 'lint-new.json'} (first: {new[0][0]} at "
                                           f"{'/'.join(new[0][1])}: {new[0][2]})") if new else
-                     Step("lint", "PASS", f"no new findings in checked frames ({len(after)} pre-existing)"))
+                     Step("lint", "PASS", f"no new findings in checked frames ({len(after) - len(hidden)} pre-existing"
+                                          + (f", {len(hidden)} hidden layer(s) from variant hide changes" if hidden else "")
+                                          + ")"))
 
     diff_path = a.out / "diff.json"
     with diff_path.open("w") as fh:
@@ -273,6 +302,9 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--node", required=True, action="append", help="top-level screen frame id (repeatable)")
     ap.add_argument("--out", required=True, type=Path)
     ap.add_argument("--allowlist", type=Path)
+    ap.add_argument("--variant", action="append", metavar="VARIANT=BASE",
+                    help="openpencil: a generated variant frame and its base frame's node id (repeatable); the "
+                         "variant's lint findings are compared with the base frame's findings in the source")
     ap.add_argument("--tool", choices=sorted(TOOLS), help=f"default: the tool in {CONFIG.relative_to(ROOT)}")
     a = ap.parse_args(argv)
 
