@@ -66,9 +66,10 @@ expect_decision() {  # expect_decision <project> <path> <mode> <expected> <label
 P="$TEST_ROOT/project"; make_project "$P"
 
 # --- pre-edit: instruction files ---------------------------------------------
-expect_decision "$P" .agents/rules/navigation-rules.md default ask "common rule edit asks the user"
-expect_decision "$P" .agents/workflows/quick-change.md acceptEdits ask "workflow edit asks even in acceptEdits"
-expect_decision "$P" ios/.agents/skills/x/SKILL.md default ask "app skill edit asks the user"
+# Attended sessions rely on the chat approval AGENTS.md requires; only unattended runs are blocked.
+expect_decision "$P" .agents/rules/navigation-rules.md default allow "attended common rule edit is allowed"
+expect_decision "$P" .agents/workflows/quick-change.md acceptEdits allow "attended workflow edit is allowed"
+expect_decision "$P" ios/.agents/skills/x/SKILL.md default allow "attended app skill edit is allowed"
 expect_decision "$P" .agents/skills/x/SKILL.md bypassPermissions deny "bypass mode cannot edit instructions"
 expect_decision "$P" .agents/skills/x/SKILL.md dontAsk deny "dontAsk mode cannot edit instructions"
 HARNESS_UNATTENDED=1 expect_decision "$P" .agents/rules/x.md acceptEdits deny "launcher-unattended run cannot edit instructions"

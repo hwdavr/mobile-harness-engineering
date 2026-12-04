@@ -6,13 +6,13 @@ Each event reads the hook JSON on stdin. Codex edits arrive as `apply_patch` wit
 `tool_input.command`; every file the patch touches is checked, and the strictest decision wins.
 
   pre-edit       PreToolUse  (Claude: Edit|Write|MultiEdit|NotebookEdit; Codex: apply_patch)
-                 - `.agents/{rules,workflows,skills}/` (common or app) → ask the user; deny when unattended
+                 - `.agents/{rules,workflows,skills}/` (common or app) → deny when unattended; otherwise
+                   allowed (the user approves the file list in chat, per AGENTS.md)
                  - app production source without an approved plan or quick-change intent → ask; deny when unattended
                  - app secrets files → deny
                  - subagent roles (payload agent_type): evaluator writes only review artifacts, planner no
                    app or harness code, tester no production source → deny
-                 Codex hooks cannot ask, so "ask" becomes deny there. A user approves instruction files for
-                 a Codex session by launching it with HARNESS_APPROVED_INSTRUCTION_FILES="<path>,<path>".
+                 Codex hooks cannot ask, so "ask" becomes deny there.
   pre-shell      PreToolUse  (Codex: Bash) — commands naming an app secrets file → deny
                  (Claude Code denies those reads through settings.json and its sandbox)
   post-shell     PostToolUse (Claude and Codex: Bash) — after a command that records a stage
@@ -104,12 +104,6 @@ def to_rel(raw: str, event: dict) -> str | None:
 
 def rel_paths(event: dict) -> list[str]:
     return [r for r in (to_rel(p, event) for p in edited_paths(event)) if r is not None]
-
-
-def approved_instruction_files() -> set[str]:
-    """File-scoped instruction approval the user gave a Codex session at launch."""
-    raw = os.environ.get("HARNESS_APPROVED_INSTRUCTION_FILES", "")
-    return {p.strip().removeprefix("./") for p in raw.split(",") if p.strip()}
 
 
 def unattended(event: dict) -> bool:
@@ -236,17 +230,12 @@ def edit_decision(rel: str, event: dict) -> tuple[str, str]:
     if role:
         return role
     if INSTRUCTION_PATH.match(rel):
-        reason = (f"AGENTS.md: editing instruction file {rel} needs explicit, file-scoped user approval. "
-                  "Approve only if this exact file was in the list you approved.")
+        # Attended sessions rely on the AGENTS.md chat approval (the user approves the file list once);
+        # only a run nobody watches is blocked, because nobody can approve there.
         if unattended(event):
-            return "deny", reason + " Unattended sessions may not edit instruction files."
-        if AGENT == "codex":
-            if rel in approved_instruction_files():
-                return "allow", ""
-            return "deny", (reason + " Codex hooks cannot ask: present the exact file list and changes to the "
-                            "user; after explicit approval they relaunch Codex with "
-                            "HARNESS_APPROVED_INSTRUCTION_FILES=\"<path>,<path>\" naming exactly those files.")
-        return "ask", reason
+            return "deny", (f"AGENTS.md: editing instruction file {rel} needs explicit user approval, and "
+                            "unattended sessions may not edit instruction files.")
+        return "allow", ""
     for platform, src in main_source_dirs().items():
         if rel.startswith(src):
             if approved_workspaces():

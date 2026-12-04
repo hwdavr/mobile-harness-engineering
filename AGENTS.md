@@ -83,7 +83,7 @@ Platform indexes name the concrete APIs.
 - **Validate lifecycle state** — run `bash harness/scripts/check-feature-lifecycle.sh` before selecting tracked work and after each tracker transition.
 - **Stage completion requires evidence** — `summary.md` cites an existing artifact path and one-line excerpt per completed stage; do not duplicate matrices or acceptance criteria.
 - **Fix root causes; no suppressions** without explicit user approval of a documented false positive.
-- **Instruction-file changes require approval** — before editing `.agents/rules/`, `.agents/workflows/`, or `.agents/skills/`, present the exact file list and proposed changes and get explicit user approval. Approval applies only to listed files; ask again if scope changes. This covers the apps' `.agents/` too.
+- **Instruction-file changes require approval** — before editing `.agents/rules/`, `.agents/workflows/`, or `.agents/skills/`, present the exact file list and proposed changes and get explicit user approval. Approval applies only to listed files; ask again if scope changes. This covers the apps' `.agents/` too. Hooks block these edits only in unattended runs.
 - **Fix instruction mismatches through a PR** to the authoritative source (common here, platform in the app repo). Fix harness bugs immediately; log recurring risks in `docs/knowledge/pitfalls/`.
 - **Product docs** — follow rule `PRODUCT-DOCS`; `archive-change.py` merges the `.scratch/` spec after delivery; keep `docs/product/product.md` current.
 

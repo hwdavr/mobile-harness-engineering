@@ -3,8 +3,8 @@
 # harness/scripts/claude_hooks.py --agent codex, and the Codex launchers (lib/codex-launch.sh,
 # lib/codex-headless.sh).
 # Invariant: Codex sessions get the same AGENTS.md enforcement as Claude Code. apply_patch edits are
-# checked per file. Hooks cannot ask, so unapproved instruction or source edits are denied unless
-# the user approved the exact instruction files at launch. Secrets files are never read or edited,
+# checked per file. Hooks cannot ask, so unapproved source edits are denied; instruction edits rely
+# on the AGENTS.md chat approval and are denied only in unattended runs. Secrets files are never read or edited,
 # destructive commands are forbidden, and no launcher bypasses approvals, the sandbox, or reviewed
 # hooks. Requires the codex CLI (rules are verified with `codex execpolicy`); a missing CLI fails.
 set -euo pipefail
@@ -13,7 +13,7 @@ PROJECT_ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
 HOOKS="$PROJECT_ROOT/harness/scripts/claude_hooks.py"
 TEST_ROOT=$(mktemp -d "${TMPDIR:-/tmp}/codex-hooks-contract.XXXXXX")
 trap 'rm -rf "$TEST_ROOT"' EXIT
-unset HARNESS_UNATTENDED HARNESS_APPROVED_INSTRUCTION_FILES
+unset HARNESS_UNATTENDED
 
 fail() { echo "FAIL: $1" >&2; exit 1; }
 command -v codex >/dev/null 2>&1 || fail "codex CLI not installed: Codex rules and hooks cannot be verified (not a pass)"
@@ -59,18 +59,13 @@ update() { printf '*** Begin Patch\n*** Update File: %s\n@@\n-a\n+b\n*** End Pat
 ANDROID_SRC="android/$(python3 "$PROJECT_ROOT/harness/scripts/lib/harness_platform.py" android get MAIN_SOURCE_DIR)/java/x/Foo.kt"
 
 # --- pre-edit: apply_patch paths, deny instead of ask ---------------------------
-expect pre-edit "$(patch_event default "$(update .agents/rules/x.md)")" deny "instruction edit is denied (Codex cannot ask)"
-printf '%s' "$OUT" | grep -q "HARNESS_APPROVED_INSTRUCTION_FILES" || fail "the deny reason must say how the user approves files"
-HARNESS_APPROVED_INSTRUCTION_FILES=".agents/rules/x.md, ios/.agents/skills/y/SKILL.md" \
-  expect pre-edit "$(patch_event default "$(update .agents/rules/x.md)")" allow "a launch-approved instruction file is allowed"
-HARNESS_APPROVED_INSTRUCTION_FILES=".agents/rules/x.md" \
-  expect pre-edit "$(patch_event default "$(update .agents/rules/other.md)")" deny "approval covers only the listed files"
-HARNESS_APPROVED_INSTRUCTION_FILES=".agents/rules/x.md" HARNESS_UNATTENDED=1 \
+expect pre-edit "$(patch_event default "$(update .agents/rules/x.md)")" allow "attended instruction edit is allowed (chat approval)"
+HARNESS_UNATTENDED=1 \
   expect pre-edit "$(patch_event default "$(update .agents/rules/x.md)")" deny "unattended runs never edit instruction files"
 MULTI=$(printf '*** Begin Patch\n*** Add File: README2.md\n+hi\n*** Update File: docs/a.md\n@@\n-a\n+b\n*** Delete File: .agents/workflows/w.md\n*** End Patch\n')
-expect pre-edit "$(patch_event default "$MULTI")" deny "one instruction file in a multi-file patch denies the patch"
+HARNESS_UNATTENDED=1 expect pre-edit "$(patch_event default "$MULTI")" deny "one instruction file in an unattended multi-file patch denies the patch"
 MOVE=$(printf '*** Begin Patch\n*** Update File: notes.md\n*** Move to: ios/.agents/skills/s/SKILL.md\n@@\n-a\n+b\n*** End Patch\n')
-expect pre-edit "$(patch_event default "$MOVE")" deny "moving a file into an instruction path is denied"
+HARNESS_UNATTENDED=1 expect pre-edit "$(patch_event default "$MOVE")" deny "an unattended move into an instruction path is denied"
 expect pre-edit "$(patch_event default "$(update "$ANDROID_SRC")")" deny "unapproved production source is denied"
 expect pre-edit "$(patch_event default "$(update android/app/src/test/x/FooTest.kt)")" allow "test sources are not gated"
 expect pre-edit "$(patch_event default "$(update android/local.properties)")" deny "secrets files are never edited"
@@ -114,7 +109,7 @@ PRE_CMD=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["hooks
 for sub in harness/scripts android; do
   [ -d "$PROJECT_ROOT/$sub" ] || fail "missing $sub for the root-resolution check"
   out=$(cd "$PROJECT_ROOT/$sub" && printf '{"tool_name":"apply_patch","cwd":"%s","tool_input":{"command":%s}}' \
-    "$PROJECT_ROOT" "$(json "$(update .agents/rules/x.md)")" | sh -c "$PRE_CMD")
+    "$PROJECT_ROOT" "$(json "$(update .agents/rules/x.md)")" | HARNESS_UNATTENDED=1 sh -c "$PRE_CMD")
   printf '%s' "$out" | grep -q '"permissionDecision": "deny"' || fail "the hook command must resolve the harness root from $sub: $out"
 done
 
