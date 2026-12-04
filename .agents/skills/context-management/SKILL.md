@@ -39,21 +39,10 @@ rule `RUNTIME-EVIDENCE` only for runtime-bound claims.
 
 ## Workflow Selection
 
-| Task type | File to load |
-|-----------|-------------|
-| New feature or enhancement | `workflows/harness-planning.md` |
-| Bug, crash, or regression | `skills/bug-fixing/SKILL.md` |
-| UI behavior, state, or new screen | `workflows/harness-planning.md` |
-| Appearance-only UI change (no behavior, state, or data change) | `workflows/quick-change.md` (`appearance` kind, entry check) |
-| API contract change | `workflows/api-contract-update.md` |
-
-## UI Request Routing
-
-Follow the consuming project's `AGENTS.md` routing and explicit user overrides.
-Inspect current-state evidence before classifying a UI request. An unexpected
-defect uses `bug-fixing`; new UI behavior, state, or screens use `harness-planning`.
-An Appearance-only change uses `quick-change` (`appearance`) only after its entry check passes; a
-frame the user names adds the `design-to-ui` steps.
+Load the workflow or direct skill `harness-router` selected. When no lane has been chosen yet
+(feature, enhancement, UI change, or bug), load `skills/harness-router/SKILL.md` first: its
+Choose the lane section is the only place a lane is chosen. Follow the consuming project's
+`AGENTS.md` routing and explicit user overrides.
 
 
 ---

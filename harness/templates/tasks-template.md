@@ -5,7 +5,7 @@
 **Slices**: [`feature_list.json`](feature_list.json) — one entry per slice below, each listing its tasks
 
 Use this template in the **Implementation Plan** stage, after `implementation-plan.md`.
-Sliced lane only (the single lane has no `tasks.md`). One user story = one slice: each slice is
+Every feature (a bug-fix or API single-change plan has no `tasks.md`). One user story = one slice: each slice is
 implemented, tested, and accepted independently. Every task belongs to exactly one slice, so
 nothing is left outside the slice that must finish it.
 

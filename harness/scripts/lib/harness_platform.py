@@ -29,7 +29,7 @@ PLATFORMS = ("android", "ios")
 REQUIRED = (
     "NAME", "LANGUAGE", "SOURCE_CHECKER", "UI_COMPARISON_SCRIPT", "MAIN_SOURCE_DIR",
     "ASSET_ROOTS", "ASSET_URL_PREFIX", "asset_candidates", "DESTINATIONS_FILE",
-    # acceptance-test traceability (sliced and single lane)
+    # acceptance-test traceability (sliced lane, and single-change plans: bug fix, API update)
     "ACCEPTANCE_TARGET_EXAMPLE", "acceptance_target_error", "acceptance_command_error",
     "acceptance_evidence_matches", "test_method_source_error", "test_method_source",
     "SINGLE_LANE_RENDERED_OUTPUT", "single_lane_target", "single_lane_command_error",

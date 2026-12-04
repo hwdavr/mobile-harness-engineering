@@ -1,6 +1,10 @@
 #!/usr/bin/env python3
 """Analyze gate (Spec Kit /analyze): cross-artifact consistency for one dated feature workspace.
 
+Every feature is sliced (one or more user stories). The single lane remains only for single-change
+plans — bug-fix Fix Plans and API contract updates (summary `**Type**: bugfix|api` or a `-fix-`
+workspace); a feature plan declaring it fails.
+
 Single lane (no user stories): the approved change artifacts (intent.md, design.md, and the
 specs/<capability>.md requirement deltas), implementation-plan.md, and test-plan.md agree — every
 ADDED/MODIFIED AC-### has a primary acceptance test, Rule Applicability is complete.
@@ -8,7 +12,7 @@ ADDED/MODIFIED AC-### has a primary acceptance test, Rule Applicability is compl
 Every Required rule has planned work and a planned verification (test-plan.md). In the sliced lane
 each Required rule other than the standing ARCH/IMPL/TEST also tags at least one task in tasks.md.
 
-Sliced lane (two or more user stories): additionally tasks.md and feature_list.json agree with the
+Sliced lane (one or more user stories): additionally tasks.md and feature_list.json agree with the
 stories, the Spec Coverage Matrix, the per-story acceptance tests, and the journey contract; every
 task belongs to exactly one slice, and each slice's tasks match in both files.
 
@@ -31,6 +35,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import spec_change as sc  # noqa: E402
+
+sys.path.insert(0, str(Path(__file__).resolve().parent / "lib"))
+import stage_progress as sp  # noqa: E402
 
 RULE_IDS = ["ARCH", "IMPL", "TEST", "SUI", "L10N", "NAV", "API", "OBS", "ANL", "SEC"]
 # Always-loaded rules that apply to every line of code: verified by Final checks and review, so a
@@ -306,6 +313,9 @@ def check_coverage(r: Report, spec: Spec, covers: dict[str, set[str]]) -> None:
 
 
 def check_single(r: Report, spec: Spec, test_plan: str, workspace: Path, decisions: dict[str, str]) -> None:
+    if sp.workspace_type(workspace) not in ("bugfix", "api"):
+        r.fail("the single lane is retired for features; plan the change as one slice in the sliced lane "
+               "(one user story, '**Lane**: sliced'). Only bug-fix and API single-change plans use it")
     if spec.stories:
         r.fail(f"single lane must not define user stories (found {', '.join(sorted(spec.stories))}); "
                "use the sliced lane or remove the User Scenarios section")
@@ -323,8 +333,8 @@ def check_single(r: Report, spec: Spec, test_plan: str, workspace: Path, decisio
 
 def check_sliced(r: Report, spec: Spec, test_plan: str, workspace: Path, decisions: dict[str, str]) -> None:
     stories = set(spec.stories)
-    if len(stories) < 2:
-        r.fail("sliced lane needs two or more user stories; a single deliverable change uses the single lane")
+    if not stories:
+        r.fail("sliced lane needs at least one user story; a feature that does not split has one story (US-1)")
     owned = set().union(*spec.stories.values()) if spec.stories else set()
     for cap, kinds in spec.required.items():
         for fr in sorted(kinds["FR"]):

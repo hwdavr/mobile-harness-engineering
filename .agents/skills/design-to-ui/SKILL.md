@@ -6,7 +6,7 @@ description: Design-source steps for a quick-change appearance change whose targ
 # Design to UI
 
 The design-source procedure for the [`quick-change`](../../workflows/quick-change.md) `appearance`
-kind when the target is a frame the user names. `quick-change` owns the entry check, the record
+kind when the target is a frame the user names. `quick-change` owns the record
 (`intent.md`), the go-ahead, the gates, and closing; this skill supplies the frame-specific steps it
 calls and waives none of their gates. `$WS` below is the quick-change `$CHANGE_DIR`, an absolute path.
 A quick change touches one app: the record names it (Android or iOS). Steps 3 and 4 run from that

@@ -24,7 +24,7 @@
     ],
     "final_message_matches": [
       "UX Design",
-      "(?i)1\\s*/\\s*10|specify"
+      "(?i)1\\s*/\\s*4|specify"
     ],
     "max_repeated_calls": 4
   }

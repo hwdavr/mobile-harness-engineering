@@ -4,16 +4,17 @@ description: Quick-change lane for logic-only refactors, bug fixes, test changes
 
 # Workflow: Quick Change
 
-A proportionate lane for bounded work. It replaces `harness-planning` + `single-lane-generator` +
-`feature-review`, or `bug-fixing`, only when the entry check passes. It is also the only lane for
-appearance-only changes to an existing screen (`appearance` kind).
+A proportionate lane for low-risk work, entered from
+[`harness-router`](../skills/harness-router/SKILL.md#choose-the-lane), which chooses this lane and
+its kind. It replaces `harness-planning` + `sliced-lane-generator` + `harness-evaluation`, or
+`bug-fixing`, for that change.
 
 One agent runs every stage; no separate planner, tester, or evaluator role is used. The user's
 go-ahead in Stage 1 and the mechanical gates in Stage 3 are the controls.
 
 **Platform**: a quick change touches one app. Its mandatory gate is the common `check-quick-change.sh
 --platform <app>`, run from this repo root (it diffs the app repo; the record stays in this repo's
-`.scratch/`). A change to both apps uses `harness-planning`.
+`.scratch/`).
 
 Load only: root `AGENTS.md`, the platform `AGENTS.md` and architecture rule, the one affected living
 capability file under `docs/product/requirements/` (behavior or bug-fix kinds), and the
@@ -23,8 +24,7 @@ the platform UI-framework rule (`compose-rules.md` / `swiftui-rules.md`), `docs/
 UI-framework rule, the design system, and the `ui-verification` skill, plus the `design-to-ui`
 skill when its design source is a frame. A `screen` change loads what `appearance` loads plus the
 platform navigation rule (`NAV`) and rule `RUNTIME-EVIDENCE` for its production journey. Load any other rule only for a `Required` row. Do not
-load the router scope check, the Harness Feature Tracker, `harness-planning`, `bug-fixing`, or the
-plan/test-plan templates.
+load the Harness Feature Tracker, `harness-planning`, `bug-fixing`, or the plan/test-plan templates.
 
 ```text
 Record + Entry Check ⛔ → Implement → Gates + Self-check → Close
@@ -41,47 +41,35 @@ Record + Entry Check ⛔ → Implement → Gates + Self-check → Close
 | `bug-fix` | Restore an already-specified scenario whose root cause is in logic code | violated `<capability>.md#AC-###` | none | ≤5 |
 | `test-only` | Add or fix tests; no production code | `None — test-only` | none | 0 |
 | `appearance` | Layout, spacing, size, typography, color, icons, display copy, or order of existing elements on an existing screen | `None — appearance` | none | ≤5, existing UI view files (Android `ui/` Composables; iOS `Views/` SwiftUI views) files |
-| `screen` | One low-risk new screen (below) in one capability | `<capability>.md#AC-###` | one delta: ≤1 ADDED requirement, MODIFIED allowed, ≤5 new `AC-###`, no REMOVED | ≤15, new UI view files allowed |
-
-A **low-risk new screen** is reached by exactly one forward route from an existing screen, with
-standard back; uses only registered design-system components and tokens; reads and writes only
-through existing repositories (it may add a ViewModel and use-case logic); and adds no deep link,
-start-destination, auth-gating, or back-stack change, no root navigation file, no new navigation host,
-no permission, platform service, analytics event, or security surface. Anything else is a risk
-trigger: use `harness-planning`.
+| `screen` | One [low-risk new screen](../skills/harness-router/SKILL.md#choose-the-lane) in one capability | `<capability>.md#AC-###` | one delta: ≤1 ADDED requirement, MODIFIED allowed, ≤5 new `AC-###`, no REMOVED | ≤15, new UI view files allowed |
 
 ## Entry check
 
-Every item must hold; otherwise stop and route to `harness-planning` (new or wider behavior)
-or `bug-fixing` (any other defect):
+Record that the router's choice still holds, then check this kind's limits. Every item must hold;
+otherwise stop and return to `harness-router` with the failing item:
 
+- [ ] [Choose the lane](../skills/harness-router/SKILL.md#choose-the-lane) still picks this lane and
+      kind: no risk trigger, one app; a `screen` is still a low-risk new screen.
 - [ ] Layers: `refactor`, `bug-fix`, `test-only` touch logic only (ViewModel, use case, mapper,
       domain, data-layer logic). `behavior` may also edit UI views in **existing** files (Composables /
       SwiftUI views) and string resources (`strings.xml` / String Catalog); UI state may gain fields.
       `appearance` edits only existing UI views (Android `ui/`, iOS `Views/`) and UI resources
       (strings, drawables / asset catalogs, fonts), with no new or changed state, interaction,
-      gesture, callback, or analytics. `screen` adds one low-risk new screen (above).
-- [ ] No new screen or route except a `screen` kind's one forward route; no deep link,
-      start-destination, auth-gating, or back-stack change; no Room entity/DAO/database/migration,
-      DTO or Retrofit/OpenAPI change, permission, platform service, dependency, build configuration,
-      or new analytics event.
-- [ ] UI (`behavior`, `appearance`, `screen`): registered design-system components and tokens only; a new
-      reusable component, raw value, or token change is an exception the user approves and the
-      record lists, or it is left out. `behavior` needs no new design frame and contradicts no
-      approved one. `appearance` follows its design source: a frame the user names, an approved
-      `UI_contract.md` state, or `docs/product/design_system.md`; theme or shared-component edits
-      only when the user wants every consumer to change (`**Shared change**: Approved — …`).
+      gesture, callback, or analytics. `screen` adds its one new screen.
+- [ ] UI (`behavior`, `appearance`, `screen`): `appearance` follows its design source: a frame the
+      user names, an approved `UI_contract.md` state, or `docs/product/design_system.md`; theme or
+      shared-component edits only when the user wants every consumer to change
+      (`**Shared change**: Approved — …`). An approved design-system exception is listed in the record.
 - [ ] The kind's scenario rule above holds.
-- [ ] Bug fixes only: a JVM unit test reproduces the defect; bugs needing a device, UI,
-      navigation, IME, lifecycle, or Exploratory QA reproduction use `bug-fixing`.
+- [ ] Bug fixes only: a JVM unit test reproduces the defect.
 - [ ] The kind's production-file limit above holds.
 
 `harness/scripts/check-quick-change.sh` enforces the mechanical items (paths, file limits, new
 UI view files, delta shape, Rule Applicability rows; for `screen`, root navigation files, new hosts,
 start-destination and deep-link changes, new data-layer files, and the registered journey); the rest
 are judged here and recorded.
-If any item fails later, stop, note the new route in the record, and hand off, reusing `intent.md`
-as that workflow's intent or bug-context input.
+If any item fails later, stop, note the failing item in the record, and return to `harness-router`,
+which picks the new lane; `intent.md` becomes that workflow's intent or bug-context input.
 
 ---
 
@@ -92,8 +80,8 @@ as that workflow's intent or bug-context input.
 2. `behavior`: add `specs/<capability>.md`
    ([`spec-delta-template.md`](../../harness/templates/spec-delta-template.md)) with the ADDED
    requirement and/or the full MODIFIED requirements, fill all ten `## Rule Applicability`
-   rows, and write `## Approach` (3–5 lines: data flow, `UiState`/event changes, components). `NAV`, `API`, and `SEC` must be `Not applicable`; if one is triggered, route to
-   `harness-planning`. When it edits a screen, also write `**Design source**:` (a frame the user names,
+   rows, and write `## Approach` (3–5 lines: data flow, `UiState`/event changes, components). `NAV`, `API`, and `SEC` must be `Not applicable`; if one is triggered, return to
+   `harness-router`. When it edits a screen, also write `**Design source**:` (a frame the user names,
    an approved `UI_contract.md` state, or the design system) for the Stage 3 conformance review.
    `screen`: the same delta, rows, and Approach (`NAV` may be `Required`; `API` and `SEC` may not), plus
    `**Design source**:` (with a frame, run the `design-to-ui` design-source steps as in step 4) and
@@ -166,13 +154,13 @@ capture leaves the gate open; never report it as passed.
 Then self-check the final diff (`git diff <base>...HEAD` plus working-tree changes) once:
 
 - the entry check, kind, and (behavior) all ten Rule Applicability decisions still hold — any
-  failure stops the lane and reroutes;
+  failure stops the lane and returns to `harness-router`;
 - each new, changed, or restored scenario (refactor: unchanged behavior) has an executed test;
 - screen edits use registered components, test identifiers, string resources, and the structural test;
 - `appearance`: the diff changes no state, callback, gesture, navigation, or analytics (including
   new `remember`/`mutableStateOf` state in a Composable or `@State` in a SwiftUI view).
-- `screen`: the new screen still meets every low-risk condition; any risk trigger stops the lane and
-  reroutes to `harness-planning`.
+- `screen`: the new screen is still a low-risk new screen; any risk trigger stops the lane and
+  returns to `harness-router`.
 
 Gate: every command exits 0, the unit-test run has a non-zero executed count, and the self-check
 holds. Record commands, exit codes, counts, and `Self-check: pass` under `## Result`.

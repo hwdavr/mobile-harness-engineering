@@ -279,7 +279,7 @@ final class SearchImeTest: XCTestCase {
                  "| Stage ID | Reused registered components | Implementation |\n|---|---|---|\n"
                  "| UI-01 | None — fixture screen | Render closed |\n| UI-02 | None — fixture screen | Render open |\n")
         (ws / "implementation-plan.md").write_text(plan)
-        (ws / "summary.md").write_text("| Bug Reproduction | Complete RED | fixture |\n")
+        (ws / "summary.md").write_text("**Type**: bugfix\n\n| Bug Reproduction | Complete RED | fixture |\n")
         self.plan.write_text(self.plan.read_text() + mapping + (
             "\n## Reproduction Test\n\n- Reproducing the IME boundary: the Search results must stay visible while the keyboard is open.\n"
             f"- Test name: `testOpensAboveIme`\n- Production activity: `{APP_TARGET}App`\n"

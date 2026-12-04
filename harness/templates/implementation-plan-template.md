@@ -11,7 +11,8 @@ Use this template in the **Implementation Plan** stage of every lane. It is writ
 revised in place; do not create `_v<N>` copies. `intent.md`, `design.md`, and the `specs/` deltas own product intent
 (WHAT/WHY); this plan owns HOW, the Rule Applicability decisions, and verification ownership.
 `test-plan.md` owns everything about tests. The sliced lane adds `tasks.md` (ordered work per
-story) and `feature_list.json` (slice status and evidence); the single lane uses neither.
+story) and `feature_list.json` (slice status and evidence); a single-change plan (bug fix, API
+contract update) uses neither.
 
 **Conditional fragments** — add only when triggered; copy headings verbatim from
 [`implementation-plan-fragments/`](implementation-plan-fragments/): bug-fixing lane →
@@ -141,10 +142,11 @@ plus the fragments its triggers select).
 
 ## Delivery
 
-- **Single lane**: this plan, [`test-plan.md`](test-plan.md), and [`summary.md`](summary.md)
-  (plus `UI_contract.md` for UI). One approval covers the spec block, design, and both plans.
-- **Sliced lane**: adds [`tasks.md`](tasks.md) and [`feature_list.json`](feature_list.json) (one
-  slice per user story); each slice records evidence in its `## Slice <FEATURE_ID>` section of `summary.md`.
+- **Feature (sliced lane)**: this plan, [`test-plan.md`](test-plan.md), [`tasks.md`](tasks.md),
+  [`feature_list.json`](feature_list.json) (one slice per user story), and [`summary.md`](summary.md)
+  (plus `UI_contract.md` for UI); each slice records evidence in its `## Slice <FEATURE_ID>` section.
+  One story: one approval covers the spec, design, and plans.
+- **Single-change plan** (bug fix, API contract update): this plan, `test-plan.md`, and `summary.md`.
 
 ## Risks & Migration Notes
 

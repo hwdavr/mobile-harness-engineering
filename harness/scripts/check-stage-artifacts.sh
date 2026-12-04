@@ -4,7 +4,7 @@
 # Usage: bash harness/scripts/check-stage-artifacts.sh --platform <android|ios> <workflow> <stage> <workspace> [feature-id]
 #   workspace: .scratch/<YYYY-MM-DD>-<feature-id>/ (every lane; docs/current/ is retired)
 #   harness-planning:      specify | ui-contract | ux-design | analyze | implementation-plan
-#   single-lane-generator: testing | ui-verification
+#   api-contract-update:   testing | ui-verification (planning stages map to harness-planning)
 #   bug-fixing:        bug-context | bug-reproduction | analyze | implementation-plan | ui-verification | testing
 #   android-to-ios-migration: android-analysis (--platform ios; then the harness-planning stages)
 #
@@ -20,8 +20,6 @@
 # owns all test material (bug Reproduction Test and QA handoff, Spec Coverage Matrix, acceptance
 # test cases, Production Journey contracts, UI state verification).
 #   sliced-lane-generator: orient (requires the slice feature-id)
-#   api-contract-update maps to harness-planning for planning stages and to
-#   single-lane-generator for testing and ui-verification.
 #
 # The specification is the change workspace (intent.md, design.md, specs/<capability>.md deltas)
 # plus the implementation plan's Rule Applicability; compose-feature-spec.py assembles that view.
@@ -45,7 +43,7 @@ FEATURE_ID="${4:-}"
 usage() {
   echo "Usage: $0 --platform <android|ios> <workflow> <stage> <workspace> [feature-id]" >&2
   echo "  harness-planning:      specify | ui-contract | ux-design | analyze | implementation-plan" >&2
-  echo "  single-lane-generator: testing | ui-verification" >&2
+  echo "  api-contract-update:   testing | ui-verification (planning stages map to harness-planning)" >&2
   echo "  bug-fixing:        bug-context | bug-reproduction | analyze | implementation-plan | ui-verification | testing" >&2
   echo "  sliced-lane-generator: orient <workspace> <feature-id>" >&2
   echo "  android-to-ios-migration: android-analysis (--platform ios; then the harness-planning stages)" >&2
@@ -57,7 +55,7 @@ if [ -z "$WORKFLOW" ] || [ -z "$STAGE" ] || [ -z "$DOCS_DIR" ]; then
 fi
 if [ "$WORKFLOW" = "api-contract-update" ]; then
   case "$STAGE" in
-    testing|ui-verification) WORKFLOW="single-lane-generator" ;;
+    testing|ui-verification) ;;
     *) WORKFLOW="harness-planning" ;;
   esac
 fi
@@ -527,7 +525,7 @@ case "$WORKFLOW/$STAGE" in
     require_test_plan_mapping "$WORKFLOW test plan"
     require_planning_contracts
     ;;
-  single-lane-generator/ui-verification|bug-fixing/ui-verification)
+  api-contract-update/ui-verification|bug-fixing/ui-verification)
     require_file "implementation-plan.md" "implementation plan (Rule Applicability validated at the implementation-plan stage)"
     compose_spec
     if spec_has_ui "$COMPOSED_SPEC"; then
@@ -537,7 +535,7 @@ case "$WORKFLOW/$STAGE" in
       STAGE_NA_REASON="no UI scope; UI verification does not apply"
     fi
     ;;
-  single-lane-generator/testing|bug-fixing/testing)
+  api-contract-update/testing|bug-fixing/testing)
     require_file "implementation-plan.md" "implementation plan (Rule Applicability validated at the implementation-plan stage)"
     compose_spec
     require_testing_evidence "$WORKFLOW testing"
@@ -577,8 +575,8 @@ case "$WORKFLOW/$STAGE" in
   harness-planning/ux-design) RECEIPT_STAGE="UX Design" ;;
   harness-planning/analyze|bug-fixing/analyze) RECEIPT_STAGE="Implementation Plan & Analyze" ;;
   harness-planning/implementation-plan|bug-fixing/implementation-plan) RECEIPT_STAGE="Approval" ;;
-  single-lane-generator/testing|bug-fixing/testing) RECEIPT_STAGE="Testing" ;;
-  single-lane-generator/ui-verification|bug-fixing/ui-verification) RECEIPT_STAGE="UI Verification" ;;
+  api-contract-update/testing|bug-fixing/testing) RECEIPT_STAGE="Testing" ;;
+  api-contract-update/ui-verification|bug-fixing/ui-verification) RECEIPT_STAGE="UI Verification" ;;
   bug-fixing/bug-context) RECEIPT_STAGE="Bug Context & Root Cause" ;;
   bug-fixing/bug-reproduction) RECEIPT_STAGE="Bug Reproduction" ;;
   android-to-ios-migration/android-analysis) RECEIPT_STAGE="Android Analysis" ;;

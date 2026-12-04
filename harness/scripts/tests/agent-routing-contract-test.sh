@@ -21,7 +21,6 @@ check_routing_contract() {
     harness-planning.md
     harness-evaluation.md
     harness-fix.md
-    single-lane-generator.md
     sliced-lane-generator.md
   )
   local required_roles
@@ -54,7 +53,7 @@ check_routing_contract() {
         required_roles='planner tester' ;;
       feature-review.md|harness-evaluation.md)
         required_roles='evaluator' ;;
-      harness-fix.md|single-lane-generator.md|sliced-lane-generator.md)
+      harness-fix.md|sliced-lane-generator.md)
         required_roles='implementer tester evaluator' ;;
     esac
     for role in $required_roles; do
@@ -82,7 +81,7 @@ cp "$PROJECT_ROOT/AGENTS.md" "$fixture_dir/AGENTS.md"
 cp "$PROJECT_ROOT/.agents/agents/delegation.md" "$fixture_dir/.agents/agents/"
 for workflow in feature-acceptance.md \
   feature-review.md harness-evaluation.md harness-fix.md harness-planning.md \
-  single-lane-generator.md sliced-lane-generator.md; do
+  sliced-lane-generator.md; do
   cp "$WORKFLOW_DIR/$workflow" "$fixture_dir/.agents/workflows/"
 done
 

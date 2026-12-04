@@ -13,14 +13,13 @@ here; `archive-change.py` merges the deltas into them after delivery.
 
 ## Purpose
 
-Turn a request into an approved, unambiguous change, and decide the delivery lane:
+Turn a request into an approved, unambiguous change. Every feature is delivered in the sliced
+lane: one slice per independently deliverable, independently testable user story — one story or
+more.
 
-- **single lane** — one deliverable change; `design.md` has no user stories.
-- **sliced lane** — two or more independently deliverable, independently testable stories.
-
-Before specifying, check the [`quick-change`](../../workflows/quick-change.md) entry check: a
-change that passes it (one capability, ≤1 new requirement, ≤3 new scenarios, existing screens
-only) stops here and uses that lane instead.
+Specify only a change [`harness-router`](../harness-router/SKILL.md#choose-the-lane) routed to
+Feature Delivery. If the change now looks low-risk, stop and return to the router, which picks the
+lane.
 
 Describe WHAT and WHY only. Do not choose libraries, classes, or files; do not write code; do not
 plan slices or tasks; do not invent product decisions; do not create visual designs (UX Design
@@ -70,9 +69,9 @@ Write one delta file per affected capability, named after the capability file.
 
 ### 5. Design — `design.md`
 
-- **Lane**: write `## User Scenarios` only when the change splits into two or more independently
-  deliverable stories (sliced lane), each listing its `<capability>.md#FR-###`. Otherwise omit
-  the section (single lane). Never split or merge stories to steer the lane.
+- **Lane**: `**Lane**: sliced`. Write `## User Scenarios` with one story per independently
+  deliverable change, each listing its `<capability>.md#FR-###`; a change that does not split
+  has exactly one story (`US-1`). Never split or merge stories to change the approval count.
 - UI scope: **Screen States** (every visually distinct screen/state, including empty, loading,
   error, selected, disabled, overlay, and keyboard-open variants) and **User Flow and Navigation**
   when routes or the back stack change.
@@ -103,11 +102,11 @@ file paths and a one-line excerpt.
 
 ## Approval
 
-- **Sliced lane**: present `intent.md`, `design.md`, and `specs/` now. On explicit approval set
-  the `intent.md` **Status** to `Approved — <user>, <YYYY-MM-DD>` and the tracker to
+- **Two or more stories**: present `intent.md`, `design.md`, and `specs/` now. On explicit approval
+  set the `intent.md` **Status** to `Approved — <user>, <YYYY-MM-DD>` and the tracker to
   `Awaiting specification approval` → UX Design (UI) or Implementation Plan.
-- **Single lane**: do not stop here. The change is approved together with the visual design and
-  both plans in one review at the end of the Implementation Plan stage.
+- **One story**: do not stop here. The change is approved together with the visual design and
+  the plans in one review at the end of the Implementation Plan stage.
 
 After approval the three artifacts are frozen: `implementation-plan.md` records each SHA-256, and
 any later edit returns to this skill for re-approval.

@@ -20,12 +20,6 @@ sliced-lane slice adds a `## Slice <ID>` section (see the end of this template).
 | UX Design | — | — | Pending | — |  |
 | Implementation Plan & Analyze | — | — | Pending | — |  |
 | Approval | — | — | Pending | — |  |
-| Implementation | — | — | Pending | — |  |
-| Testing | — | — | Pending | — |  |
-| UI Verification | — | — | Pending | — |  |
-| Code Quality Fix | — | — | Pending | — |  |
-| Product Document Update | — | — | Pending | — |  |
-| Install App To Device | — | — | Pending | — |  |
 <!-- STAGE_PROGRESS_END -->
 
 Generated from `evidence/stage-receipts.jsonl`; never edit the table or the Status line. A stage
@@ -41,7 +35,7 @@ summary stable and update only design artifacts.
 
 - Change artifacts: `intent.md`, `design.md`, `specs/<capability>.md` (approved SHA-256 values in `implementation-plan.md`)
 - Rule Applicability: `implementation-plan.md#rule-applicability`
-- Slices: `feature_list.json` (sliced lane; each slice has a `## Slice <ID>` section), or `N/A — single lane`
+- Slices: `feature_list.json` (sliced lane; each slice has a `## Slice <ID>` section), or `N/A — single-change plan (bug fix, API update)`
 - Source hashes at stage start: `<implementation-plan.md hash>`; `<test-plan.md hash>`
 - Rule decisions: unchanged unless an approved canonical update is linked.
 

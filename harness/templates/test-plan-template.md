@@ -19,9 +19,9 @@ omit them. Headings are gate-checked; copy them verbatim from
 
 | Trigger | Fragment |
 |---|---|
-| Sliced lane (replaces the single-lane `## Acceptance Test Cases`) | [`sliced.md`](test-plan-fragments/sliced.md) |
+| Sliced lane — every feature (replaces the flat `## Acceptance Test Cases`) | [`sliced.md`](test-plan-fragments/sliced.md) |
 | Bug-fixing lane (Reproduction Test; QA handoff) | [`bug.md`](test-plan-fragments/bug.md) |
-| `NAV` row is `Required` (single lane) | [`nav-journey.md`](test-plan-fragments/nav-journey.md) |
+| `NAV` row is `Required` (single-change plan) | [`nav-journey.md`](test-plan-fragments/nav-journey.md) |
 | `UI_contract.md` declares IME State Coverage | [`ime.md`](test-plan-fragments/ime.md) |
 | Layer Selection includes ephemeral exploration | [`ephemeral-qa.md`](test-plan-fragments/ephemeral-qa.md) |
 
@@ -40,7 +40,7 @@ trigger appears.
 
 ## Acceptance Test Cases
 
-For a shared Android and iOS single-lane plan, add sections named
+For a shared Android and iOS single-change plan, add sections named
 `Acceptance Test Cases — android` and `Acceptance Test Cases — ios` with the same
 table columns and matching test IDs. Store their execution evidence in
 `acceptance-evidence-android.json` and `acceptance-evidence-ios.json` respectively.
@@ -50,7 +50,7 @@ secondary test is allowed only for a distinct layer. A fallback, error, boundary
 outcome needs its own `AC-###` and its own test. Visual appearance is approved through
 `## UI State Verification`, not here.
 
-**Single lane** — one flat table:
+**Single-change plan** (bug fix, API update) — one flat table:
 
 | Test ID | Covers AC | Test layer | Test file and method | Shared scenario(s) | Setup and action | Required assertions | Exact command |
 |---|---|---|---|---|---|---|---|

@@ -1,5 +1,5 @@
 ---
-description: Plan any new feature or enhancement — specify, design, plan, and approve; then hand off to exactly one generator workflow for the selected lane.
+description: Plan any new feature or enhancement — specify, design, plan, and approve; then hand off to the sliced-lane generator, one slice per user story.
 ---
 
 # Workflow: Harness Planning
@@ -12,10 +12,12 @@ requirement file is the specification; plans and evidence live in the dated work
 
 ## When to use
 
-Every new feature, enhancement, or backend/API integration. Bugs use `bug-fixing`; an
-appearance-only change to an existing screen uses `quick-change` (`appearance` kind).
+Every new feature, enhancement, or backend/API integration that
+[`harness-router`](../skills/harness-router/SKILL.md#choose-the-lane) routes here (lanes are chosen by
+risk there). Bugs use `bug-fixing`.
 
-This workflow writes no application code. It ends at approval and hands off to one generator.
+This workflow writes no application code. It ends at approval and hands off to
+[`sliced-lane-generator`](sliced-lane-generator.md).
 
 ## Core principle
 
@@ -26,20 +28,20 @@ that once in stage evidence. Approval evidence lives on disk, never in memory.
 **Workspace**: `FEATURE_DIR=.scratch/<YYYY-MM-DD>-<feature-id>/` — one per feature, never versioned.
 
 ```text
-Specify & Clarify → [UX Design] → Implementation Plan & Analyze → ⛔ Approval
-   single lane → single-lane-generator
-   sliced lane → sliced-lane-generator (one slice per user story)
+Specify & Clarify → [UX Design] → Implementation Plan & Analyze → ⛔ Approval → sliced-lane-generator
 ```
 
-| | Single lane (no user stories) | Sliced lane (two or more stories) |
+Every feature is a sliced-lane package: one slice per user story, one or more stories.
+
+| | One story (one slice) | Two or more stories |
 |---|---|---|
-| Approvals | One: block + design + both plans | Block; design (UI); plans + slices |
-| Artifacts | `implementation-plan.md`, `test-plan.md`, `summary.md` (+ `UI_contract.md`) | adds `tasks.md`, `feature_list.json`, a `## Slice <ID>` section per slice in `summary.md` |
-| Execution | [`single-lane-generator`](single-lane-generator.md) | [`sliced-lane-generator`](sliced-lane-generator.md) / `harness-evaluation` / `harness-fix` |
+| Approvals | One: block + design + plans, after Stage 3 | Block; design (UI); plans + slices |
+| Artifacts | `implementation-plan.md`, `test-plan.md`, `tasks.md`, `feature_list.json`, `summary.md` with a `## Slice <ID>` section per slice (+ `UI_contract.md`) | same |
+| Execution | [`sliced-lane-generator`](sliced-lane-generator.md) / `harness-evaluation` / `harness-fix` | same |
 
 `summary.md`'s Stage Progress table is generated from receipts by `harness/scripts/record-stage.py`
 with the [`harness-planning` stage profile](../../harness/templates/summary-profiles/harness-planning.md)
-for Stages 1–3 in both lanes; never edit it. Each stage gate below records its stage when it passes;
+for Stages 1–3; never edit it. Each stage gate below records its stage when it passes;
 a stage with no UI scope records `--na`. Execution stages follow the selected generator.
 
 ---
@@ -51,7 +53,7 @@ a stage with no UI scope records `--na`. Execution stages follow the selected ge
 the workspace, `summary.md`, and the tracker row.
 
 Gate: `bash harness/scripts/check-stage-artifacts.sh --platform <android|ios> harness-planning specify "$FEATURE_DIR"`.
-Sliced lane: ⛔ STOP for specification approval. Single lane: continue; approval comes at Stage 3.
+Two or more stories: ⛔ STOP for specification approval. One story: continue; approval comes at Stage 3.
 
 ### Stage 2 — UX Design *(UI scope; otherwise record N/A)*
 
@@ -66,14 +68,14 @@ Sliced lane: ⛔ STOP for specification approval. Single lane: continue; approva
    export, and reused components. Gate:
    `check-stage-artifacts.sh --platform <android|ios> harness-planning ux-design "$FEATURE_DIR"`.
 
-Sliced lane: ⛔ STOP for design approval. Single lane: continue; the design is approved with the
-plans. Visual feedback updates only design artifacts; a behavior or state-inventory change returns
+Two or more stories: ⛔ STOP for design approval. One story: continue; the design is approved with
+the plans. Visual feedback updates only design artifacts; a behavior or state-inventory change returns
 to Stage 1.
 
 ### Stage 3 — Implementation Plan & Analyze ⛔ STOP FOR APPROVAL
 
-**INVOKE** `implementation-plan`. It writes `implementation-plan.md` and `test-plan.md` (plus
-`tasks.md` and `feature_list.json` in the sliced lane), runs the `analyze` gate, presents the
+**INVOKE** `implementation-plan`. It writes `implementation-plan.md`, `test-plan.md`, `tasks.md`,
+and `feature_list.json`, runs the `analyze` gate, presents the
 package, and on approval records the artifact SHA-256 values, sets Status, moves the tracker, and runs:
 
 ```bash
@@ -86,12 +88,9 @@ This command records the `Approval` stage when it exits 0; never mark it by hand
 
 ## Hand-off
 
-Planning is complete only when the Stage 3 gate exits 0. Then continue in exactly one workflow:
-
-| Lane | Next workflow |
-|---|---|
-| Single lane | [`single-lane-generator`](single-lane-generator.md) |
-| Sliced lane | [`sliced-lane-generator`](sliced-lane-generator.md); the tracker stays at `Awaiting implementation approval` and the generator executes the slices |
+Planning is complete only when the Stage 3 gate exits 0. Then continue in
+[`sliced-lane-generator`](sliced-lane-generator.md); the tracker stays at
+`Awaiting implementation approval` and the generator executes the slices.
 
 ## Rollback routes
 
@@ -103,5 +102,5 @@ Planning is complete only when the Stage 3 gate exits 0. Then continue in exactl
 
 ## Human-in-the-loop confirmation points
 
-1. **Single lane**: one approval after Stage 3 (block + design + plans).
-2. **Sliced lane**: block after Stage 1, design after Stage 2, plans and slices after Stage 3.
+1. **One story**: one approval after Stage 3 (block + design + plans and the slice).
+2. **Two or more stories**: block after Stage 1, design after Stage 2, plans and slices after Stage 3.

@@ -163,11 +163,12 @@ class StageGateHookTest(unittest.TestCase):
         self.assertEqual(code, 0, out)
         self.assertEqual(self.calls(), ["check-full-source-rules.sh ", "gradlew assembleDebug testDebugUnitTest"])
 
-    def test_single_lane_runs_code_quality_after_ui_verification_not_testing(self):
+    def test_bug_fix_runs_code_quality_after_testing_not_ui_verification(self):
         (self.ws / "feature_list.json").unlink()
-        code, out = self.record("Testing", scope=None)
-        self.assertEqual((code, self.calls()), (0, []), out)
+        (self.ws / "summary.md").write_text("# Change Summary\n\n**Type**: bugfix\n")
         code, out = self.record("UI Verification", scope=None)
+        self.assertEqual((code, self.calls()), (0, []), out)
+        code, out = self.record("Testing", scope=None)
         self.assertEqual(code, 0, out)
         self.assertIn("Code Quality Fix (android): PASS", out)
         self.assertEqual(self.calls(), CODE_QUALITY_CALLS)

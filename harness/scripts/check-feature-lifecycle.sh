@@ -82,9 +82,9 @@ while IFS='|' read -r _ raw_id raw_feature raw_workspace raw_status raw_updated 
   case "$status" in
     "Planning"|"Awaiting specification approval"|"Awaiting implementation approval"|"In Progress"|"Blocked") ;;
     "Complete")
-      # Single lane: no slices; completion evidence lives in summary.md.
+      # No slices (bug fix, API update, legacy single-lane feature): completion evidence lives in summary.md.
       if [ ! -f "$workspace/feature_list.json" ]; then
-        [ -f "$workspace/summary.md" ] || fail "Complete single-lane tracker row '$feature_id' has no summary.md."
+        [ -f "$workspace/summary.md" ] || fail "Complete tracker row '$feature_id' has no summary.md."
       else
         non_passing_statuses=$(grep -E '"status"[[:space:]]*:' "$workspace/feature_list.json" |
           grep -Ev '"status"[[:space:]]*:[[:space:]]*"passing"' || true)

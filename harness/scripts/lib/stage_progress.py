@@ -8,8 +8,8 @@ One `summary.md` per workspace, every lane. Its Stage Progress table is generate
     or with an explicit N/A / Blocked reason, or an existing evidence path.
 
 Rows come from `harness/templates/summary-profiles/<profile>.md`. A feature uses
-`harness-planning` plus `single-lane-generator`, or `sliced-lane-generator` once per slice in
-`feature_list.json` (Scope = slice id). A fix pass adds `harness-fix` rows (Scope = `fix`).
+`harness-planning` plus `sliced-lane-generator` once per slice in `feature_list.json` (Scope =
+slice id); before `feature_list.json` exists it shows only the planning rows. A fix pass adds `harness-fix` rows (Scope = `fix`).
 A bug fix (`**Type**: bugfix` or a `-fix-` workspace) uses `bug-fixing`; an API change (`**Type**:
 api`) uses `api-contract-update`. A workspace with `android_logic_map.md` starts with
 `android-to-ios-migration`.
@@ -141,12 +141,8 @@ def expected_rows(ws: Path, receipts: list[dict]) -> list[tuple[str, str]]:
         rows += [(FEATURE_SCOPE, s) for s in profile_stages("api-contract-update")]
     else:
         rows += [(FEATURE_SCOPE, s) for s in profile_stages("harness-planning")]
-        slices = slice_ids(ws)
-        if slices:
-            for sid in slices:
-                rows += [(sid, s) for s in profile_stages("sliced-lane-generator")]
-        else:
-            rows += [(FEATURE_SCOPE, s) for s in profile_stages("single-lane-generator")]
+        for sid in slice_ids(ws):
+            rows += [(sid, s) for s in profile_stages("sliced-lane-generator")]
     if any(r.get("scope") == FIX_SCOPE for r in receipts):
         rows += [(FIX_SCOPE, s) for s in profile_stages("harness-fix")]
     for r in receipts:  # stages recorded outside the profile still show (e.g. an extra slice)

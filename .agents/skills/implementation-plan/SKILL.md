@@ -10,14 +10,15 @@ description: Plan an approved or clarified change (Spec Kit /plan + /tasks + /an
 Produce a reviewable plan before any code is written, in the dated workspace
 `.scratch/<YYYY-MM-DD>-<feature-id>/`:
 
-| Artifact | Single lane | Sliced lane |
+| Artifact | Single-change plan (bug fix, API contract update) | Sliced lane (every feature) |
 |---|---|---|
 | `implementation-plan.md` — HOW the code changes; canonical Rule Applicability | ✓ | ✓ |
 | `test-plan.md` — every test concern | ✓ (flat acceptance table) | ✓ (per-story tables, coverage matrix, journey contract) |
 | `tasks.md` — ordered work per story | — | ✓ |
 | `feature_list.json` — slice contract for the generator | — | ✓ |
 
-The lane is fixed by `design.md`: no user stories → single; two or more → sliced.
+A feature is always sliced (one slice per `design.md` user story, one or more). The single-change
+plan is only for `bug-fixing` Fix Plans and `api-contract-update`.
 
 ## Load
 
@@ -30,7 +31,7 @@ The lane is fixed by `design.md`: no user stories → single; two or more → sl
   |---|---|
   | Sliced lane | `harness/templates/test-plan-fragments/sliced.md` |
   | Bug-fixing lane | `harness/templates/implementation-plan-fragments/bug.md`, `harness/templates/test-plan-fragments/bug.md` |
-  | `NAV` Required (single lane) | `harness/templates/test-plan-fragments/nav-journey.md` |
+  | `NAV` Required (single-change plan) | `harness/templates/test-plan-fragments/nav-journey.md` |
   | IME State Coverage in `UI_contract.md` | `harness/templates/test-plan-fragments/ime.md` |
   | Ephemeral exploration in Layer Selection | `harness/templates/test-plan-fragments/ephemeral-qa.md` |
   | Platform-bound change | `harness/templates/implementation-plan-fragments/platform.md` |
@@ -74,7 +75,7 @@ procedures only — results go to the summary.
 - **Rule Applicability Test Mapping** links `implementation-plan.md#rule-applicability` and maps
   every `Required` row to tests, checks, or review evidence.
 - **Acceptance Test Cases**: exactly one primary automated test per `AC-###`; a fallback, error,
-  boundary, or compatibility outcome gets its own AC and test. Single lane: one flat table
+  boundary, or compatibility outcome gets its own AC and test. Single-change plan: one flat table
   (`TC-01`…). Sliced lane: a `### US-n` subsection per story (`TC-US-n-01`…). Every row names the
   layer, the real test file and method, shared scenario (`sharedContracts/test-scenarios/…` or
   `N/A — no API`), assertions, and an exact scoped command.
@@ -126,26 +127,27 @@ The passing `analyze` gate records the stage; add its evidence in `summary.md`.
 
 Present the package and wait for explicit approval. Do not create or edit source files before it.
 
-- **Single lane**: one review covers `intent.md`, `design.md`, the `specs/` deltas, the visual design (UI scope), and both plans.
-- **Sliced lane**: the specification was approved earlier; this review covers both plans, `tasks.md`,
-  `feature_list.json`, journey ownership, and the platform contract.
+- **One story**: one review covers `intent.md`, `design.md`, the `specs/` deltas, the visual design
+  (UI scope), both plans, `tasks.md`, `feature_list.json`, journey ownership, and the platform contract.
+- **Two or more stories**: the specification was approved earlier; this review covers both plans,
+  `tasks.md`, `feature_list.json`, journey ownership, and the platform contract.
+- **Single-change plan** (bug fix, API update): its workflow names what the review covers.
 
 Feedback routing: visual feedback → UX Design (design artifacts only); behavior, scope, data,
 navigation, or state-inventory changes → `feature-specification`; plan-only feedback stays here.
 
 On approval:
 
-1. Set the `intent.md` **Status** to `Approved — <user>, <YYYY-MM-DD>` (single lane) and record
+1. Set the `intent.md` **Status** to `Approved — <user>, <YYYY-MM-DD>` (one story, single-change plan) and record
    each artifact's SHA-256 in Product Requirements (`python3 harness/scripts/tests/change_fixture.py
    "$FEATURE_DIR"` prints the rows); set the plan **Status**.
 2. Move the tracker and run `bash harness/scripts/check-feature-lifecycle.sh`:
-   - **Single lane**: `In Progress` — this session continues to Implementation.
-   - **Sliced lane**: `Awaiting implementation approval`, then stop. The generator picks up the
+   - **Feature**: `Awaiting implementation approval`, then stop. The generator picks up the
      row, moves it to `In Progress`, and starts the first `not_started` slice. Do not set
      `In Progress` yourself.
 3. Run the post-approval gate:
    `bash harness/scripts/check-stage-artifacts.sh --platform <android|ios> <workflow> implementation-plan .scratch/<YYYY-MM-DD>-<feature-id>`.
 
-**APPROVED →** single lane continues to Implementation. Sliced lane ends the session: tell the user
+**APPROVED →** a single-change plan continues in its own workflow. A feature ends the session: tell the user
 to start the generator (`bash harness/scripts/<agent>-harness-generator.sh`, the scheduled
 launcher, or "Read `.agents/workflows/sliced-lane-generator.md`").

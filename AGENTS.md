@@ -40,13 +40,11 @@ Before any task, identify its type and platform(s), read the matching workflow o
 
 | Task type | Read this file first |
 |-----------|----------------------|
-| New feature, or enhancement beyond the quick-change entry check (Specify picks the lane) | `.agents/workflows/harness-planning.md` |
+| Feature, enhancement, or UI change (lane chosen by risk) | `.agents/skills/harness-router/SKILL.md` → `harness-planning` or `quick-change` |
 | Bug, crash, regression, or unexpected behavior | `.agents/skills/bug-fixing/SKILL.md` |
-| Refactor, logic bug fix, test-only, bounded behavior, appearance-only change, or low-risk new screen passing its entry check (one app) | `.agents/workflows/quick-change.md` |
-| Implement an approved single-lane feature | `.agents/workflows/single-lane-generator.md` |
 | Next slice of an approved sliced-lane feature | `.agents/workflows/sliced-lane-generator.md` |
 | Sliced-lane evaluator findings (`To be fixed`) | `.agents/workflows/harness-fix.md` |
-| Independent review: single lane / sliced lane | `.agents/workflows/feature-review.md` / `.agents/workflows/harness-evaluation.md` |
+| Independent review: bug fix or ad-hoc / sliced lane | `.agents/workflows/feature-review.md` / `.agents/workflows/harness-evaluation.md` |
 | Plan, approve, and execute feature acceptance | `.agents/workflows/feature-acceptance.md` (then `exploratory-qa`) |
 | UI-only mobile exploration | `.agents/skills/dogfood/SKILL.md` |
 | App-build QA with scenario reports or network capture/mocks | `.agents/skills/exploratory-qa/SKILL.md` (reuses `dogfood`) |
@@ -76,7 +74,7 @@ Platform indexes name the concrete APIs.
 - **Platform-bound features** require a capability matrix and a real on-device boundary test per affected platform; fake evidence is supplemental. Missing runtimes/devices/models/locales/permissions/services fail loudly, never PASS.
 - **No dummy production code** — every function/branch/callback implements its requirement; follow rule `IMPL`.
 - **User approval before implementation** — approved `implementation-plan.md` + `test-plan.md` (intent/design/specs SHA-256 recorded); sliced lane adds `tasks.md` + `feature_list.json`; `sliced-lane-generator` never re-plans; quick change: its Approved `intent.md`.
-- **Quick change** — within its entry check; one agent; passes `check-quick-change.sh` (`--complete` at close) with a recorded self-check, no separate review.
+- **Quick change** — chosen by `harness-router`; one agent; passes `check-quick-change.sh` (`--complete` at close) with a recorded self-check, no separate review.
 - **UI appearance is approved by conformance review, never a screenshot golden** — Pen-frame captures, structure checks, registered components, user approval.
 - **Pass every stage gate before advancing**, on every affected platform; a gate an app does not provide is recorded **missing (not run)**, never PASS.
 - **Invoke every stage skill through the available skill mechanism** (the Skill tool when exposed); otherwise read the full `SKILL.md`, follow it, and record the missing interface in stage evidence.

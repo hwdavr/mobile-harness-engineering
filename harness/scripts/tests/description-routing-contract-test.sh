@@ -60,7 +60,7 @@ EOF
 # No total cap: the skill set is expected to grow; the per-description limit bounds each entry.
 
 assert_contains .agents/workflows/harness-planning.md 'feature.*plan'
-assert_contains .agents/workflows/single-lane-generator.md 'single-lane.*feature'
+[ ! -e .agents/workflows/single-lane-generator.md ] || fail ".agents/workflows/single-lane-generator.md should be deleted (features use the sliced lane)"
 assert_contains .agents/skills/bug-fixing/SKILL.md 'bug.*failing test'
 assert_contains .agents/workflows/feature-review.md 'ad-hoc.*review'
 assert_contains .agents/workflows/sliced-lane-generator.md 'complex.*slice'
@@ -73,10 +73,22 @@ assert_file_contains .agents/workflows/quick-change.md 'Self-check'
 assert_file_contains .agents/skills/harness-router/SKILL.md 'quick-change'
 assert_file_contains AGENTS.md 'quick-change'
 assert_contains .agents/skills/context-management/SKILL.md 'session.*context'
-assert_file_contains .agents/skills/context-management/SKILL.md 'UI Request Routing'
-assert_file_contains .agents/skills/context-management/SKILL.md 'current-state'
-assert_file_contains .agents/skills/context-management/SKILL.md 'defect'
-assert_file_contains .agents/skills/context-management/SKILL.md 'evidence'
+# The router is the only place a lane is chosen; other files point to it.
+assert_file_contains .agents/skills/harness-router/SKILL.md '^## Choose the lane'
+assert_file_contains .agents/skills/harness-router/SKILL.md 'low-risk new screen\*\* is reached'
+assert_file_contains .agents/skills/harness-router/SKILL.md 'current-state evidence'
+assert_file_contains .agents/skills/harness-router/SKILL.md 'unexpected defect is a bug'
+assert_file_not_contains .agents/workflows/quick-change.md 'low-risk new screen\*\* is reached'
+assert_file_not_contains .agents/workflows/quick-change.md 'router scope check'
+for f in AGENTS.md .agents/workflows/quick-change.md .agents/workflows/harness-planning.md \
+  .agents/skills/feature-specification/SKILL.md .agents/skills/context-management/SKILL.md; do
+  assert_file_contains "$f" 'harness-router'
+done
+for f in AGENTS.md .agents/workflows/harness-planning.md .agents/skills/feature-specification/SKILL.md \
+  .agents/skills/context-management/SKILL.md .agents/skills/design-to-ui/SKILL.md \
+  android/.agents/skills/android-ui-layer/SKILL.md; do
+  assert_file_not_contains "$f" 'quick-change.{0,20}entry check|entry check passes'
+done
 assert_file_contains .agents/skills/bug-fixing/SKILL.md 'RED'
 assert_file_contains .agents/skills/bug-fixing/SKILL.md 'Fix Plan'
 # bug-fixing is a single skill; its workflow file and the separate bug-reproduction skill are retired.
@@ -89,8 +101,6 @@ assert_file_not_contains .agents/skills/context-management/SKILL.md 'direct skil
 for removed in .agents/workflows/create-ui-and-verify.md .agents/workflows/feature-delivery.md .agents/workflows/harness-generator.md; do
   [ ! -e "$removed" ] || fail "$removed should be deleted (harness-planning is the single entry)"
 done
-assert_file_contains .agents/skills/context-management/SKILL.md 'Appearance-only'
-assert_file_contains .agents/skills/context-management/SKILL.md 'quick-change.*appearance'
 assert_file_contains .agents/workflows/quick-change.md 'appearance'
 assert_file_contains .agents/skills/design-to-ui/SKILL.md 'quick-change'
 for f in AGENTS.md README.md .agents/skills/harness-router/SKILL.md .agents/skills/android-ui-layer/SKILL.md \

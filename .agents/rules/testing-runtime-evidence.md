@@ -71,7 +71,7 @@ For navigation, saved-state, back-stack, destination recreation, or post-return 
 
 Direct ViewModel calls, internal state mutation, manually invoked callbacks, and content-only tests
 are supplemental. Register shipped required journeys in `docs/product/journey-registry.yaml`.
-During a single-lane Testing stage, run each affected registered journey with the platform
+During a bug-fix or API-update Testing stage, run each affected registered journey with the platform
 `harness/scripts/check-journey-registry.sh --platform <android|ios> --run-one <journey-id>` from the repo root. Run `--run-all`
 when the active harness or review workflow requires the full journey regression gate.
 

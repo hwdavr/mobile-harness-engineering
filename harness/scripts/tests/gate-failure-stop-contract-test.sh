@@ -53,8 +53,6 @@ require_before sliced-lane-generator.md "check-acceptance-test-traceability.sh" 
 rg -Fq 'bash harness/scripts/check-stage-artifacts.sh --platform <android|ios> sliced-lane-generator orient "$FEATURE_DIR" "$FEATURE_ID"' "$WORKFLOW_DIR/sliced-lane-generator.md" \
   || fail_test "generator Stage 1 does not validate the selected slice summary"
 require_before harness-fix.md "check-acceptance-test-traceability.sh" "### Fix-Stage 5 — Finalize"
-require_before single-lane-generator.md "### Stage 4 — Orient" "### Stage 5 — Implementation"
-require_before single-lane-generator.md "### Stage 5 — Implementation" "### Stage 6 — Testing"
 require_before ../skills/bug-fixing/SKILL.md "### Stage 2 — Bug Reproduction" "### Stage 4 — Implementation"
 
 TESTING_SKILL="$APP_ROOT/.agents/skills/${HARNESS_PLATFORM}-testing/SKILL.md"

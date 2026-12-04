@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # End-to-end contract test for check-stage-artifacts.sh on dated workspaces:
-# single-lane non-UI feature, single-lane UI feature (registered components), and bug fix.
+# single-change plans: non-UI API update, UI API update (registered components), and bug fix.
 set -euo pipefail
 # Ported from the ios app: exercises the common gate with --platform ios.
 COMMON_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../../.." && pwd)"
@@ -159,7 +159,7 @@ MD
   W="$ROOT/.scratch/2026-11-09-share-expiry"
   B="$ROOT/.scratch/2026-11-09-fix-share-crash"
   mkdir -p "$W/design" "$W/evidence" "$B"
-  echo "# Summary" > "$W/summary.md"
+  printf '# Summary\n\n**Type**: api\n' > "$W/summary.md"  # a single-change plan: API update (features are sliced)
   write_change
 }
 
@@ -277,7 +277,7 @@ PY
 expect_fail "review capture must be ${APP_TARGET}/…/ReviewPreviews/" harness-planning implementation-plan .scratch/2026-11-09-share-expiry
 
 write_feature_plans
-expect_pass single-lane-generator testing .scratch/2026-11-09-share-expiry
+expect_pass api-contract-update testing .scratch/2026-11-09-share-expiry
 
 # ------------------------------------------------------------ UI conformance review
 mkdir -p "$ROOT/${APP_TARGET}/Views" "$ROOT/${APP_TARGET}/ReviewPreviews" "$ROOT/${UNIT_TEST_TARGET}" "$W/evidence/ui"
@@ -312,19 +312,19 @@ write_report() {  # $1 decision
 JSON
 }
 write_report approved
-expect_pass single-lane-generator ui-verification .scratch/2026-11-09-share-expiry
+expect_pass api-contract-update ui-verification .scratch/2026-11-09-share-expiry
 
 write_report changes-requested
-expect_fail "cannot PASS without an approved review" single-lane-generator ui-verification .scratch/2026-11-09-share-expiry
+expect_fail "cannot PASS without an approved review" api-contract-update ui-verification .scratch/2026-11-09-share-expiry
 
 write_report approved
 png "$W/evidence/ui/invite-expiry-selected.png" 1080 1080
-expect_fail "was not rendered at the contract viewport 390x844" single-lane-generator ui-verification .scratch/2026-11-09-share-expiry
+expect_fail "was not rendered at the contract viewport 390x844" api-contract-update ui-verification .scratch/2026-11-09-share-expiry
 png "$W/evidence/ui/invite-expiry-selected.png" 780 1688
 
 printf 'import SwiftUI\n\nstruct ShareInviteScreen: View {\n    var body: some View {\n        TopActionBar(title: "Share")\n    }\n}\n' \
   > "$ROOT/${APP_TARGET}/Views/ShareInviteScreen.swift"
-expect_fail "lists NoteCard, but no UI file in the plan's Project Structure calls it" single-lane-generator ui-verification .scratch/2026-11-09-share-expiry
+expect_fail "lists NoteCard, but no UI file in the plan's Project Structure calls it" api-contract-update ui-verification .scratch/2026-11-09-share-expiry
 
 # ------------------------------------------------------------ bug lane
 cat > "$B/implementation-plan.md" <<MD
@@ -387,4 +387,4 @@ open(p, "w").write(t.replace("Run result: FAILED", "Run result: PASSED"))
 PY
 expect_fail "reproduction result must record FAILED or RED evidence" bug-fixing bug-reproduction .scratch/2026-11-09-fix-share-crash
 
-echo "PASS: stage artifacts contract (single feature, UI feature, bug fix)"
+echo "PASS: stage artifacts contract (API update, UI API update, bug fix)"

@@ -35,7 +35,6 @@ assert_contains "$T/implementation-plan-template.md" "rules gate"
 assert_contains "$T/test-plan-template.md" "implementation-plan.md#rule-applicability"
 assert_contains "$T/summary-template.md" "Context Provenance"
 assert_contains "$T/summary-template.md" "## Product Requirement Reconciliation"
-assert_contains "$T/summary-profiles/single-lane-generator.md" "Product Document Update"
 assert_contains "$T/summary-profiles/bug-fixing.md" "Ad-hoc Bug Fix"
 assert_contains "$T/code-review-template.md" "Rule Applicability Reconciliation"
 assert_contains "$T/test-review-template.md" "Rule Applicability Test Reconciliation"
@@ -52,8 +51,8 @@ assert_contains "$S/code-review-and-quality/SKILL.md" "Reconcile the Approved Ru
 assert_contains "$APP_ROOT/.agents/skills/${HARNESS_PLATFORM}-implementation/SKILL.md" "only triggered context"
 assert_contains "$HARNESS_COMMON_ROOT/.agents/rules/product-documentation.md" "Living capability files state delivered behavior only"
 assert_contains "$HARNESS_COMMON_ROOT/.agents/rules/product-documentation.md" "python3 harness/scripts/archive-change.py"
-assert_contains "$HARNESS_COMMON_ROOT/.agents/workflows/single-lane-generator.md" "## Product Requirement Reconciliation"
-assert_contains "$HARNESS_COMMON_ROOT/.agents/workflows/single-lane-generator.md" "rule \`PRODUCT-DOCS\`"
+assert_contains "$HARNESS_COMMON_ROOT/.agents/workflows/sliced-lane-generator.md" "## Product Requirement Reconciliation"
+assert_contains "$HARNESS_COMMON_ROOT/.agents/workflows/sliced-lane-generator.md" "rule \`PRODUCT-DOCS\`"
 assert_contains "$HARNESS_COMMON_ROOT/.agents/rules/product-documentation.md" "Existing claim reviewed"
 assert_contains "$HARNESS_COMMON_ROOT/.agents/workflows/sliced-lane-generator.md" "approved Rule Applicability decisions"
 assert_contains "$HARNESS_COMMON_ROOT/.agents/workflows/harness-fix.md" "Reconcile all Rule Applicability rows again"
@@ -72,6 +71,8 @@ printf '%s\n' '# Rules' '' '## Requirements' '' 'None yet.' > "$ROOT/docs/produc
 mkdir -p "$W/specs"
 printf '%s\n' '# rules — Fixture' '' '**Status**: Clarified' '' '## Problem' '' 'Fixture.' > "$W/intent.md"
 printf '%s\n' '# rules — Design' '' '**Lane**: single' > "$W/design.md"
+# A single-change plan is an API update (or a bug fix); features are sliced.
+printf '%s\n' '# Summary' '' '**Type**: api' > "$W/summary.md"
 printf '%s\n' '## ADDED Requirements' '' '### Requirement: FR-001 Behavior' \
   'The app SHALL validate the fixture.' '' '#### Scenario: AC-001 Gate runs' \
   '- **WHEN** the gate runs' '- **THEN** it validates' > "$W/specs/rules.md"

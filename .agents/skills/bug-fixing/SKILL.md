@@ -79,7 +79,7 @@ Gate: the test fails RED for the stated root cause with no application code chan
 
 ### Stage 3 — Fix Plan ⛔
 
-Apply `implementation-plan` (single lane): minimal fix citing the reproduction test, the `@Ignore`
+Apply `implementation-plan`: minimal fix citing the reproduction test, the `@Ignore`
 to remove, and Rule Applicability re-checked against the fix, with every `Required` row mapped in
 `test-plan.md`. UI fixes add `## UI State Verification`; boundary sections follow
 testing-runtime-evidence.

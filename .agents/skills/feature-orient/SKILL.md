@@ -1,6 +1,6 @@
 ---
 name: feature-orient
-description: Orient to an approved feature's plans and stage state — the selected slice in the sliced lane, the whole plan in the single lane.
+description: Orient to an approved feature's plans, the selected slice, and its stage state.
 ---
 
 # Skill — Feature Orient
@@ -51,16 +51,3 @@ Before making any changes or planning code, gather complete session and git cont
      Stage Progress table. Its **Context Provenance** cites the approved `implementation-plan.md`, `test-plan.md`, `feature_list.json`, selected
      slice, and generated index hashes. Do not repeat Rule Applicability, scope, acceptance
      criteria, or feature-list metadata.
-
-### Single lane
-
-A single-lane feature (no `feature_list.json`) has no slices. Run steps 1, 3, 4, 5, and 6 above;
-skip steps 2 and 7. Instead:
-
-- Confirm the plan package: `bash harness/scripts/check-stage-artifacts.sh --platform <android|ios> harness-planning implementation-plan "$FEATURE_DIR"` exits 0 for each affected platform.
-- Read `implementation-plan.md` (including `#rule-applicability`) and `test-plan.md` in full, and
-  load the conditional rules whose decision is `Required` or an approved exception. Load the design
-  system and `UI_contract.md` only when the plan affects UI.
-- Do not change the tracker row; the workflows own its transitions.
-- Add `## Context Provenance` to `summary.md` citing the approved `implementation-plan.md` and
-  `test-plan.md` paths and the SHA-256 hashes the plan records; do not repeat their content.

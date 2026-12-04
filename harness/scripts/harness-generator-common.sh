@@ -111,8 +111,8 @@ eligible_rows=$(awk -v start="$START_MARKER" -v end="$END_MARKER" '
   }
 ' "$PRODUCT_FILE")
 
-# Only the sliced lane hands off to the generator. Single-lane workspaces
-# (no feature_list.json) are delivered by the single-lane-generator workflow.
+# Only sliced-lane workspaces hand off to the generator. A workspace without
+# feature_list.json (bug fix, API update, legacy single-lane feature) is owned by its own workflow.
 sliced_rows=""
 while IFS= read -r row; do
   [ -n "$row" ] || continue
@@ -123,7 +123,7 @@ while IFS= read -r row; do
 "
   else
     row_id=$(printf '%s' "$row" | cut -f1)
-    info "SKIP '$row_id' — single-lane workspace (no feature_list.json); single-lane-generator owns it."
+    info "SKIP '$row_id' — no feature_list.json (bug fix, API update, or legacy single-lane feature); its own workflow owns it."
   fi
 done <<ROWS_END
 $eligible_rows

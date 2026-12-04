@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Contract test for the analyze gate (check-spec-plan-consistency.sh), single and sliced lanes.
+# Contract test for the analyze gate (check-spec-plan-consistency.sh): sliced lane (every feature) and
+# single-change plans (bug fix, API update).
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -162,8 +163,9 @@ MD
 acceptance_header='| Test ID | Covers AC | Test layer | Test file and method | Shared scenario(s) | Setup and action | Required assertions | Exact command |
 |---|---|---|---|---|---|---|---|'
 
-write_single() {
+write_single() {  # a single-change plan: bug fix (or API update); features are sliced
   write_capability ""
+  printf '%s\n' '# Summary' '' '**Type**: bugfix' > "$FEATURE_DIR/summary.md"
   write_plan single
   cat > "$FEATURE_DIR/test-plan.md" <<MD
 # Test Plan — Expiring share invitations
@@ -304,9 +306,61 @@ MD
 JSON
 }
 
+
+# A feature that does not split is one slice (US-1) in the sliced lane.
+write_one_slice() {
+  write_sliced
+  python3 - "$FEATURE_DIR" <<'PY1'
+import json, re, sys
+from pathlib import Path
+d = Path(sys.argv[1])
+design = (d / "design.md").read_text()
+design = re.sub(r"\n### US-2 .*?(?=\n## |\Z)", "\n", design, flags=re.S)
+design = design.replace("**Requirements**: note-sharing.md#FR-002", "**Requirements**: note-sharing.md#FR-002, note-sharing.md#FR-003")
+(d / "design.md").write_text(design)
+tp = (d / "test-plan.md").read_text()
+tp = re.sub(r"### US-2 — Owner sees expired invitations\n\n.*?\n\| TC-US-2-01 [^\n]*\n\n", "", tp, flags=re.S)
+tp = tp.replace("| TC-US-1-01 | AC-002 | JVM integration | `ShareInviteIntegrationTest.kt#expiry` | N/A — no API | Given invite | Row shows expiry | `./gradlew testDebugUnitTest` |",
+                "| TC-US-1-01 | AC-002 | JVM integration | `ShareInviteIntegrationTest.kt#expiry` | N/A — no API | Given invite | Row shows expiry | `./gradlew testDebugUnitTest` |\n"
+                "| TC-US-1-02 | AC-003 | JVM integration | `SharedUsersIntegrationTest.kt#expired` | N/A — no API | Given expired | Row shows Expired | `./gradlew testDebugUnitTest` |")
+tp = tp.replace("| US-2 | TC-US-2-01 |", "| US-1 | TC-US-1-02 |")
+tp = tp.replace("| US-2 | No | Same screen | N/A | N/A | N/A | N/A | N/A | N/A |\n", "")
+(d / "test-plan.md").write_text(tp)
+tasks = (d / "tasks.md").read_text()
+tasks = tasks.replace("| US-1 | Owner sets an expiry | `note-sharing.md#FR-002` | T001–T003 | none | `TC-US-1-01` |",
+                      "| US-1 | Owner sets an expiry | `note-sharing.md#FR-002`, `note-sharing.md#FR-003` | T001–T005 | none | `TC-US-1-01`, `TC-US-1-02` |")
+tasks = re.sub(r"\| US-2 \|[^\n]*\n", "", tasks)
+tasks = re.sub(r"## US-2: [^\n]*\n\n\*\*Slice\*\*: [^\n]*\n\n", "", tasks)
+tasks = tasks.replace("[US-2]", "[US-1]")
+(d / "tasks.md").write_text(tasks)
+fl = json.loads((d / "feature_list.json").read_text())
+first, second = fl["features"]
+first["acceptance_test_ids"] += ["TC-US-1-02"]
+first["tasks"] += second["tasks"]
+fl["features"] = [first]
+(d / "feature_list.json").write_text(json.dumps(fl))
+PY1
+  write_plan sliced  # re-record the design.md hash
+}
+
 # ---------------------------------------------------------------- single lane
 write_single
-expect_success "validator rejected a consistent single-lane workspace"
+expect_success "validator rejected a consistent single-change (bug-fix) workspace"
+
+write_single
+printf '%s\n' '# Summary' '' '**Type**: api' > "$FEATURE_DIR/summary.md"
+expect_success "validator rejected a consistent API single-change workspace"
+
+write_single
+rm "$FEATURE_DIR/summary.md"
+expect_failure "the single lane is retired for features"
+
+write_single
+printf '%s\n' '# Summary' '' '**Type**: feature' > "$FEATURE_DIR/summary.md"
+expect_failure "the single lane is retired for features"
+
+write_one_slice
+expect_success "validator rejected a consistent one-slice sliced-lane feature"
 
 write_single
 replace "$DELTA" "1, 7, or 30 days" "1, 7, 30, or 90 days"
@@ -580,6 +634,6 @@ expect_failure "US-2 lists note-sharing.md#FR-009, which no ADDED/MODIFIED delta
 
 write_single
 write_plan sliced
-expect_failure "sliced lane needs two or more user stories"
+expect_failure "sliced lane needs at least one user story"
 
-echo "PASS: spec-plan consistency contract (single and sliced lanes)"
+echo "PASS: spec-plan consistency contract (sliced lane for every feature, one or more slices; single-change plans for bug fixes and API updates)"

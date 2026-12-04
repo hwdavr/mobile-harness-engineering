@@ -20,9 +20,10 @@ stage order, role assignments, gates, approval stops, and completion criteria.
 - Use the conversation and affected living capability requirements under
   `docs/product/requirements/` to understand intent. Follow
   rule `PRODUCT-DOCS` for requirement changes.
-- For new features, enhancements, or changed scope, complete the scope check below
-  before choosing between Quick change, Feature Delivery, and Bug Fixing. A clearly worded outcome alone is
-  insufficient. A routing decision does not grant implementation or acceptance approval.
+- For new features, enhancements, UI changes, bugs, or changed scope, complete the scope check
+  below, then choose the lane in [Choose the lane](#choose-the-lane). This router is the only place a
+  lane is chosen; workflows assume it. A clearly worded outcome alone is insufficient. A routing
+  decision does not grant implementation or acceptance approval.
 
 ## Check for a continuation
 
@@ -75,13 +76,38 @@ create a feature workspace, transition the tracker, or launch delivery on a gues
 classification. If the user wants help defining the scope, select exploration or
 Feature Delivery's Specify & Clarify stage explicitly for that purpose; it resolves the unknowns.
 
-After the scope check, choose using the evidence:
+## Choose the lane
 
-| Route | Evidence supporting the choice |
-|---|---|
-| Quick change: `quick-change` | Logic-only refactor, logic bug fix, or test-only change (≤5 production source files in one app); an `appearance` change (spacing, color, icon, copy wording, reorder, design-system alignment) on an existing screen with no new state, interaction, navigation, data, or API, defined by a frame the user names, an approved contract state, or the design system (≤5 existing `ui/` files); or a `behavior` change in one capability with ≤1 ADDED requirement and ≤3 new `AC-###`, which may edit existing screens' UI views with registered components (≤12 files); or a `screen` change: one low-risk new screen reached by one forward route from an existing screen, on existing repositories and registered components, with a registered journey (≤15 files). Never root/auth navigation, a deep link, schema/DAO/migration, DTO/API, permission, platform service, new analytics event, or new design-system component. |
-| Feature Delivery | Any new or changed behavior beyond the quick-change entry check. Its Specify stage fixes the lane: one deliverable change → single lane; two or more independently deliverable stories → sliced lane (harness generator). The router does not pre-decide the lane. |
-| Bug Fixing | Observed behavior contradicts an existing requirement or expectation. A logic-only defect that an off-device unit test reproduces and that passes the quick-change entry check uses `quick-change` (kind `bug-fix`). |
+Lanes are chosen by risk. For a UI request, inspect current-state evidence (the screen and its code)
+first: an unexpected defect is a bug, not an `appearance` change. After the scope check, apply these
+in order and stop at the first match:
+
+1. **Defect needing a device to reproduce** — observed behavior contradicts an existing requirement
+   and reproducing it needs a device, UI, navigation, IME, lifecycle, or Exploratory QA →
+   `bug-fixing`.
+2. **Any risk trigger** → Feature Delivery (`harness-planning`; a defect with a trigger → `bug-fixing`):
+   - both apps change;
+   - root, auth-gating, start-destination, or back-stack navigation; a deep link; a new navigation
+     host; any new screen that is not a low-risk new screen (below);
+   - Room entity/DAO/database/migration, DTO, Retrofit, or OpenAPI change;
+   - a permission, platform service, dependency, build configuration, new analytics event, or
+     security surface (rule `SEC` trigger);
+   - a new reusable design-system component, raw value, or token change the user does not approve
+     as a listed exception; a new design frame for a behavior change, or one that contradicts an
+     approved frame.
+3. **Otherwise** → `quick-change` with exactly one kind from its
+   [Kinds table](../../workflows/quick-change.md#kinds): `refactor`, `behavior`, `bug-fix` (a
+   logic defect an off-device unit test reproduces), `test-only`, `appearance`, or `screen`. If the
+   change exceeds that kind's layer, scenario, or file limits, it is Feature Delivery (or
+   `bug-fixing` for a defect).
+
+A **low-risk new screen** is reached by exactly one forward route from an existing screen, with
+standard back; uses only registered design-system components and tokens; reads and writes only
+through existing repositories (it may add a ViewModel and use-case logic); and has a registered
+journey for its route. It adds nothing from the risk triggers above.
+
+Feature Delivery runs in the sliced lane, one slice per user story (one or more); a one-story feature
+gets one approval after planning.
 
 Do not classify by prompt length, requirement counts, an assumed one-session
 duration, or the user's word "small" alone. A new screen or API is a signal to
@@ -98,15 +124,14 @@ requires a handoff. Apply the root `AGENTS.md` if this map becomes stale.
 
 | Intent | Workflow or direct skill to read in full |
 |---|---|
-| App bug, crash, regression, or unexpected behavior | `.agents/skills/bug-fixing/SKILL.md` |
-| Refactor, logic bug fix, test-only change, bounded behavior change (≤1 new requirement, existing screens only), appearance-only change to an existing screen (including matching a frame the user names), or one low-risk new screen that passes the quick-change entry check | `.agents/workflows/quick-change.md` (one record, user go-ahead, gates; single agent; every visible UI change (`appearance`, `screen`, screen-editing `behavior`) ends with the `ui-verification` conformance review; `design-to-ui` handles a frame) |
-| New feature, or enhancement beyond the quick-change entry check | `.agents/workflows/harness-planning.md` |
+| App bug, crash, regression, or unexpected behavior (unless [Choose the lane](#choose-the-lane) picks `quick-change` `bug-fix`) | `.agents/skills/bug-fixing/SKILL.md` |
+| [Choose the lane](#choose-the-lane) picks `quick-change` | `.agents/workflows/quick-change.md` (one record, user go-ahead, gates; single agent; every visible UI change ends with the `ui-verification` conformance review; `design-to-ui` handles a frame) |
+| [Choose the lane](#choose-the-lane) picks Feature Delivery | `.agents/workflows/harness-planning.md` |
 | UI implementation from a screenshot/mockup without a design-source frame, or any UI change with new states or behavior | `.agents/workflows/harness-planning.md` (the mockup is the UX Design input) |
-| Large feature with independently deliverable stories | `.agents/workflows/harness-planning.md` (Specify selects the sliced lane) |
-| Implement an approved single-lane feature | `.agents/workflows/single-lane-generator.md` |
+| Large feature with independently deliverable stories | `.agents/workflows/harness-planning.md` (one slice per story) |
 | Implement the next slice of an approved sliced-lane feature | `.agents/workflows/sliced-lane-generator.md` |
 | Resolve sliced-lane evaluator findings; tracker status `To be fixed` | `.agents/workflows/harness-fix.md` |
-| Independent review of a single-lane change | `.agents/workflows/feature-review.md` |
+| Independent review of a bug fix or ad-hoc change | `.agents/workflows/feature-review.md` |
 | Independent review of an implemented sliced-lane slice | `.agents/workflows/harness-evaluation.md` |
 | Plan and execute post-merge feature acceptance | `.agents/workflows/feature-acceptance.md` |
 | Explore an installed mobile app or run temporary QA scenarios/captures | `.agents/skills/exploratory-qa/SKILL.md`; use `.agents/skills/dogfood/SKILL.md` for UI-only exploration |
@@ -116,9 +141,9 @@ requires a handoff. Apply the root `AGENTS.md` if this map becomes stale.
 | Explore an idea or compare options before committing to delivery | Clarify the outcome and discuss options; start Feature Delivery only when the user wants to proceed |
 
 Treat "small" as a scope estimate, not permission to bypass an approval or gate.
-Use the scope check above for the route; the lane is decided at Specify. The quick-change
-lane is chosen only by its entry check, never by the word "small", and still needs its approved
-record and its gates.
+Use the scope check and [Choose the lane](#choose-the-lane) for the route. The quick-change
+lane is chosen only there, never by the word "small", and still needs its approved record and its
+gates.
 
 Distinguish app defects from desired behavior changes. A QA failure stays a finding
 until fixing it is within the user's scope. Read-only checks and ephemeral QA do not

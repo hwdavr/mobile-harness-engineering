@@ -1,6 +1,6 @@
 # Test-plan fragment — Sliced lane
 
-Sliced lane only. Use this `## Acceptance Test Cases` section in place of the core template's single-lane one (one subsection per user story), and add the two sliced-only sections after it. Headings are gate-checked; keep them verbatim.
+Every feature. Use this `## Acceptance Test Cases` section in place of the core template's flat one (one subsection per user story), and add the two sliced-only sections after it. Headings are gate-checked; keep them verbatim.
 
 > **Platform note**: test paths and commands below are Android examples. For iOS work use the iOS
 > app's equivalents (`NotesTakingAppiOSTests/` / XCUITest `NotesTakingAppiOSUITests/`,
@@ -29,7 +29,7 @@ test IDs, and covered criteria in both. Use each platform's test file, method, a
 ## Spec Coverage Matrix *(sliced lane only)*
 
 Map every ADDED or MODIFIED `FR-###` and `AC-###` in the approved `specs/` deltas (Capability file = `<capability>.md`) and every `SC-###` in `intent.md` (Capability file = `intent.md`) to its user story and
-primary acceptance test, or give the approved out-of-scope reason. (The single lane needs no
+primary acceptance test, or give the approved out-of-scope reason. (A single-change plan needs no
 matrix: its acceptance table already maps every `AC-###` to a test.)
 
 | Source requirement | Capability file | Requirement summary | User story | Primary acceptance test | Handling |
@@ -43,7 +43,7 @@ matrix: its acceptance table already maps every `AC-###` to a test.)
 Classify every user story. **Yes** when any acceptance criterion crosses a destination,
 navigation graph, back stack, saved state, destination recreation, or post-return persistence
 boundary; `NAV: Required` needs at least one **Yes**. Mirror each row in
-`feature_list.json` `production_journey`. The single lane skips this table and declares its NAV
+`feature_list.json` `production_journey`. A single-change plan skips this table and declares its NAV
 journey in `## Production Journey Boundary` ([`nav-journey.md`](nav-journey.md)).
 
 | User story | Journey required | Journey reason | Journey acceptance test ID | Production entry point | Planned test file and method | User actions | Return boundary | Post-return assertion |
