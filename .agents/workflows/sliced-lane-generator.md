@@ -67,15 +67,13 @@ Gate: `bash harness/scripts/check-stage-artifacts.sh --platform <android|ios> sl
 ### Stage 2 — Setup
 
 Record `--stage Setup` per platform with the runtime check as its command (`-- adb devices`,
-`-- xcrun simctl list devices booted`), or `--na "<reason>"` when no runtime is required. Prefer an
-emulator/simulator for on-device tests; fall back to a physical device only when none is present.
+`-- xcrun simctl list devices booted`), or `--na "<reason>"` when no runtime is required.
 
 ### Stage 3 — Verify Baseline
 
 Recording Setup triggers this gate per platform (agent hook; see `harness/scripts/lib/stage_gates.py`):
-source-rule bundle, build, and unit tests, or reuse of the last green Test and Code Quality Fix on
-unchanged source (`source_sha256`). Output stays under `$FEATURE_DIR/evidence/stage-gates/`. If the
-stage is not recorded after Setup, run
+source rules, build, and unit tests, or reuse of the last green run on unchanged source. If Setup is
+recorded but this stage is not, run
 `python3 harness/scripts/run-stage-gate.py "$FEATURE_DIR" --stage "Verify Baseline" --platform <android|ios> --slice "$FEATURE_ID"`.
 A broken baseline is `Blocked`: fix the existing regressions before the slice starts.
 
@@ -87,8 +85,7 @@ infrastructure when the slice owns a deterministic loopback boundary. UI follows
 `docs/product/design_system.md` plus approved exceptions; production ViewModels/repositories stay
 unaware of fixture selection. Implementation comes first: no feature-level RED/TDD stage.
 Gate: each affected app builds (`./gradlew assembleDebug` / `xcodebuild … build`). Record
-`--stage Implement` per platform with the build as its command, and list created/modified files
-under the slice section.
+`--stage Implement` per platform with the build as its command.
 
 ### Stage 5 — Test
 
@@ -117,7 +114,7 @@ Gate: `bash harness/scripts/check-journey-registry.sh --platform <android|ios> -
 `bash harness/scripts/check-acceptance-test-traceability.sh --platform <android|ios> "$FEATURE_DIR" --test "$FEATURE_ID"`
 resolves every selected acceptance row to its source method. Record `--stage Test` per platform with
 the traceability check as its command (or `--blocked "<runtime>"`), and write passed counts, platform
-matrix results, and any blocked runtime under the slice section. Coverage is gated in Stage 6. A
+matrix results, and any blocked runtime under the slice section. A
 failure caused by production code goes through the
 [Test-fix loop](../agents/delegation.md#test-fix-loop); the Strict Verification Gate's 3-retry limit
 applies.
@@ -136,19 +133,13 @@ rerun `python3 harness/scripts/run-stage-gate.py "$FEATURE_DIR" --stage "Code Qu
 > **Strict Verification Gate**: A slice transitions to `passing` **only** after every acceptance-test command from the slice's `### US-n` section of `$FEATURE_DIR/test-plan.md` exits `0`, with evidence attached per Test ID. Up to 3 fix retries per failing command; unresolved after 3 → `blocked`. Reuse Test-stage evidence only when `bash harness/scripts/check-evidence-receipt.sh` validates unchanged source/config/command/runtime hashes. Platform-boundary owners require `check-platform-evidence.sh --platform <android|ios> --evaluate --slice "$FEATURE_ID"` exit 0. Visual-verification owners require `check-visual-evidence-contract.sh --platform <android|ios> --evaluate` exit 0, meaning `$FEATURE_DIR/ui_verification.json` records an approved conformance review and a passing structural check for every `UI_contract.md` state. Never record, verify, or compare a screenshot golden.
 
 1. Update `$FEATURE_DIR/feature_list.json` and the slice section of `summary.md`.
-2. Reconcile product requirements. Read each affected capability file in full and reconcile its
-   existing claims in place against delivered, verified behavior: replace or retire stale statements
-   instead of appending beside them, and preserve unverified scope and pending review. In `summary.md`
-   add `## Product Requirement Reconciliation` with columns `Capability file`,
-   `Existing claim reviewed`, `Disposition` (`Replace`, `Retire`, `Retain`, `Confirm unchanged`),
-   `Current requirement location or retired status`, and `Evidence / qualification`, quoting an exact,
-   concise prior excerpt (for an already-correct bug contract, `Confirm unchanged` with the reason).
-   Update overview links in `docs/product/product.md` only where navigation changes, and its
-   `*Document last updated*` date. Do not edit capability requirements per slice: when every slice is
-   `passing`, run `python3 harness/scripts/archive-change.py "$FEATURE_DIR"` once to merge the
-   `specs/` deltas. Run
+2. Reconcile product requirements per rule `PRODUCT-DOCS` and record the
+   `## Product Requirement Reconciliation` table in `summary.md`. Update overview links in
+   `docs/product/product.md` only where navigation changes, and its `*Document last updated*` date.
+   Relocation never renews approvals or runtime evidence. Do not edit capability
+   requirements per slice: when every slice is `passing`, run
+   `python3 harness/scripts/archive-change.py "$FEATURE_DIR"` once to merge the `specs/` deltas. Run
    `python3 harness/scripts/check-product-docs.py --change-dir "$FEATURE_DIR" --summary "$FEATURE_DIR/summary.md"`.
-   Relocation never renews approvals or runtime evidence.
 3. When every feature in `feature_list.json` is `passing`, set the Harness Feature Tracker to
    `To be reviewed` in place (never move or rename the workspace); otherwise keep it `In Progress`.
    **Never** set `To be human reviewed`: only the evaluator does that, through `harness-evaluation`.
@@ -171,7 +162,7 @@ Test and Code Quality evidence; re-run only a command invalidated by a later rel
 `--stage "Clean Exit" --evidence "$FEATURE_DIR/session-handoff.md"`. Then apply rule `RETENTION`:
 cite every run the slice relies on by its full `.qa-artifacts/<run>` path in `summary.md`, and run
 `python3 harness/scripts/prune-harness-artifacts.py --apply`. A prune failure is reported in the
-handoff, not blocking. Never move the feature directory.
+handoff, not blocking.
 
 ### Stage 9 — Install App To Device
 

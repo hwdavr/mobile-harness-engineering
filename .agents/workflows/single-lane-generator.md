@@ -79,12 +79,11 @@ Gate: `check-stage-artifacts.sh --platform <android|ios> single-lane-generator u
 ### Stage 8 — Code Quality Fix
 
 Recording UI Verification triggers this gate per platform (agent hook; see
-`harness/scripts/lib/stage_gates.py`). When it records `Code Quality Fix` for every affected platform,
-the stage is done: spawn no implementer. Otherwise **INVOKE** `code-quality-fix`. Gate: each affected
-platform's format/static-analysis/lint commands (Android `ktlintCheck`, `detekt`, `lintDebug`; iOS
-`swiftlint`) and all custom check scripts (including the UI-framework "Registered design-system
-components" rule) exit 0. Record per platform with `python3 harness/scripts/run-stage-gate.py
-"$FEATURE_DIR" --stage "Code Quality Fix" --platform <android|ios>`.
+`harness/scripts/lib/stage_gates.py`): lint, the full source-rule bundle (`check-full-source-rules.sh`,
+including the UI-framework "Registered design-system components" rule), and `check-coverage.sh`
+(80% overall). When it records `Code Quality Fix` for every affected platform, the stage is done:
+spawn no implementer. Otherwise **INVOKE** `code-quality-fix`, fix root causes, and rerun
+`python3 harness/scripts/run-stage-gate.py "$FEATURE_DIR" --stage "Code Quality Fix" --platform <android|ios>`.
 
 ### Stage 9 — Product Document Update
 
@@ -95,13 +94,9 @@ python3 harness/scripts/archive-change.py "$FEATURE_DIR" --dry-run   # review th
 python3 harness/scripts/archive-change.py "$FEATURE_DIR"
 ```
 
-It appends ADDED requirements, replaces MODIFIED ones in place, deletes REMOVED ones, and sets
-`intent.md` to `Archived`. Archive only delivered, verified scope. Add a newly created capability
-to the product index; otherwise update the index only where its summary is stale.
-
-In `summary.md` add `## Product Requirement Reconciliation` with columns `Capability file`,
-`Existing claim reviewed`, `Disposition` (`Replace`, `Retire`, `Retain`, `Confirm unchanged`),
-`Current requirement location or retired status`, and `Evidence / qualification`.
+Archive only delivered, verified scope. Add a newly created capability to the product index;
+otherwise update the index only where its summary is stale. Record the
+`## Product Requirement Reconciliation` table in `summary.md` per rule `PRODUCT-DOCS`.
 
 ```bash
 python3 harness/scripts/check-product-docs.py --change-dir "$FEATURE_DIR" --summary "$FEATURE_DIR/summary.md"
@@ -130,12 +125,5 @@ feature-specific reason. Failure or no connected device is `--blocked`.
 | Behavior, scope, data, navigation, or state-inventory change | `harness-planning` Stage 1 (re-approval; the artifact hashes change) |
 | Visual design feedback | `harness-planning` Stage 2 |
 | Plan-only feedback or analyze inconsistency | `harness-planning` Stage 3 |
-| Compilation error | Stage 5 |
-| Conformance review changes requested or structural check fails | Stage 7 (fix in Stage 5) |
-| Selected test, CI suite, or coverage failure | Stage 6 (fix the implementation if needed) |
-| Quality check violation | Stage 8 (root cause; no suppressions) |
-| Install failure or no device | Stage 10 |
 
-## Human-in-the-loop confirmation points
-
-1. The per-state conformance review in Stage 7.
+Any other failure returns to the stage whose gate failed; fix root causes, never suppress.
