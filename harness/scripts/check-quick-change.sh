@@ -4,9 +4,13 @@
 #   The diff is the app's (<app> checkout, or HARNESS_PROJECT_ROOT); path scope, UI-file detection,
 #   and contract-code patterns come from <app>/harness/platform_adapter.py (QUICK_CHANGE).
 #   default     record is Approved/Archived, entry check complete, diff within lane scope
-#   --complete  additionally: Result filled with 'Self-check: pass', Archived, (behavior) every
+#   --complete  additionally: Result filled with 'Self-check: pass', Archived, (behavior, screen) every
 #               FR/AC in the specs/ delta present in the living capability file (archive-change.py ran),
-#               and (appearance) ui_verification.json with every state approved and PASS
+#               and (appearance, screen, behavior with screen edits) ui_verification.json with every
+#               state approved and PASS
+#   screen      a low-risk new screen: one forward route, existing data layer, registered components;
+#               root/auth navigation, deep links, new nav hosts, and new data-layer files are rejected
+#               (patterns: the adapter's QUICK_CHANGE.SCREEN_*), and its journey must be registered
 set -euo pipefail
 
 . "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib/platform.sh"
@@ -29,7 +33,9 @@ QC = ADAPTER.QUICK_CHANGE
 LANGUAGE = ADAPTER.LANGUAGE
 MAX_PROD_KT = 5            # production source files: refactor, bug-fix, appearance
 MAX_PROD_KT_BEHAVIOR = 12  # behavior (may touch existing screens)
+MAX_PROD_KT_SCREEN = 15    # screen (a low-risk new screen)
 MAX_NEW_ACS = 3
+MAX_NEW_ACS_SCREEN = 5
 ENTRY_ITEMS = 6
 RULE_IDS = ("ARCH", "IMPL", "TEST", "SUI", "L10N", "NAV", "API", "OBS", "ANL", "SEC")
 NEVER_REQUIRED = ("NAV", "API", "SEC")
@@ -39,7 +45,11 @@ ALLOWED = QC.ALLOWED + [
     re.compile(r"^docs/product/requirements/[^/]+\.md$"),
 ]
 EXTRA_ALLOWED = QC.EXTRA_ALLOWED
-KINDS = ("refactor", "behavior", "bug-fix", "test-only", "appearance")
+KINDS = ("refactor", "behavior", "bug-fix", "test-only", "appearance", "screen")
+SPEC_KINDS = ("behavior", "screen")      # one specs/ delta, Approach, Rule Applicability
+VISUAL_KINDS = ("appearance", "screen")  # design source, ui_verification.json at close
+SCREEN = {name: getattr(QC, name, None) for name in
+          ("SCREEN_NAV_CODE", "SCREEN_FORBIDDEN_ADDED", "SCREEN_ROOT_NAV", "SCREEN_NEW_FILE_FORBIDDEN")}
 CONTRACT_PATH = QC.CONTRACT_PATH
 CONTRACT_CODE = QC.CONTRACT_CODE
 AC_ID = re.compile(r"^#### Scenario:\s*(AC-\d+)", re.M)
@@ -128,16 +138,21 @@ elif kind in ("refactor", "test-only", "appearance"):
         fail(f"a {kind} must declare 'Scenario Affected: None — {kind}'")
     if specs:
         fail(f"a {kind} must not have specs/ deltas")
-elif kind in ("behavior", "bug-fix"):
+elif kind in ("behavior", "bug-fix", "screen"):
     if not re.search(r"[\w-]+\.md#AC-\d+", scenario):
         fail(f"a {kind} must cite '<capability>.md#AC-###' under Scenario Affected")
     if not (re.search(r"\bRED:", tests) and re.search(r"\bGREEN:", tests)):
         fail(f"a {kind} must record 'RED:' and 'GREEN:' runs under Tests")
     if kind == "bug-fix" and specs:
         fail("a bug-fix restores specified behavior and must not have specs/ deltas")
-if kind == "behavior":
+max_new_acs = MAX_NEW_ACS_SCREEN if kind == "screen" else MAX_NEW_ACS
+never_required = ("API", "SEC") if kind == "screen" else NEVER_REQUIRED
+if kind == "screen" and None in SCREEN.values():
+    missing = ", ".join(k for k, v in SCREEN.items() if v is None)
+    fail(f"the {os.environ['HARNESS_PLATFORM']} adapter has no screen-kind support ({missing}); use harness-planning")
+if kind in SPEC_KINDS:
     if len(specs) != 1:
-        fail(f"a behavior change needs exactly one specs/<capability>.md delta (found {len(specs)})")
+        fail(f"a {kind} change needs exactly one specs/<capability>.md delta (found {len(specs)})")
     for p in specs:
         d = p.read_text()
         if "## REMOVED Requirements" in d:
@@ -153,18 +168,18 @@ if kind == "behavior":
             fail(f"specs/{p.name}: living capability file {living.relative_to(root)} not found")
         else:
             new_acs = set(AC_ID.findall(d)) - set(AC_ID.findall(living.read_text()))
-            if len(new_acs) > MAX_NEW_ACS:
-                fail(f"specs/{p.name}: adds {len(new_acs)} new scenarios ({', '.join(sorted(new_acs))}); limit {MAX_NEW_ACS}")
+            if len(new_acs) > max_new_acs:
+                fail(f"specs/{p.name}: adds {len(new_acs)} new scenarios ({', '.join(sorted(new_acs))}); limit {max_new_acs}")
     approach = section(text, "## Approach")
     if approach is None:
-        fail("a behavior change must record '## Approach' (data flow, UiState/event changes, components)")
+        fail(f"a {kind} change must record '## Approach' (data flow, UiState/event changes, components)")
     else:
         filled = [l for l in approach.splitlines() if re.match(r"\s*-\s+\S", l) and "<" not in l]
         if not filled:
             fail("'## Approach' has no filled bullet; replace the <placeholders>")
     rules = section(text, "## Rule Applicability")
     if rules is None:
-        fail("a behavior change must record '## Rule Applicability' with all ten rows")
+        fail(f"a {kind} change must record '## Rule Applicability' with all ten rows")
     else:
         for rid in RULE_IDS:
             m = re.search(rf"^\|\s*{rid}\s*\|\s*([^|]*)\|", rules, re.M)
@@ -174,13 +189,38 @@ if kind == "behavior":
             decision = m.group(1).strip()
             if not re.match(r"(Required|Not applicable — \S|Exception — approved by \S)", decision):
                 fail(f"Rule Applicability {rid}: decision must be Required, 'Not applicable — <reason>', or 'Exception — approved by <user/date>' (found '{decision}')")
-            elif rid in NEVER_REQUIRED and decision.startswith(("Required", "Exception")):
+            elif rid in never_required and decision.startswith(("Required", "Exception")):
                 fail(f"Rule Applicability {rid} is {decision.split()[0]}; that change is outside quick-change scope")
 shared_approved = False
-if kind == "appearance":
+def check_design_source(what):
     src_m = re.search(r"^\*\*Design source\*\*:\s*(.*)$", text, re.M)
     if not src_m or not src_m.group(1).strip() or "<" in src_m.group(1):
-        fail("an appearance change must name its '**Design source**:' (frame + node IDs, approved contract state, or design system)")
+        fail(f"{what} must name its '**Design source**:' (frame + node IDs, approved contract state, or design system)")
+
+def check_ui_verification(what):
+    report = change_dir / "ui_verification.json"
+    try:
+        states = json.loads(report.read_text()).get("state_results") or []
+    except (OSError, ValueError, AttributeError):
+        states = None
+    if not states:
+        fail(f"{what} needs ui_verification.json with state_results (run ui-verification)")
+        return
+    for st in states:
+        if st.get("review_decision") != "approved" or st.get("result") != "PASS":
+            fail(f"ui_verification.json state '{st.get('state_id', '?')}' is not approved and PASS")
+
+if kind in VISUAL_KINDS:
+    check_design_source(f"a {kind} change")
+if kind == "screen":
+    journey_m = re.search(r"^\*\*Journey\*\*:\s*`?([A-Z0-9][A-Z0-9-]*)`?\s*$", text, re.M)
+    registry = root / "docs/product/journey-registry.yaml"
+    if not journey_m:
+        fail("a screen change must name its production journey: '**Journey**: <J-…-id>' registered in docs/product/journey-registry.yaml")
+    elif not registry.is_file() or not re.search(rf"^\s*-\s*id:\s*{re.escape(journey_m.group(1))}\s*$",
+                                                   registry.read_text(), re.M):
+        fail(f"journey {journey_m.group(1)} is not registered in docs/product/journey-registry.yaml")
+if kind == "appearance":
     diffs = section(text, "## Differences")
     if diffs is None:
         fail("an appearance change must record '## Differences' (reference value → current code value)")
@@ -195,7 +235,7 @@ if complete:
         fail("Result must record gate commands, exit codes, and test counts")
     if not status.startswith("Archived"):
         fail("--complete requires **Status**: Archived")
-    if kind == "behavior":
+    if kind in SPEC_KINDS:
         for p in specs:
             living = root / "docs/product/requirements" / p.name
             if not living.is_file():
@@ -207,18 +247,8 @@ if complete:
                      f"run archive-change.py instead of setting Archived by hand")
     if not re.search(r"Self-check:\s*pass\b", result, re.I):
         fail("Result must record 'Self-check: pass' (Stage 3 diff self-check)")
-    if kind == "appearance":
-        report = change_dir / "ui_verification.json"
-        try:
-            states = json.loads(report.read_text()).get("state_results") or []
-        except (OSError, ValueError, AttributeError):
-            states = None
-        if not states:
-            fail("an appearance change needs ui_verification.json with state_results (run ui-verification)")
-        else:
-            for st in states:
-                if st.get("review_decision") != "approved" or st.get("result") != "PASS":
-                    fail(f"ui_verification.json state '{st.get('state_id', '?')}' is not approved and PASS")
+    if kind in VISUAL_KINDS:
+        check_ui_verification(f"a {kind} change")
 
 # --- diff scope ---
 if base is None:
@@ -236,11 +266,27 @@ changed |= set(git("ls-files", "--others", "--exclude-standard").stdout.split())
 def on_base(path):
     return git("cat-file", "-e", f"{mb}:{path}", check=False).returncode == 0
 
+def new_matches(pattern, path, src):
+    """Matches of pattern that occur more often now than on the base (a rewrite of an existing line is not new)."""
+    before = git("show", f"{mb}:{path}", check=False).stdout if on_base(path) else ""
+    counts = {}
+    for m in pattern.finditer(before):
+        counts[m.group(0)] = counts.get(m.group(0), 0) + 1
+    grown = []
+    for m in pattern.finditer(src):
+        if counts.get(m.group(0), 0):
+            counts[m.group(0)] -= 1
+        else:
+            grown.append(m.group(0))
+    return grown
+
 prod_kt = []
 ui_files = []
 for path in sorted(changed):
     if any(p.search(path) for p in EXTRA_ALLOWED.get(kind, [])):
         continue
+    if kind == "screen" and path == "docs/product/journey-registry.yaml":
+        continue  # single-repo layout: the screen registers its journey
     if not any(p.search(path) for p in ALLOWED):
         scope = QC.SCOPE.format(extra=QC.EXTRA_LABELS.get(kind, ""))
         fail(f"{path}: outside quick-change scope (only {scope}, .scratch, living requirements)")
@@ -251,6 +297,14 @@ for path in sorted(changed):
         prod_kt.append(path)
         f = app_root / path
         src = f.read_text() if f.is_file() else ""
+        if kind == "screen" and None not in SCREEN.values():
+            if SCREEN["SCREEN_ROOT_NAV"].search(path):
+                fail(f"{path}: root or auth navigation; a new screen is reached from an existing screen (use harness-planning)")
+            if not on_base(path) and SCREEN["SCREEN_NEW_FILE_FORBIDDEN"].search(path):
+                fail(f"{path}: new data-layer file; a screen change uses existing repositories (use harness-planning)")
+            grown = new_matches(SCREEN["SCREEN_FORBIDDEN_ADDED"], path, src)
+            if grown:
+                fail(f"{path}: adds {grown[0]}; a new screen gets one forward route, no new host, start destination, or deep link")
         if kind == "appearance":
             if not QC.appearance_path_ok(path):
                 fail(f"{path}: {QC.APPEARANCE_PATH_MESSAGE}")
@@ -264,22 +318,31 @@ for path in sorted(changed):
             else:
                 ui_files.append(path)
         elif QC.is_ui_source(src):
-            if kind != "behavior":
+            if kind == "screen":
+                ui_files.append(path)
+            elif kind != "behavior":
                 fail(f"{path}: {QC.CONTAINS_UI}")
             elif not on_base(path):
                 fail(f"{path}: {QC.NEW_UI_FILE}")
             else:
                 ui_files.append(path)
-        m = CONTRACT_CODE.search(src)
-        if m:
-            fail(f"{path}: contains {m.group(0)}; {QC.CONTRACT_CODE_SCOPE}")
+        hits = [m.group(0) for m in CONTRACT_CODE.finditer(src)]
+        if kind == "screen" and SCREEN["SCREEN_NAV_CODE"] is not None:
+            hits = [h for h in hits if not SCREEN["SCREEN_NAV_CODE"].search(h)]  # existing host; additions checked above
+        if hits:
+            fail(f"{path}: contains {hits[0]}; {QC.CONTRACT_CODE_SCOPE}")
 if kind == "test-only" and prod_kt:
     fail(f"a test-only change must not modify production code ({len(prod_kt)} file(s))")
-limit = MAX_PROD_KT_BEHAVIOR if kind == "behavior" else MAX_PROD_KT
+limit = {"behavior": MAX_PROD_KT_BEHAVIOR, "screen": MAX_PROD_KT_SCREEN}.get(kind, MAX_PROD_KT)
 if len(prod_kt) > limit:
     fail(f"{len(prod_kt)} production {LANGUAGE} files changed (limit {limit})")
 if ui_files and not re.search(r"structur", tests, re.I):
     fail(f"existing-screen UI changes need a {QC.STRUCTURAL_TEST} listed under Tests")
+if kind == "behavior" and ui_files:
+    # Every visible UI change gets the conformance review, not only appearance and screen changes.
+    check_design_source("a behavior change that edits a screen")
+    if complete:
+        check_ui_verification("a behavior change that edits a screen")
 
 if errors:
     for e in errors:

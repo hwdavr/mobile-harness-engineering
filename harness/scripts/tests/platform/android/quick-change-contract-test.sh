@@ -20,6 +20,7 @@ write_intent() {
   local RA=""
   [ "$3" = behavior ] && RA="$RA_TABLE"
   [ "$3" = appearance ] && RA="$APPEARANCE_BLOCK"
+  [ "$3" = screen ] && RA="$SCREEN_BLOCK"
   local tests="${6:-- \`EditorViewModelTest.rule\` — preserved behavior
   - GREEN: testDebugUnitTest → 12 passed}"
   cat > "$1/intent.md" <<MD
@@ -65,6 +66,8 @@ RED_GREEN='- `EditorViewModelTest.rule` — AC-004
   - GREEN: testDebugUnitTest → 12 passed'
 OK="Approved — user, 2026-11-15"
 RA_TABLE='
+**Design source**: design system (Component Registry)
+
 ## Rule Applicability
 
 | Rule ID | Decision | Reason |
@@ -93,6 +96,30 @@ APPEARANCE_BLOCK='
 | State | Element | Reference value | Current code value | File |
 |---|---|---|---|---|
 | default | toolbar gap | 16dp (`spacing.md`) | 12dp | `EditorScreen.kt` |
+'
+SCREEN_BLOCK='
+**Design source**: design system (Component Registry)
+**Journey**: J-DETAIL-ANDROID
+
+## Rule Applicability
+
+| Rule ID | Decision | Reason |
+|---|---|---|
+| ARCH | Required | layers |
+| IMPL | Required | branches |
+| TEST | Required | tests |
+| SUI | Required | new screen |
+| L10N | Required | copy |
+| NAV | Required | one forward route from Editor |
+| API | Not applicable — no API | |
+| OBS | Not applicable — no boundary | |
+| ANL | Not applicable — analytics: none | |
+| SEC | Not applicable — no security boundary | |
+
+## Approach
+
+- DetailViewModel reads the existing repository; Editor routes to Detail
+- Detail uses registered components only
 '
 STRUCT_TESTS='- `EditorStructureTest.default` — structural check of tags
   - GREEN: testDebugUnitTest → 12 passed'
@@ -256,7 +283,8 @@ expect_pass "$C" --base main
 echo "class EditorViewModel { val x = 2 }" > "$R/app/src/main/java/a/ui/EditorViewModel.kt"
 expect_fail "test-only change must not modify production" "$C" --base main
 
-# 8. behavior on existing screens: existing Composable + strings pass with a structural test;
+# 8. behavior on existing screens: existing UI view + strings pass with a structural test and a design
+#    source, and close only with an approved ui_verification.json;
 #    new Composable file, NavHost, missing structural test, and >12 files fail; refactor still may not
 R="$(new_repo ui)"; C="$R/.scratch/2026-11-15-qc-1"
 git -C "$R" checkout -q main
@@ -268,6 +296,16 @@ printf '@Composable\nfun EditorScreen() { Toggle() }\n' > "$R/app/src/main/java/
 mkdir -p "$R/app/src/main/res/values"; echo "<resources/>" > "$R/app/src/main/res/values/strings.xml"
 write_intent "$C" "$OK" behavior "drawing.md#AC-010" "[x]" "$UI_TESTS"
 expect_pass "$C" --base main
+sed -i.bak '/^\*\*Design source\*\*/d' "$C/intent.md"; rm -f "$C/intent.md.bak"
+expect_fail "a behavior change that edits a screen must name its '\*\*Design source" "$C" --base main
+write_intent "$C" "$OK" behavior "drawing.md#AC-010" "[x]" "$UI_TESTS"
+printf 'Self-check: pass\n' >> "$C/intent.md"
+sed -i.bak 's/^\*\*Status\*\*:.*/**Status**: Archived — 2026-12-04/' "$C/intent.md"; rm -f "$C/intent.md.bak"
+expect_fail "a behavior change that edits a screen needs ui_verification.json" "$C" --base main --complete
+printf '{"state_results": [{"state_id": "default", "review_decision": "approved", "result": "PASS"}]}' > "$C/ui_verification.json"
+if "$SCRIPT" "$C" --base main --complete 2>&1 | grep -q "edits a screen needs ui_verification"; then fail "an approved review must satisfy the behavior UI check"; fi
+rm "$C/ui_verification.json"
+write_intent "$C" "$OK" behavior "drawing.md#AC-010" "[x]" "$UI_TESTS"
 write_intent "$C" "$OK" behavior "drawing.md#AC-010" "[x]" "$RED_GREEN"
 expect_fail "structural semantics test" "$C" --base main
 write_intent "$C" "$OK" behavior "drawing.md#AC-010" "[x]" "$UI_TESTS"
@@ -353,4 +391,60 @@ echo "class EditorViewModel { val x = 2 }" > "$A/app/src/main/java/a/ui/EditorVi
 (cd "$A" && expect_fail "test-only change must not modify production" "$C" --base main) || exit 1
 HARNESS_PROJECT_ROOT="$A" expect_fail "test-only change must not modify production" "$C" --base main
 
-echo "PASS: quick-change contract (refactor, behavior incl. existing-screen UI, appearance, bug-fix, test-only, and data-logic changes accepted; record, scope, contract-code, file-cap, delta, scenario-count, Rule Applicability, Approach, design-source, Differences, logic-file, theme-approval, ui_verification, central-spec merge, structural-test, RED/GREEN, and test-only violations rejected)."
+# 11. screen: a low-risk new screen (new view + ViewModel, one destination added to an existing host,
+#     registered journey, NAV Required) passes; a missing or unregistered journey, a new host,
+#     startDestination, root/auth navigation, a new data-layer file, API Required, >5 new
+#     scenarios, >15 files, and a close without ui_verification.json fail
+R="$(new_repo screen)"; C="$R/.scratch/2026-12-04-qc-1"
+git -C "$R" checkout -q main
+printf '@Composable\nfun EditorHost() {\n    NavHost(nav, startDestination = \"editor\") {\n        composable(\"editor\") { EditorScreen() }\n    }\n}\n' > "$R/app/src/main/java/a/ui/EditorHost.kt"
+mkdir -p "$(dirname "$R/app/src/main/java/a/MainActivity.kt")"; echo "// app entry" > "$R/app/src/main/java/a/MainActivity.kt"
+mkdir -p "$R/docs/product"; printf 'journeys:\n  - id: J-DETAIL-ANDROID\n    platform: android\n' > "$R/docs/product/journey-registry.yaml"
+git -C "$R" add -A; git -C "$R" commit -qm host
+git -C "$R" checkout -qB work main
+mkdir -p "$(dirname "$R/app/src/main/java/a/ui/DetailScreen.kt")" "$(dirname "$R/app/src/main/java/a/data/DetailRepository.kt")" "$C/specs"
+added "$C/specs/drawing.md" 1 4
+printf '@Composable\nfun EditorHost() {\n    NavHost(nav, startDestination = \"editor\") {\n        composable(\"editor\") { EditorScreen() }\n        composable(\"detail\") { DetailScreen() }\n    }\n}\n' > "$R/app/src/main/java/a/ui/EditorHost.kt"
+printf '@Composable\nfun DetailScreen() {}\n' > "$R/app/src/main/java/a/ui/DetailScreen.kt"
+echo "class DetailViewModel" > "$R/app/src/main/java/a/ui/DetailViewModel.kt"
+mkdir -p "$R/app/src/main/res/values"; echo "<resources/>" > "$R/app/src/main/res/values/strings.xml"
+write_intent "$C" "$OK" screen "drawing.md#AC-010" "[x]" "$UI_TESTS"
+expect_pass "$C" --base main
+write_intent "$C" "$OK" screen "drawing.md#AC-010" "[x]" "$RED_GREEN"
+expect_fail "structural semantics test" "$C" --base main
+write_intent "$C" "$OK" screen "drawing.md#AC-010" "[x]" "$UI_TESTS"
+sed -i.bak 's/^\*\*Journey\*\*:.*/**Journey**: J-NOPE/' "$C/intent.md"
+expect_fail "J-NOPE is not registered" "$C" --base main
+sed -i.bak '/^\*\*Journey\*\*/d' "$C/intent.md"
+expect_fail "must name its production journey" "$C" --base main
+write_intent "$C" "$OK" screen "drawing.md#AC-010" "[x]" "$UI_TESTS"
+sed -i.bak 's/^| API | Not applicable — no API |/| API | Required |/' "$C/intent.md"
+expect_fail "API is Required" "$C" --base main
+write_intent "$C" "$OK" screen "drawing.md#AC-010" "[x]" "$UI_TESTS"
+printf '@Composable\nfun Other() { NavHost(nav, startDestination = \"x\") {} }\n' > "$R/app/src/main/java/a/ui/Other.kt"
+expect_fail "adds NavHost(" "$C" --base main
+rm "$R/app/src/main/java/a/ui/Other.kt"
+sed -i.bak 's/startDestination = "editor"/startDestination = "detail"/' "$R/app/src/main/java/a/ui/EditorHost.kt"; rm -f "$R/app/src/main/java/a/ui/EditorHost.kt.bak"
+expect_fail "adds startDestination" "$C" --base main
+printf '@Composable\nfun EditorHost() {\n    NavHost(nav, startDestination = \"editor\") {\n        composable(\"editor\") { EditorScreen() }\n        composable(\"detail\") { DetailScreen() }\n    }\n}\n' > "$R/app/src/main/java/a/ui/EditorHost.kt"
+printf '@Composable\nfun EditorHost() {\n    NavHost(nav, startDestination = \"editor\") {\n        composable(\"editor\") { EditorScreen() }\n        composable(\"detail\", deepLinks = listOf(navDeepLink { uriPattern = \"app://d\" })) { DetailScreen() }\n    }\n}\n' > "$R/app/src/main/java/a/ui/EditorHost.kt"
+expect_fail "adds deepLinks" "$C" --base main
+printf '@Composable\nfun EditorHost() {\n    NavHost(nav, startDestination = \"editor\") {\n        composable(\"editor\") { EditorScreen() }\n        composable(\"detail\") { DetailScreen() }\n    }\n}\n' > "$R/app/src/main/java/a/ui/EditorHost.kt"
+echo "class MainActivity { val route = 1 }" > "$R/app/src/main/java/a/MainActivity.kt"
+expect_fail "root or auth navigation" "$C" --base main
+git -C "$R" checkout -q -- "app/src/main/java/a/MainActivity.kt"
+echo "class DetailRepository" > "$R/app/src/main/java/a/data/DetailRepository.kt"
+expect_fail "new data-layer file" "$C" --base main
+rm "$R/app/src/main/java/a/data/DetailRepository.kt"
+added "$C/specs/drawing.md" 1 6
+expect_fail "limit 5" "$C" --base main
+added "$C/specs/drawing.md" 1 4
+for i in $(seq 1 13); do echo "class S$i" > "$R/app/src/main/java/a/ui/S$i.kt"; done
+expect_fail "limit 15" "$C" --base main
+rm "$R"/app/src/main/java/a/ui/S*.kt
+expect_pass "$C" --base main
+printf 'Self-check: pass\n' >> "$C/intent.md"
+sed -i.bak 's/^\*\*Status\*\*:.*/**Status**: Archived — 2026-12-04/' "$C/intent.md"
+expect_fail "screen change needs ui_verification.json" "$C" --base main --complete
+
+echo "PASS: quick-change contract (refactor, behavior incl. existing-screen UI, low-risk new screen, appearance, bug-fix, test-only, and data-logic changes accepted; record, scope, contract-code, file-cap, delta, scenario-count, Rule Applicability, Approach, design-source, Differences, logic-file, theme-approval, ui_verification, central-spec merge, structural-test, RED/GREEN, and test-only violations rejected)."

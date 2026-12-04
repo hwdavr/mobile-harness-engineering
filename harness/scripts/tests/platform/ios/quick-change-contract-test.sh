@@ -26,6 +26,7 @@ write_intent() {
   local RA=""
   [ "$3" = behavior ] && RA="$RA_TABLE"
   [ "$3" = appearance ] && RA="$APPEARANCE_BLOCK"
+  [ "$3" = screen ] && RA="$SCREEN_BLOCK"
   local tests="${6:-- \`EditorViewModelTest.rule\` — preserved behavior
   - GREEN: testDebugUnitTest → 12 passed}"
   cat > "$1/intent.md" <<MD
@@ -71,6 +72,8 @@ RED_GREEN='- `EditorViewModelTest.rule` — AC-004
   - GREEN: testDebugUnitTest → 12 passed'
 OK="Approved — user, 2026-11-15"
 RA_TABLE='
+**Design source**: design system (Component Registry)
+
 ## Rule Applicability
 
 | Rule ID | Decision | Reason |
@@ -99,6 +102,30 @@ APPEARANCE_BLOCK='
 | State | Element | Reference value | Current code value | File |
 |---|---|---|---|---|
 | default | toolbar gap | 16dp (`spacing.md`) | 12dp | `EditorScreen.swift` |
+'
+SCREEN_BLOCK='
+**Design source**: design system (Component Registry)
+**Journey**: J-DETAIL-IOS
+
+## Rule Applicability
+
+| Rule ID | Decision | Reason |
+|---|---|---|
+| ARCH | Required | layers |
+| IMPL | Required | branches |
+| TEST | Required | tests |
+| SUI | Required | new screen |
+| L10N | Required | copy |
+| NAV | Required | one forward route from Editor |
+| API | Not applicable — no API | |
+| OBS | Not applicable — no boundary | |
+| ANL | Not applicable — analytics: none | |
+| SEC | Not applicable — no security boundary | |
+
+## Approach
+
+- DetailViewModel reads the existing repository; Editor routes to Detail
+- Detail uses registered components only
 '
 STRUCT_TESTS='- `EditorStructureTest.default` — structural check of tags
   - GREEN: testDebugUnitTest → 12 passed'
@@ -262,7 +289,8 @@ expect_pass "$C" --base main
 echo "final class EditorViewModel { let x = 2 }" > "$R/${APP_TARGET}/ViewModels/EditorViewModel.swift"
 expect_fail "test-only change must not modify production" "$C" --base main
 
-# 8. behavior on existing screens: existing Composable + strings pass with a structural test;
+# 8. behavior on existing screens: existing UI view + strings pass with a structural test and a design
+#    source, and close only with an approved ui_verification.json;
 #    new SwiftUI view file, NavigationStack, missing structural test, and >12 files fail; refactor still may not
 R="$(new_repo ui)"; C="$R/.scratch/2026-11-15-qc-1"
 git -C "$R" checkout -q main
@@ -274,6 +302,16 @@ printf 'struct EditorScreen: View {\n    var body: some View { Toggle() }\n}\n' 
 echo "{}" > "$R/${APP_TARGET}/Localizable.xcstrings"
 write_intent "$C" "$OK" behavior "drawing.md#AC-010" "[x]" "$UI_TESTS"
 expect_pass "$C" --base main
+sed -i.bak '/^\*\*Design source\*\*/d' "$C/intent.md"; rm -f "$C/intent.md.bak"
+expect_fail "a behavior change that edits a screen must name its '\*\*Design source" "$C" --base main
+write_intent "$C" "$OK" behavior "drawing.md#AC-010" "[x]" "$UI_TESTS"
+printf 'Self-check: pass\n' >> "$C/intent.md"
+sed -i.bak 's/^\*\*Status\*\*:.*/**Status**: Archived — 2026-12-04/' "$C/intent.md"; rm -f "$C/intent.md.bak"
+expect_fail "a behavior change that edits a screen needs ui_verification.json" "$C" --base main --complete
+printf '{"state_results": [{"state_id": "default", "review_decision": "approved", "result": "PASS"}]}' > "$C/ui_verification.json"
+if "$SCRIPT" "$C" --base main --complete 2>&1 | grep -q "edits a screen needs ui_verification"; then fail "an approved review must satisfy the behavior UI check"; fi
+rm "$C/ui_verification.json"
+write_intent "$C" "$OK" behavior "drawing.md#AC-010" "[x]" "$UI_TESTS"
 write_intent "$C" "$OK" behavior "drawing.md#AC-010" "[x]" "$RED_GREEN"
 expect_fail "structural accessibility test" "$C" --base main
 write_intent "$C" "$OK" behavior "drawing.md#AC-010" "[x]" "$UI_TESTS"
@@ -359,4 +397,57 @@ echo "final class EditorViewModel { let x = 2 }" > "$A/${APP_TARGET}/ViewModels/
 (cd "$A" && expect_fail "test-only change must not modify production" "$C" --base main) || exit 1
 HARNESS_PROJECT_ROOT="$A" expect_fail "test-only change must not modify production" "$C" --base main
 
-echo "PASS: quick-change contract (refactor, behavior incl. existing-screen UI, appearance, bug-fix, test-only, and data-logic changes accepted; record, scope, contract-code, file-cap, delta, scenario-count, Rule Applicability, Approach, design-source, Differences, logic-file, theme-approval, ui_verification, central-spec merge, structural-test, RED/GREEN, and test-only violations rejected)."
+# 11. screen: a low-risk new screen (new view + ViewModel, one destination added to an existing host,
+#     registered journey, NAV Required) passes; a missing or unregistered journey, a new host,
+#     .onOpenURL, root/auth navigation, a new data-layer file, API Required, >5 new
+#     scenarios, >15 files, and a close without ui_verification.json fail
+R="$(new_repo screen)"; C="$R/.scratch/2026-12-04-qc-1"
+git -C "$R" checkout -q main
+printf 'struct EditorHost: View {\n    var body: some View {\n        NavigationStack { EditorScreen() }\n    }\n}\n' > "$R/${APP_TARGET}/Views/EditorHost.swift"
+mkdir -p "$(dirname "$R/${APP_TARGET}/${APP_TARGET}App.swift")"; echo "// app entry" > "$R/${APP_TARGET}/${APP_TARGET}App.swift"
+mkdir -p "$R/docs/product"; printf 'journeys:\n  - id: J-DETAIL-IOS\n    platform: ios\n' > "$R/docs/product/journey-registry.yaml"
+git -C "$R" add -A; git -C "$R" commit -qm host
+git -C "$R" checkout -qB work main
+mkdir -p "$(dirname "$R/${APP_TARGET}/Views/DetailScreen.swift")" "$(dirname "$R/${APP_TARGET}/Data/DetailRepository.swift")" "$C/specs"
+added "$C/specs/drawing.md" 1 4
+printf 'struct EditorHost: View {\n    var body: some View {\n        NavigationStack { EditorScreen().navigationDestination(for: Int.self) { _ in DetailScreen() } }\n    }\n}\n' > "$R/${APP_TARGET}/Views/EditorHost.swift"
+printf 'struct DetailScreen: View {\n    var body: some View { EmptyView() }\n}\n' > "$R/${APP_TARGET}/Views/DetailScreen.swift"
+echo "final class DetailViewModel" > "$R/${APP_TARGET}/ViewModels/DetailViewModel.swift"
+echo "{}" > "$R/${APP_TARGET}/Localizable.xcstrings"
+write_intent "$C" "$OK" screen "drawing.md#AC-010" "[x]" "$UI_TESTS"
+expect_pass "$C" --base main
+write_intent "$C" "$OK" screen "drawing.md#AC-010" "[x]" "$RED_GREEN"
+expect_fail "structural accessibility test" "$C" --base main
+write_intent "$C" "$OK" screen "drawing.md#AC-010" "[x]" "$UI_TESTS"
+sed -i.bak 's/^\*\*Journey\*\*:.*/**Journey**: J-NOPE/' "$C/intent.md"
+expect_fail "J-NOPE is not registered" "$C" --base main
+sed -i.bak '/^\*\*Journey\*\*/d' "$C/intent.md"
+expect_fail "must name its production journey" "$C" --base main
+write_intent "$C" "$OK" screen "drawing.md#AC-010" "[x]" "$UI_TESTS"
+sed -i.bak 's/^| API | Not applicable — no API |/| API | Required |/' "$C/intent.md"
+expect_fail "API is Required" "$C" --base main
+write_intent "$C" "$OK" screen "drawing.md#AC-010" "[x]" "$UI_TESTS"
+printf 'struct Other: View {\n    var body: some View { NavigationStack { EmptyView() } }\n}\n' > "$R/${APP_TARGET}/Views/Other.swift"
+expect_fail "adds NavigationStack" "$C" --base main
+rm "$R/${APP_TARGET}/Views/Other.swift"
+printf 'struct EditorHost: View {\n    var body: some View {\n        NavigationStack { EditorScreen().navigationDestination(for: Int.self) { _ in DetailScreen() } }\n            .onOpenURL { _ in }\n    }\n}\n' > "$R/${APP_TARGET}/Views/EditorHost.swift"
+expect_fail "adds .onOpenURL" "$C" --base main
+printf 'struct EditorHost: View {\n    var body: some View {\n        NavigationStack { EditorScreen().navigationDestination(for: Int.self) { _ in DetailScreen() } }\n    }\n}\n' > "$R/${APP_TARGET}/Views/EditorHost.swift"
+echo "struct App { let route = 1 }" > "$R/${APP_TARGET}/${APP_TARGET}App.swift"
+expect_fail "root or auth navigation" "$C" --base main
+git -C "$R" checkout -q -- "${APP_TARGET}/${APP_TARGET}App.swift"
+echo "final class DetailRepository" > "$R/${APP_TARGET}/Data/DetailRepository.swift"
+expect_fail "new data-layer file" "$C" --base main
+rm "$R/${APP_TARGET}/Data/DetailRepository.swift"
+added "$C/specs/drawing.md" 1 6
+expect_fail "limit 5" "$C" --base main
+added "$C/specs/drawing.md" 1 4
+for i in $(seq 1 13); do echo "final class S$i" > "$R/${APP_TARGET}/Views/S$i.swift"; done
+expect_fail "limit 15" "$C" --base main
+rm "$R"/${APP_TARGET}/Views/S*.swift
+expect_pass "$C" --base main
+printf 'Self-check: pass\n' >> "$C/intent.md"
+sed -i.bak 's/^\*\*Status\*\*:.*/**Status**: Archived — 2026-12-04/' "$C/intent.md"
+expect_fail "screen change needs ui_verification.json" "$C" --base main --complete
+
+echo "PASS: quick-change contract (refactor, behavior incl. existing-screen UI, low-risk new screen, appearance, bug-fix, test-only, and data-logic changes accepted; record, scope, contract-code, file-cap, delta, scenario-count, Rule Applicability, Approach, design-source, Differences, logic-file, theme-approval, ui_verification, central-spec merge, structural-test, RED/GREEN, and test-only violations rejected)."

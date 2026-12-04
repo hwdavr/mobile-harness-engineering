@@ -42,7 +42,7 @@ Before any task, identify its type and platform(s), read the matching workflow o
 |-----------|----------------------|
 | New feature, or enhancement beyond the quick-change entry check (Specify picks the lane) | `.agents/workflows/harness-planning.md` |
 | Bug, crash, regression, or unexpected behavior | `.agents/skills/bug-fixing/SKILL.md` |
-| Refactor, logic bug fix, test-only, bounded behavior, or appearance-only change passing its entry check (one app) | `.agents/workflows/quick-change.md` |
+| Refactor, logic bug fix, test-only, bounded behavior, appearance-only change, or low-risk new screen passing its entry check (one app) | `.agents/workflows/quick-change.md` |
 | Implement an approved single-lane feature | `.agents/workflows/single-lane-generator.md` |
 | Next slice of an approved sliced-lane feature | `.agents/workflows/sliced-lane-generator.md` |
 | Sliced-lane evaluator findings (`To be fixed`) | `.agents/workflows/harness-fix.md` |
