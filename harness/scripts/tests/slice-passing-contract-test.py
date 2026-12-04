@@ -1,0 +1,117 @@
+#!/usr/bin/env python3
+"""Contract test for check-slice-passing.py (the sliced-lane Strict Verification Gate).
+
+Invariant: a slice may be set to `passing` only when its Test evidence was recorded on the app's
+current source and every evidence checker it owns exits 0; a stale Test receipt, a missing one, or any
+failing checker is never a pass, and every check runs so the output lists every failure.
+
+The three evidence checkers are stubs that log their arguments, so the test needs no app or device.
+"""
+
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+SCRIPTS = Path(__file__).resolve().parents[1]
+WS = ".scratch/2026-12-04-demo"
+CHECKERS = ("check-acceptance-test-traceability.sh", "check-platform-evidence.sh",
+            "check-visual-evidence-contract.sh")
+STUB = r'''#!/bin/sh
+echo "$(basename "$0") $*" >> "$STUB_LOG"
+case " $STUB_FAIL " in *" $(basename "$0") "*) echo "FAIL: TC-US-1-01 has no successful evidence"; exit 1;; esac
+echo "PASS"
+'''
+
+
+class SlicePassingTest(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory(prefix="slice-passing-")
+        self.root = Path(self.temp.name).resolve()
+        scripts = self.root / "harness/scripts"
+        shutil.copytree(SCRIPTS / "lib", scripts / "lib")
+        shutil.copytree(SCRIPTS.parent / "templates/summary-profiles", self.root / "harness/templates/summary-profiles")
+        for name in ("check-slice-passing.py", "record-stage.py"):
+            shutil.copy(SCRIPTS / name, scripts / name)
+        for name in CHECKERS:
+            (scripts / name).write_text(STUB)
+        self.gate = scripts / "check-slice-passing.py"
+        self.record_script = scripts / "record-stage.py"
+        app = self.root / "android"
+        app.mkdir()
+        (app / "Main.kt").write_text("fun main() = Unit\n")
+        subprocess.run(["git", "init", "-q", str(app)], check=True)
+        self.ws = self.root / WS
+        self.ws.mkdir(parents=True)
+        self.features([False, True])
+        self.log = self.root / "stub.log"
+        self.env = {**os.environ, "STUB_LOG": str(self.log), "STUB_FAIL": ""}
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def features(self, visual):
+        rows = [{"id": f"US-{i + 1}", "status": "failing", "requires_visual_verification": v}
+                for i, v in enumerate(visual)]
+        (self.ws / "feature_list.json").write_text(json.dumps({"features": rows}))
+
+    def record_test(self, slice_id="US-1"):
+        r = subprocess.run([sys.executable, str(self.record_script), WS, "--stage", "Test", "--platform", "android",
+                        "--slice", slice_id, "--", "true"], cwd=self.root, capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+    def check(self, slice_id="US-1", **env):
+        r = subprocess.run([sys.executable, str(self.gate), "--platform", "android", WS, slice_id],
+                           cwd=self.root, text=True, capture_output=True, env={**self.env, **env})
+        calls = self.log.read_text().splitlines() if self.log.is_file() else []
+        self.log.unlink(missing_ok=True)
+        return r.returncode, r.stdout + r.stderr, [c.split()[0] for c in calls]
+
+    def test_fresh_test_and_passing_checkers_pass(self):
+        self.record_test()
+        code, out, calls = self.check()
+        self.assertEqual(code, 0, out)
+        self.assertIn("PASS: US-1 (android) may be set to passing", out)
+        self.assertEqual(calls, list(CHECKERS[:2]), "visual review runs only for its owner slice")
+
+    def test_visual_owner_runs_the_conformance_check(self):
+        self.record_test("US-2")
+        code, out, calls = self.check("US-2")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(calls, list(CHECKERS))
+
+    def test_source_change_after_test_is_not_a_pass(self):
+        self.record_test()
+        (self.root / "android/Main.kt").write_text("fun main() = println()\n")
+        code, out, calls = self.check()
+        self.assertEqual(code, 1, out)
+        self.assertIn("android source changed since Test was recorded", out)
+        self.assertEqual(calls, list(CHECKERS[:2]), "the other checks still run and report")
+
+    def test_missing_test_receipt_is_not_a_pass(self):
+        self.record_test("US-2")  # another slice's Test does not count
+        code, out, _ = self.check()
+        self.assertEqual(code, 1, out)
+        self.assertIn("no complete Test receipt for US-1 (android)", out)
+
+    def test_failing_checker_is_reported_and_blocks(self):
+        self.record_test()
+        code, out, _ = self.check(STUB_FAIL="check-acceptance-test-traceability.sh check-platform-evidence.sh")
+        self.assertEqual(code, 1, out)
+        self.assertIn("check-acceptance-test-traceability.sh --platform android", out)
+        self.assertIn("check-platform-evidence.sh --platform android", out)
+        self.assertIn("TC-US-1-01 has no successful evidence", out)
+        self.assertEqual(out.count("→ exit 1"), 2, "every failing checker is listed")
+
+    def test_unknown_slice_is_a_usage_error(self):
+        code, out, calls = self.check("US-9")
+        self.assertEqual((code, calls), (2, []), out)
+        self.assertIn("no slice US-9", out)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=1)

@@ -130,7 +130,7 @@ rerun `python3 harness/scripts/run-stage-gate.py "$FEATURE_DIR" --stage "Code Qu
 ### Stage 7 — Update State
 
 > [!IMPORTANT]
-> **Strict Verification Gate**: A slice transitions to `passing` **only** after every acceptance-test command from the slice's `### US-n` section of `$FEATURE_DIR/test-plan.md` exits `0`, with evidence attached per Test ID. Up to 3 fix retries per failing command; unresolved after 3 → `blocked`. Reuse Test-stage evidence only when `bash harness/scripts/check-evidence-receipt.sh` validates unchanged source/config/command/runtime hashes. Platform-boundary owners require `check-platform-evidence.sh --platform <android|ios> --evaluate --slice "$FEATURE_ID"` exit 0. Visual-verification owners require `check-visual-evidence-contract.sh --platform <android|ios> --evaluate` exit 0, meaning `$FEATURE_DIR/ui_verification.json` records an approved conformance review and a passing structural check for every `UI_contract.md` state. Never record, verify, or compare a screenshot golden.
+> **Strict Verification Gate**: set the slice to `passing` only when `python3 harness/scripts/check-slice-passing.py --platform <android|ios> "$FEATURE_DIR" "$FEATURE_ID"` exits `0` on every affected platform. A failing acceptance test gets up to 3 fix retries; unresolved after 3 → `blocked`.
 
 1. Update `$FEATURE_DIR/feature_list.json` and the slice section of `summary.md`.
 2. Reconcile product requirements per rule `PRODUCT-DOCS` and record the

@@ -62,8 +62,9 @@ bash harness/scripts/tests/feature-lifecycle-contract-test.sh
 ```bash
 bash harness/scripts/tests/evidence-receipt-contract-test.sh
 python3 harness/scripts/tests/stage-gate-hook-contract-test.py
+python3 harness/scripts/tests/slice-passing-contract-test.py
 ```
-**Must pass.** Reused evidence is accepted only through `check-evidence-receipt.sh`; a reused Verify Baseline only through an unchanged `source_sha256` (`lib/stage_gates.py`).
+**Must pass.** Reused evidence is accepted only through `check-evidence-receipt.sh`; a reused Verify Baseline only through an unchanged `source_sha256` (`lib/stage_gates.py`). A slice is set to `passing` only through `check-slice-passing.py`, which needs a Test receipt on the current `source_sha256`.
 
 ### 4. Product docs and change archive
 ```bash
