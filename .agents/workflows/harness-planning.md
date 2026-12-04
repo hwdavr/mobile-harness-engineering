@@ -4,7 +4,7 @@ description: Plan any new feature or enhancement — specify, design, plan, and 
 
 # Workflow: Harness Planning
 
-Use a fresh `planner` for each of Specify, UX Design, and Implementation Plan.
+Use a fresh `planner` for each of Specify and Implementation Plan, and a fresh `designer` for UX Design.
 Delegate one fresh subagent per stage and follow [delegation](../agents/delegation.md).
 
 Read and follow Product documentation flow (rule `PRODUCT-DOCS`). The living

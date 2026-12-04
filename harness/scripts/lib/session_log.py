@@ -51,7 +51,7 @@ CODEX_EXIT = re.compile(r'exit_code\\?"?\s*:\s*(-?\d+)')
 CLAUDE_EXIT = re.compile(r"Exit code (\d+)")
 REPEAT_THRESHOLD = 3
 REPORT_MAX_LINES = 15
-HARNESS_ROLES = ("planner", "implementer", "tester", "evaluator")
+HARNESS_ROLES = ("planner", "designer", "implementer", "tester", "evaluator")
 # The stage a gate names: check-stage-artifacts.sh [--opt val] <workflow> <stage>, record-stage.py ... --stage S
 STAGE_ARTIFACTS = re.compile(r"check-stage-artifacts\.sh\s+(?:--[\w-]+\s+\S+\s+)*([\w-]+)\s+([\w-]+)")
 RECORD_STAGE = re.compile(r"record-stage\.py\b.*?--stage[\s=]+(\"[^\"]+\"|'[^']+'|\S+)", re.S)
@@ -367,7 +367,7 @@ def _codex_meta(path: Path) -> dict:
 
 def _role(name: str) -> str:
     n = name.lower()
-    for role, keys in (("planner", ("plan",)), ("implementer", ("implement", "generator")),
+    for role, keys in (("designer", ("design",)), ("planner", ("plan",)), ("implementer", ("implement", "generator")),
                        ("tester", ("test",)), ("evaluator", ("eval", "review"))):
         if any(k in n for k in keys):
             return role

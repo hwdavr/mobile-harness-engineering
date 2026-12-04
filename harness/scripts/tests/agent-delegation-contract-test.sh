@@ -38,10 +38,16 @@ for lane in sliced-lane-generator; do
 done
 grep -q '^## Test-fix loop$' "$CONTRACT" || fail "delegation.md must define the Test-fix loop"
 
-grep -q 'Use a fresh `planner` for each of' "$PROJECT_ROOT/.agents/workflows/harness-planning.md" ||
-  fail "harness-planning must assign a fresh planner per planning stage"
+grep -q 'Use a fresh `planner` for each of Specify and Implementation Plan, and a fresh `designer` for UX Design.' \
+  "$PROJECT_ROOT/.agents/workflows/harness-planning.md" ||
+  fail "harness-planning must assign a fresh planner per planning stage and a fresh designer for UX Design"
+grep -q '^| UX Design | .* | designer |$' "$PROJECT_ROOT/harness/templates/summary-profiles/harness-planning.md" ||
+  fail "the harness-planning profile must run UX Design as designer"
+grep -q '^model: sonnet$' "$PROJECT_ROOT/.claude/agents/designer.md" &&
+  grep -q '^effort: medium$' "$PROJECT_ROOT/.claude/agents/designer.md" ||
+  fail "the designer runs on sonnet at medium effort"
 
-for f in "$PROJECT_ROOT"/.agents/agents/{planner,generator,tester,evaluator}.md; do
+for f in "$PROJECT_ROOT"/.agents/agents/{planner,designer,generator,tester,evaluator}.md; do
   grep -q '](delegation.md#report)' "$f" || fail "$(basename "$f") must link delegation.md#report"
 done
 for f in "$PROJECT_ROOT"/.claude/agents/*.md "$PROJECT_ROOT"/.codex/agents/*.toml; do
@@ -65,7 +71,7 @@ write(d / "main.jsonl", [
     a([bash("m1", 'python3 harness/scripts/record-stage.py "$F" --slice US-1 --stage Test -- true')]), u([res("m1")]),
     a([text("orchestrating")])])
 sub = d / "main/subagents"
-# A planner that ran two stage gates and returned a 20-line report: both flagged.
+# A planner that ran two stage gates (UX Design belongs to the designer) and returned a 20-line report: all flagged.
 write(sub / "agent-p1.jsonl", [
     a([bash("p1", 'bash harness/scripts/check-stage-artifacts.sh --platform android harness-planning specify "$F"')], True), u([res("p1")], True),
     a([bash("p2", 'python3 harness/scripts/record-stage.py "$F" --stage "UX Design" --evidence x.md')], True), u([res("p2")], True),
@@ -91,8 +97,8 @@ CODEX_HOME="$T/empty-codex" python3 "$REPORT" "$T/claude/main.jsonl" --json > "$
   fail "Claude subagents are found with their agentType: $(field "$T/c.json" 'd["subagents"]')"
 [ "$(field "$T/c.json" 'd["subagents"][0]["stages"]')" = '["Specify & Clarify", "UX Design"]' ] ||
   fail "gate slugs map to receipt stage names: $(field "$T/c.json" 'd["subagents"][0]["stages"]')"
-[ "$(field "$T/c.json" 'd["subagents"][0]["flags"]')" = '["touched 2 stages", "report 20 lines (max 15)"]' ] ||
-  fail "a planner on two stages with a long report is flagged: $(field "$T/c.json" 'd["subagents"][0]["flags"]')"
+[ "$(field "$T/c.json" 'd["subagents"][0]["flags"]')" = '["touched 2 stages", "report 20 lines (max 15)", "UX Design run by planner; profile assigns designer"]' ] ||
+  fail "a planner on two stages, one of them the designer's, with a long report is flagged: $(field "$T/c.json" 'd["subagents"][0]["flags"]')"
 [ "$(field "$T/c.json" '(d["subagents"][1]["stages"], d["subagents"][1]["flags"])')" = '[["Testing"], []]' ] ||
   fail "a gate and its receipt name count as one stage; a short report is ok: $(field "$T/c.json" 'd["subagents"][1]')"
 [ "$(field "$T/c.json" 'd["subagents"][2]["flags"]')" = '[]' ] || fail "non-harness subagents are never flagged"

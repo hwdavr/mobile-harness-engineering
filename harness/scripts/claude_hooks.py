@@ -209,6 +209,7 @@ def role_decision(rel: str, event: dict) -> tuple[str, str] | None:
 
     evaluator  review artifacts only: `.scratch/**` and the tracker in `docs/product/product.md`
     planner    planning artifacts: anything except the app trees (`android/`, `ios/`) and `harness/`
+    designer   the UI contract, design evidence (`.scratch/**`), and candidate design files (`UX/**`)
     tester     test code and evidence: never app production source, even with an approved plan
     implementer and the main agent: no extra limit (the approval gates above still apply)
     """
@@ -219,6 +220,9 @@ def role_decision(rel: str, event: dict) -> tuple[str, str] | None:
     if role == "planner" and rel.split("/", 1)[0] in ("android", "ios", "harness"):
         return "deny", (f"The planner does not implement: {rel} is app or harness code. Put the change in the "
                         "implementation plan for the implementer.")
+    if role == "designer" and not (rel.startswith(".scratch/") or rel.startswith("UX/")):
+        return "deny", (f"The designer writes only the UI contract, design evidence under .scratch/, and "
+                        f"candidate design files under UX/, not {rel}. Route spec or plan changes to the planner.")
     if role == "tester" and any(rel.startswith(src) for src in main_source_dirs().values()):
         return "deny", (f"The tester writes tests and evidence, not production source ({rel}). Report the "
                         "defect for the implementer instead.")

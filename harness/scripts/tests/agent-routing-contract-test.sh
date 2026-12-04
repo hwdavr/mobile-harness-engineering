@@ -48,7 +48,7 @@ check_routing_contract() {
     [ -f "$workflow_dir/$workflow" ] || { fail_test "missing workflow: $workflow"; return 1; }
     case "$workflow" in
       harness-planning.md)
-        required_roles='planner' ;;
+        required_roles='planner designer' ;;
       feature-acceptance.md)
         required_roles='planner tester' ;;
       feature-review.md|harness-evaluation.md)
