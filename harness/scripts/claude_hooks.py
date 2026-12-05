@@ -27,6 +27,7 @@ Each event reads the hook JSON on stdin. Codex edits arrive as `apply_patch` wit
   stop           Stop / SubagentStop
                  - when the tree is dirty: lifecycle tracker + approved-artifact hashes of active workspaces
                    + generated Stage Progress matches receipts, with no stage skipped (record-stage.py)
+                   + standard-mode rows pass check-quick-change.sh per platform (--complete when Complete)
                  - blocks at most MAX_STOP_BLOCKS times per session (circuit breaker), never re-enters
   session-start  SessionStart (startup|resume|clear|compact)
                  - prints a status bar computed by code: branch, dirty files, tracker rows, approvals
@@ -482,6 +483,7 @@ def gate_failures() -> list[str]:
             if code:
                 failures.append(f"approved artifacts for '{row['id']}' no longer match their recorded "
                                 f"SHA-256 or plan (re-approval needed):\n{out}")
+    failures += standard_record_failures()
     sp = stage_progress_module()
     for row, ws in progress_workspaces():
         try:
@@ -493,6 +495,34 @@ def gate_failures() -> list[str]:
     code, out = run(["git", "diff", "--check"], ROOT, timeout=20)
     if code:
         failures.append(f"git diff --check:\n{out}")
+    return failures
+
+
+STANDARD_MODE = re.compile(r"^\*\*Mode\*\*:\s*standard\s*$", re.M)
+PLATFORMS_LINE = re.compile(r"^\*\*Platforms\*\*:\s*(.*)$", re.M)
+
+
+def standard_record_failures() -> list[str]:
+    """Standard-mode rows have no plan hash or stage receipts; their gate is check-quick-change.sh on
+    intent.md, per listed platform: the record while the row is active, --complete once it is Complete."""
+    failures = []
+    for row in tracker_rows():
+        complete = row["status"] == "Complete"
+        intent = ROOT / row["workspace"] / "intent.md"
+        if not (complete or row["status"] in ACTIVE_STATUSES) or not intent.is_file():
+            continue
+        text = intent.read_text(encoding="utf-8", errors="replace")
+        if not STANDARD_MODE.search(text):
+            continue
+        m = PLATFORMS_LINE.search(text)
+        listed = m.group(1).lower() if m else ""
+        platforms = [p for p in ("android", "ios") if p in listed] or ["android"]  # gate reports a missing line
+        for platform in platforms:
+            cmd = ["bash", "harness/scripts/check-quick-change.sh", "--platform", platform, row["workspace"]]
+            code, out = run(cmd + (["--complete"] if complete else []), ROOT)
+            if code:
+                failures.append(f"standard record for '{row['id']}' ({platform}"
+                                f"{', --complete' if complete else ''}) fails check-quick-change.sh:\n{out}")
     return failures
 
 
