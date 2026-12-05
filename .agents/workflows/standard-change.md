@@ -32,7 +32,12 @@ has no skill tool, read the `SKILL.md` and apply it.
    ([`spec-delta-template.md`](../../harness/templates/spec-delta-template.md)); the living capability
    files stay the authoritative behavior. A new screen or new screen state gets its design through the
    `ux-design` skill (`UI_contract.md`, frame) before approval.
-2. Resolve every open question with the user; ask about product choices, decide technical ones.
+2. Resolve every open question through the router's
+   [Clarify](../skills/harness-router/SKILL.md#clarify) protocol: look up technical facts, ask product
+   decisions in rounds with a recommended answer each, and re-check the mode after every round. Until
+   approval the mode is provisional; if the answers make the change Fast or Rigorous, record why and
+   continue in that mode's workflow, carrying `intent.md` forward (Fast moves it onto the quick-change
+   template).
 3. Show the user `intent.md`, the deltas, and any `UI_contract.md` together. ⛔ STOP for approval. Then
    set `**Status**: Approved — <user, YYYY-MM-DD>` and add a tracker row in `docs/product/product.md`
    at `In Progress` (run `check-feature-lifecycle.sh`).
@@ -92,7 +97,7 @@ means development is verified and ready for code review; post-merge acceptance i
   unavailable. Classify the failure as application defect, harness defect, environment, or
   specification gap; a harness defect goes to `harness-retrospective`.
 - A trigger of Rigorous mode found during the work: set `**Mode**: rigorous`, record why, and continue
-  in `harness-planning` reusing `intent.md` and the deltas. Never lower the mode.
+  in `harness-planning` reusing `intent.md` and the deltas. After approval, never lower the mode.
 
 ```text
 Status: standard-change · <item and result>

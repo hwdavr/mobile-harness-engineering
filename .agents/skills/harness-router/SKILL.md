@@ -20,7 +20,7 @@ stage order, role assignments, gates, approval stops, and completion criteria.
 - Use the conversation and affected living capability requirements under
   `docs/product/requirements/` to understand intent. Follow
   rule `PRODUCT-DOCS` for requirement changes.
-- For new features, enhancements, UI changes, bugs, or changed scope, complete the scope check
+- For new features, enhancements, UI changes, bugs, or changed scope, clarify
   below, then choose the mode in [Choose the mode](#choose-the-mode). This router is the only place a
   mode is chosen; workflows assume it. A clearly worded outcome alone is insufficient. A routing
   decision does not grant implementation or acceptance approval.
@@ -45,11 +45,11 @@ Load only the candidate work needed to identify the target.
 - A clearly new request can proceed independently of unrelated open work. Preserve
   existing edits and evidence; do not replace an earlier workspace or summary.
 
-## Clarify feature scope before classifying
+## Clarify
 
-For a new feature, enhancement, or scope change, establish these facts before
-choosing a mode. For unchanged approved work, reuse
-the recorded scope rather than repeating discovery.
+One protocol for requirement questions in every mode, used here before a mode is final and again by
+`standard-change` and `feature-specification` for their open questions. For unchanged approved
+work, reuse the recorded scope instead of repeating discovery.
 
 | Scope fact | Establish from the request, conversation, and focused repository inspection |
 |---|---|
@@ -59,28 +59,37 @@ the recorded scope rather than repeating discovery.
 | Delivery dependencies | Is this one cohesive change, or does it need ordered, independently deliverable behaviors? |
 | Verification | What observable result proves success, and which test/runtime boundaries are involved? |
 
-Mark each fact as known with its source or unresolved. Inspect the relevant
-requirements and code for technical facts; ask the user about product choices.
-Do not ask the user to estimate file counts, architecture, or technical complexity.
+1. **Facts first.** Mark each scope fact known (with its source) or open. Settle technical facts by
+   inspecting the requirements and code (a read-only subagent for a broad search), never by asking the
+   user. Ask the user only for product decisions: outcome, scope, behavior, priorities. Do not ask
+   them to estimate file counts, architecture, or complexity.
+2. **Ask in rounds.** Each round asks every open decision whose prerequisites are settled, numbered
+   and highest impact first (scope, security and privacy, user experience, then technical defaults).
+   Each question says in one line why it matters and gives a recommended answer worded so that "yes"
+   accepts it, plus the alternatives when there are few. A question that depends on another open
+   answer waits for a later round. Guess only low-impact defaults, and list each guess as an
+   assumption the user can correct.
+3. **Re-check the mode after every round.** Re-apply [Choose the mode](#choose-the-mode) to the
+   answers. Until approval the mode is provisional: it moves up or down with what the answers reveal,
+   and the move and its reason are recorded (`**Mode**` and Mode Reason in `intent.md`, or the status
+   line before one exists), carrying the artifacts forward. Details that stay within the mode's
+   triggers change nothing.
+4. **Stop** when no decision is open and nothing was assumed silently. Restate the outcome, scope,
+   exclusions, and mode in a few lines and get the user's confirmation; inside a workflow, its
+   approval stop is that confirmation.
 
-If an unresolved fact could change the route, ask one to three focused questions
-and wait for answers before final classification. Ask further questions only if the
-answers expose another decision that affects routing. Tailor questions to the
-request, for example: "Should this search only notes stored on this device, or also
-server notes and attachments?" Explain briefly why that distinction affects scope.
-Do not silently turn a missing answer into a small-feature assumption.
-
-While awaiting answers, continue relevant read-only investigation. Report
-"Route: undecided — scope clarification" and name the missing decision. Do not
-create a feature workspace, transition the tracker, or launch delivery on a guessed
-classification. If the user wants help defining the scope, select exploration or
-`harness-planning`'s Specify & Clarify stage explicitly for that purpose; it resolves the unknowns.
+Fast mode asks only when a fact that decides the route or the kind is open; a clearly worded
+refactor, bug fix, or appearance change goes straight to its workflow. While answers are pending,
+continue read-only investigation, report "Route: undecided — scope clarification" with the open
+decisions, and do not create a workspace, transition the tracker, or start delivery on a guessed
+mode. Never turn a missing answer into a small-feature assumption. If the user wants help shaping
+the idea first, explore options with them and start a mode only when they want to proceed.
 
 ## Choose the mode
 
 Modes are chosen by risk and uncertainty, never by changed-file count or the number of apps.
 For a UI request, inspect current-state evidence (the screen and its code) first:
-an unexpected defect is a bug, not an `appearance` change. After the scope check, apply these in order and stop at
+an unexpected defect is a bug, not an `appearance` change. After [Clarify](#clarify), apply these in order and stop at
 the first match:
 
 1. **Defect needing a device to reproduce** — observed behavior contradicts an existing requirement
@@ -110,7 +119,8 @@ through existing repositories (it may add a ViewModel and use-case logic); and h
 journey for its route. Anything from the Standard or Rigorous lists above makes it Standard or
 Rigorous.
 
-**Escalation.** When unsure between two modes, choose the higher one. The mode is recorded as
+**Escalation.** When unsure between two modes, choose the higher one. Before approval the mode is
+provisional and follows [Clarify](#clarify) in either direction; after approval it only rises. The mode is recorded as
 `**Mode**: fast | standard | rigorous` in the change's `intent.md`. Any agent that finds a trigger of a
 higher mode during the work records it, raises `**Mode**`, and continues in that mode's workflow,
 reusing the artifacts it has; it never lowers the mode because verification is slow, inconvenient,
@@ -150,7 +160,7 @@ requires a handoff. Apply the root `AGENTS.md` if this map becomes stale.
 | Explore an idea or compare options before committing to delivery | Clarify the outcome and discuss options; start a mode only when the user wants to proceed |
 
 Treat "small" as a scope estimate, not permission to bypass an approval or gate.
-Use the scope check and [Choose the mode](#choose-the-mode) for the route. Fast mode is chosen
+Use [Clarify](#clarify) and [Choose the mode](#choose-the-mode) for the route. Fast mode is chosen
 only there, never by the word "small", and still needs its record and its gates.
 
 Distinguish app defects from desired behavior changes. A QA failure stays a finding

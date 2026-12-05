@@ -82,11 +82,13 @@ Write one delta file per affected capability, named after the capability file.
 
 ### 6. Clarify — resolve the open questions
 
-Mark every unresolved product decision as `[NEEDS CLARIFICATION: <question>]`. Make an informed
-guess only for low-impact defaults, and list it under Assumptions. Ask at most five questions per
-round, the highest-impact first (scope, security/privacy, user experience, then technical
-defaults). For each question offer a recommended answer and two to four concrete options. After
-each answer:
+Mark every unresolved product decision as `[NEEDS CLARIFICATION: <question>]`, then resolve them with
+the router's [Clarify](../harness-router/SKILL.md#clarify) protocol: technical facts looked up, not
+asked; rounds of every question whose prerequisites are settled, highest impact first, each with a
+recommended answer that "yes" accepts; low-impact guesses listed under Assumptions. After each round,
+re-check the mode: until approval it is provisional, so answers that remove every Rigorous trigger
+move the change to `standard-change` (rewrite `intent.md` on the standard template with the reason; the deltas carry over), and answers
+that add one keep it here. After each answer:
 
 - record it in `intent.md` under `## Clarifications` → `### Session <YYYY-MM-DD>` as `- Q: … → A: …`;
 - update the affected requirement, scenario, or design text immediately and remove the marker.
