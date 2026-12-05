@@ -30,6 +30,7 @@ Lifecycle rules:
 | sample-tabs | Sample tab experience | [.scratch/2026-11-30-sample-tabs/](../../.scratch/2026-11-30-sample-tabs/) | Complete | 2026-12-01 | Android + iOS. Temporary launch experience with static sample content. |
 | home-recent-previews | Home recent folders and note previews | [.scratch/2026-12-04-home-recent-previews/](../../.scratch/2026-12-04-home-recent-previews/) | To be reviewed | 2026-12-05 | Android + iOS. US-1 and US-2 pass; all 12 Home states are approved. Final test, requirement, and install evidence is in summary.md. |
 | fix-home-preview-rendering | Home preview rendering corrections | [.scratch/2026-12-05-fix-home-preview-rendering/](../../.scratch/2026-12-05-fix-home-preview-rendering/) | In Progress | 2026-12-05 | Android + iOS. Fix plan approved by user on 2026-12-05; implement readable note previews, uniform folder cards, and compact large counts. |
+| fix-home-folder-filter | Home All Notes card and folder note filter | [.scratch/2026-12-05-fix-home-folder-filter/](../../.scratch/2026-12-05-fix-home-folder-filter/) | Planning | 2026-12-05 | Android + iOS. Restores home-tab FR-002: All Notes as the first, selected card and folder note filtering. Starts after fix-home-preview-rendering completes. |
 <!-- HARNESS_TRACKER_END -->
 
 ## Capability Index
