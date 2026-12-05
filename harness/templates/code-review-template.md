@@ -19,7 +19,7 @@ detailed checklist; `code-review-and-quality` supplies routing, review order, an
 |---|---|
 | Current commit | |
 | Merge base / prior reviewed commit | |
-| Baselines reviewed | `spec`, `sprint contract`, plan, test review |
+| Baselines reviewed | `specs/` deltas, `intent.md` or plan, sprint contract (sliced), test review |
 | Changed production files reviewed | |
 | Changed tests reviewed | |
 | Independently executed checks | |
