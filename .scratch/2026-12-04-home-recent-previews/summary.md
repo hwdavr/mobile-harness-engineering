@@ -425,11 +425,12 @@
 
 - The prior Test-stage blocked/pending statements above are superseded by `evidence/us2-test-refresh/US-2-gap-closure-test-results.md`; production loading/retry/session/tab-return and deep/cycle mapping checks passed on both platforms, and the accepted 12-state visual conformance remains recorded in `evidence/us2-conformance-approval.md`.
 - `python3 harness/scripts/check-slice-passing.py --platform android .scratch/2026-12-04-home-recent-previews US-2` and the iOS equivalent — PASS; every acceptance row, current Test evidence, boundary evidence, and approved visual evidence passed.
-- `evidence/commits/US-2.json` records common commit `f8ddd3e`, Android commit `1d67f21`, and iOS commit `45155b3`; `evidence/commits/US-1.json` records common `5200caa`, Android `b0340aa`, and iOS `874eb75`.
+- `evidence/commits/US-2.json` records the common documentation/UI-evidence commit plus Android `1d67f21` and iOS `45155b3`; `evidence/commits/US-1.json` records common `5200caa`, Android `b0340aa`, and iOS `874eb75`.
 - `evidence/us2-code-quality-exception.md` records full-source and coverage checks passing (Android 83.14%; iOS 81.74% with the approved conditional Auth0 exclusion). Lint remains skipped under the user's explicit instruction; no lint pass is claimed.
 - `evidence/us2-install-app-to-device.md` — final verified builds installed and launched on Android `emulator-5554` (API 33) and iPhone 16e simulator `D3D6FFF4-004C-4541-BB09-1391776102CB` (iOS 26.5), exit 0.
 - `python3 harness/scripts/archive-change.py .scratch/2026-12-04-home-recent-previews --date 2026-12-05` merged FR-007 and FR-008 into `docs/product/requirements/home-tab.md`; `intent.md` is Archived. `feature_list.json` marks US-1 and US-2 passing with all tasks complete, and the tracker is `To be reviewed`.
 - The strict-gate receipt-selection repair and regression test are recorded at `docs/changes/harness-retro-2026-12-05-platform-test-receipt-selection/retrospective.md`; the contract test passes 7/7.
+- The explicit-path commit-helper repair for ignored `.scratch/` records is recorded at `docs/changes/harness-retro-2026-12-05-explicit-slice-paths/retrospective.md`; its scoped commit regression test passes.
 
 ### US-2 Clean Exit
 
