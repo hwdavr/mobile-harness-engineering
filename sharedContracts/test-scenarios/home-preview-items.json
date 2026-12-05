@@ -1,0 +1,184 @@
+{
+  "id": "home-preview-items",
+  "description": "Mixed account hierarchy with nested, empty, deleted and duplicate items.",
+  "apiMocks": [
+    {
+      "method": "GET",
+      "path": "/v1/items",
+      "query": {},
+      "status": 200,
+      "response": [
+        {
+          "id": "root",
+          "userId": "fixture-account",
+          "type": "folder",
+          "parentId": null,
+          "name": "Projects",
+          "content": "",
+          "sortKey": "a0",
+          "version": 1,
+          "deviceId": "fixture-device",
+          "lastSyncedVersion": 1,
+          "createdAt": "2026-01-01T00:00:00Z",
+          "updatedAt": "2026-03-01T00:00:00Z",
+          "deletedAt": null,
+          "isFavorite": false,
+          "isShared": false,
+          "accessRole": "full_access"
+        },
+        {
+          "id": "nested",
+          "userId": "fixture-account",
+          "type": "folder",
+          "parentId": "root",
+          "name": "Plans",
+          "content": "",
+          "sortKey": "a0",
+          "version": 1,
+          "deviceId": "fixture-device",
+          "lastSyncedVersion": 1,
+          "createdAt": "2026-01-01T00:00:00Z",
+          "updatedAt": "2026-02-01T00:00:00Z",
+          "deletedAt": null,
+          "isFavorite": false,
+          "isShared": false,
+          "accessRole": "full_access"
+        },
+        {
+          "id": "empty",
+          "userId": "fixture-account",
+          "type": "folder",
+          "parentId": null,
+          "name": "Empty",
+          "content": "",
+          "sortKey": "a0",
+          "version": 1,
+          "deviceId": "fixture-device",
+          "lastSyncedVersion": 1,
+          "createdAt": "2026-01-01T00:00:00Z",
+          "updatedAt": "2026-04-01T00:00:00Z",
+          "deletedAt": null,
+          "isFavorite": false,
+          "isShared": false,
+          "accessRole": "full_access"
+        },
+        {
+          "id": "note-1",
+          "userId": "fixture-account",
+          "type": "note",
+          "parentId": "root",
+          "name": "Direct",
+          "content": "Direct body",
+          "sortKey": "a0",
+          "version": 1,
+          "deviceId": "fixture-device",
+          "lastSyncedVersion": 1,
+          "createdAt": "2026-01-01T00:00:00Z",
+          "updatedAt": "2026-01-01T00:00:00Z",
+          "deletedAt": null,
+          "isFavorite": false,
+          "isShared": false,
+          "accessRole": "full_access"
+        },
+        {
+          "id": "note-2",
+          "userId": "fixture-account",
+          "type": "note",
+          "parentId": "nested",
+          "name": "Nested",
+          "content": "Nested body",
+          "sortKey": "a0",
+          "version": 1,
+          "deviceId": "fixture-device",
+          "lastSyncedVersion": 1,
+          "createdAt": "2026-01-01T00:00:00Z",
+          "updatedAt": "2026-01-01T00:00:00Z",
+          "deletedAt": null,
+          "isFavorite": false,
+          "isShared": false,
+          "accessRole": "full_access"
+        },
+        {
+          "id": "note-2",
+          "userId": "fixture-account",
+          "type": "note",
+          "parentId": "nested",
+          "name": "Nested duplicate",
+          "content": "",
+          "sortKey": "a0",
+          "version": 1,
+          "deviceId": "fixture-device",
+          "lastSyncedVersion": 1,
+          "createdAt": "2026-01-01T00:00:00Z",
+          "updatedAt": "2026-01-01T00:00:00Z",
+          "deletedAt": null,
+          "isFavorite": false,
+          "isShared": false,
+          "accessRole": "full_access"
+        },
+        {
+          "id": "deleted",
+          "userId": "fixture-account",
+          "type": "note",
+          "parentId": "root",
+          "name": "Deleted",
+          "content": "",
+          "sortKey": "a0",
+          "version": 1,
+          "deviceId": "fixture-device",
+          "lastSyncedVersion": 1,
+          "createdAt": "2026-01-01T00:00:00Z",
+          "updatedAt": "2026-01-01T00:00:00Z",
+          "deletedAt": "2026-02-01T00:00:00Z",
+          "isFavorite": false,
+          "isShared": false,
+          "accessRole": "full_access"
+        },
+        {
+          "id": "deleted-folder",
+          "userId": "fixture-account",
+          "type": "folder",
+          "parentId": null,
+          "name": "Deleted folder",
+          "content": "",
+          "sortKey": "a0",
+          "version": 1,
+          "deviceId": "fixture-device",
+          "lastSyncedVersion": 1,
+          "createdAt": "2026-01-01T00:00:00Z",
+          "updatedAt": "2026-01-01T00:00:00Z",
+          "deletedAt": "2026-02-01T00:00:00Z",
+          "isFavorite": false,
+          "isShared": false,
+          "accessRole": "full_access"
+        }
+      ]
+    }
+  ],
+  "expected": {
+    "domain": {
+      "folders": [
+        {
+          "id": "empty",
+          "name": "Empty",
+          "noteCount": 0
+        },
+        {
+          "id": "root",
+          "name": "Projects",
+          "noteCount": 2
+        },
+        {
+          "id": "nested",
+          "name": "Plans",
+          "noteCount": 1
+        }
+      ]
+    },
+    "ui": {
+      "screen": "home",
+      "folderCount": 3,
+      "emptyFolderCount": 0
+    }
+  }
+}
