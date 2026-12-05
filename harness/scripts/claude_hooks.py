@@ -278,6 +278,7 @@ def pre_shell(event: dict) -> int:
 # --- post-shell ---------------------------------------------------------------
 
 GATE_SCRIPTS = {"record-stage.py", "check-stage-artifacts.sh"}
+READ_ONLY_RECORD_MODES = {"--status", "--check", "--render"}
 INTERPRETERS = {"python", "python3", "bash", "sh", "zsh"}
 COMMAND_WRAPPERS = {"env", "timeout", "time", "nohup", "exec", "command"}
 SHELL_SEPARATORS = re.compile(r"&&|\|\||;|\||\n")
@@ -306,12 +307,15 @@ def invokes_stage_gate(command: str) -> bool:
             tokens = tokens[1:]
         if not tokens:
             continue
-        if Path(tokens[0]).name in GATE_SCRIPTS:
+        if any(arg in ("-h", "--help") for arg in tokens[1:]):
+            continue  # asking for usage runs no gate
+        program = Path(tokens[0]).name
+        if program in INTERPRETERS:
+            program = Path(next((arg for arg in tokens[1:] if not arg.startswith("-")), "")).name
+        if program == "record-stage.py" and any(arg in READ_ONLY_RECORD_MODES for arg in tokens[1:]):
+            continue  # reading progress or rendering the table records no stage
+        if program in GATE_SCRIPTS:
             return True
-        if Path(tokens[0]).name in INTERPRETERS:
-            script = next((arg for arg in tokens[1:] if not arg.startswith("-")), "")
-            if Path(script).name in GATE_SCRIPTS:
-                return True
     return False
 
 

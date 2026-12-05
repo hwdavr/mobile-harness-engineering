@@ -208,7 +208,12 @@ class InvokesStageGateTest(unittest.TestCase):
     def test_commands_that_only_name_a_gate_script_do_not_trigger(self):
         for command in ("grep -n 'check-stage-artifacts.sh' x.sh", "sed -n 1,5p record-stage.py",
                         "cat x | grep record-stage.py", "echo record-stage.py", "git log --grep=record-stage.py",
-                        "python3 harness/scripts/run-stage-gate.py .scratch/x --stage Test"):
+                        "python3 harness/scripts/run-stage-gate.py .scratch/x --stage Test",
+                        "python3 harness/scripts/record-stage.py --help",
+                        "bash harness/scripts/check-stage-artifacts.sh -h",
+                        "python3 harness/scripts/record-stage.py .scratch/x --status",
+                        "python3 harness/scripts/record-stage.py .scratch/x --render",
+                        "python3 harness/scripts/record-stage.py .scratch/x --check --require-complete"):
             self.assertFalse(self.hooks.invokes_stage_gate(command), command)
 
 
