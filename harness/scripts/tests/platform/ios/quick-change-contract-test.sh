@@ -50,15 +50,11 @@ Change the rule.
 - [x] Bug reproduction
 - [x] File limit
 $RA
-## Scenario Affected
+## Acceptance Criteria
 
 $4
 
-## Files
-
-- \`${APP_TARGET}/ViewModels/EditorViewModel.swift\` — rule
-
-## Tests
+## Verification
 
 $tests
 
@@ -66,8 +62,11 @@ $tests
 
 testDebugUnitTest exit 0, 12 tests
 MD
+  if [ -n "${LEGACY:-}" ]; then  # a record written before the headings followed standard-change
+    sed -i.bak 's/^## Acceptance Criteria$/## Scenario Affected/;s/^## Verification$/## Tests/;s/^## Decisions$/## Decisions/' "$1/intent.md"
+  fi
 }
-RED_GREEN='- `EditorViewModelTest.rule` — AC-004
+RED_GREEN='- `EditorViewModelTest.rule` — AC-004, AC-010
   - RED: testDebugUnitTest → 1 failed
   - GREEN: testDebugUnitTest → 12 passed'
 OK="Approved — user, 2026-11-15"
@@ -89,7 +88,7 @@ RA_TABLE='
 | ANL | Not applicable — analytics: none | |
 | SEC | Not applicable — no security boundary | |
 
-## Approach
+## Decisions
 
 - Repository sorts brushes; ViewModel exposes `sortOrder` in UiState
 - Screen adds a toggle from the registered `SegmentedToggle`
@@ -122,14 +121,14 @@ SCREEN_BLOCK='
 | ANL | Not applicable — analytics: none | |
 | SEC | Not applicable — no security boundary | |
 
-## Approach
+## Decisions
 
 - DetailViewModel reads the existing repository; Editor routes to Detail
 - Detail uses registered components only
 '
 STRUCT_TESTS='- `EditorStructureTest.default` — structural check of tags
   - GREEN: testDebugUnitTest → 12 passed'
-UI_TESTS='- `EditorViewModelTest.rule` — AC-004
+UI_TESTS='- `EditorViewModelTest.rule` — AC-004, AC-010
   - RED: testDebugUnitTest → 1 failed
   - GREEN: testDebugUnitTest → 12 passed
 - `EditorStructureTest.default` — structural check of tags'
@@ -224,6 +223,11 @@ expect_fail "exactly one specs" "$C" --base main
 mkdir -p "$C/specs"
 added "$C/specs/drawing.md" 1 2
 expect_pass "$C" --base main
+write_intent "$C" "$OK" behavior "drawing.md#AC-099" "[x]" "$RED_GREEN"
+expect_fail "AC-099 has no test mapped under '## Verification'" "$C" --base main
+LEGACY=1 write_intent "$C" "$OK" behavior "drawing.md#AC-099" "[x]" "$RED_GREEN"
+expect_pass "$C" --base main
+write_intent "$C" "$OK" behavior "drawing.md#AC-004" "[x]" "$RED_GREEN"
 added "$C/specs/drawing.md" 2 1
 expect_fail "limit 1" "$C" --base main
 printf '# Drawing — delta\n\n## REMOVED Requirements\n\n### Requirement: FR-002 Brush\n' > "$C/specs/drawing.md"
@@ -245,8 +249,8 @@ write_intent "$C" "$OK" behavior "drawing.md#AC-004" "[x]" "$RED_GREEN"
 sed -i.bak '/^## Rule Applicability/,/^| SEC |/d' "$C/intent.md"
 expect_fail "must record '## Rule Applicability'" "$C" --base main
 write_intent "$C" "$OK" behavior "drawing.md#AC-004" "[x]" "$RED_GREEN"
-sed -i.bak '/^## Approach/,/^- Screen adds/d' "$C/intent.md"
-expect_fail "must record '## Approach'" "$C" --base main
+sed -i.bak '/^## Decisions/,/^- Screen adds/d' "$C/intent.md"
+expect_fail "must record '## Decisions'" "$C" --base main
 write_intent "$C" "$OK" behavior "drawing.md#AC-004" "[x]" "$RED_GREEN"
 sed -i.bak 's/^- Repository sorts.*/- <data flow>/; s/^- Screen adds.*/- <components>/' "$C/intent.md"
 expect_fail "no filled bullet" "$C" --base main
@@ -450,4 +454,4 @@ printf 'Self-check: pass\n' >> "$C/intent.md"
 sed -i.bak 's/^\*\*Status\*\*:.*/**Status**: Archived — 2026-12-04/' "$C/intent.md"
 expect_fail "screen change needs ui_verification.json" "$C" --base main --complete
 
-echo "PASS: quick-change contract (refactor, behavior incl. existing-screen UI, low-risk new screen, appearance, bug-fix, test-only, and data-logic changes accepted; record, scope, contract-code, file-cap, delta, scenario-count, Rule Applicability, Approach, design-source, Differences, logic-file, theme-approval, ui_verification, central-spec merge, structural-test, RED/GREEN, and test-only violations rejected)."
+echo "PASS: quick-change contract (refactor, behavior incl. existing-screen UI, low-risk new screen, appearance, bug-fix, test-only, and data-logic changes accepted; record, scope, contract-code, file-cap, delta, scenario-count, Rule Applicability, Decisions, AC-to-Verification mapping, legacy headings, design-source, Differences, logic-file, theme-approval, ui_verification, central-spec merge, structural-test, RED/GREEN, and test-only violations rejected)."

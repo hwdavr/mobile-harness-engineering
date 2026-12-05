@@ -10,7 +10,7 @@ description: Plan an approved or clarified change (Spec Kit /plan + /tasks + /an
 Produce a reviewable plan before any code is written, in the dated workspace
 `.scratch/<YYYY-MM-DD>-<feature-id>/`:
 
-| Artifact | Single-change plan (bug fix, API contract update) | Sliced lane (every feature) |
+| Artifact | Single-change plan (bug fix, API contract update) | Sliced lane (every rigorous-mode feature) |
 |---|---|---|
 | `implementation-plan.md` — HOW the code changes; canonical Rule Applicability | ✓ | ✓ |
 | `test-plan.md` — every test concern | ✓ (flat acceptance table) | ✓ (per-story tables, coverage matrix, journey contract) |

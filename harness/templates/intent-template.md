@@ -21,6 +21,7 @@ Writing rules:
 ```markdown
 # <feature-id> — <Feature title>
 
+**Mode**: rigorous
 **Author**: <originator>
 **Status**: Draft / Clarified / Approved — <user, YYYY-MM-DD> / Archived — YYYY-MM-DD
 **Input**: "<the user's request, verbatim>"

@@ -17,7 +17,6 @@ check_routing_contract() {
   # bug-fixing is intentionally absent: it is a skill and prescribes no delegated roles.
   local -a workflows=(
     feature-acceptance.md
-    feature-review.md
     harness-planning.md
     harness-evaluation.md
     harness-fix.md
@@ -51,7 +50,7 @@ check_routing_contract() {
         required_roles='planner designer' ;;
       feature-acceptance.md)
         required_roles='planner tester' ;;
-      feature-review.md|harness-evaluation.md)
+      harness-evaluation.md)
         required_roles='evaluator' ;;
       harness-fix.md|sliced-lane-generator.md)
         required_roles='implementer tester evaluator' ;;
@@ -80,13 +79,13 @@ mkdir -p "$fixture_dir/.agents/workflows" "$fixture_dir/.agents/agents"
 cp "$PROJECT_ROOT/AGENTS.md" "$fixture_dir/AGENTS.md"
 cp "$PROJECT_ROOT/.agents/agents/delegation.md" "$fixture_dir/.agents/agents/"
 for workflow in feature-acceptance.md \
-  feature-review.md harness-evaluation.md harness-fix.md harness-planning.md \
+  harness-evaluation.md harness-fix.md harness-planning.md \
   sliced-lane-generator.md; do
   cp "$WORKFLOW_DIR/$workflow" "$fixture_dir/.agents/workflows/"
 done
 
 # Negative fixture: a missing directly named role must fail.
-python3 - "$fixture_dir/.agents/workflows/feature-review.md" <<'PY'
+python3 - "$fixture_dir/.agents/workflows/harness-evaluation.md" <<'PY'
 from pathlib import Path
 import sys
 path = Path(sys.argv[1])
@@ -96,12 +95,12 @@ PY
 if check_routing_contract "$fixture_dir" >"$fixture_dir/missing-role.log" 2>&1; then
   fail_test "negative fixture accepted a workflow with its named role removed"
 fi
-rg -Fq 'feature-review.md is missing its direct `evaluator` agent reference' "$fixture_dir/missing-role.log" \
+rg -Fq 'harness-evaluation.md is missing its direct `evaluator` agent reference' "$fixture_dir/missing-role.log" \
   || { cat "$fixture_dir/missing-role.log" >&2; fail_test "missing-role fixture failed for an unintended reason"; }
 
 # Negative fixture: a workflow that does not link the delegation contract must fail.
-cp "$WORKFLOW_DIR/feature-review.md" "$fixture_dir/.agents/workflows/feature-review.md"
-python3 - "$fixture_dir/.agents/workflows/feature-review.md" <<'PY'
+cp "$WORKFLOW_DIR/harness-evaluation.md" "$fixture_dir/.agents/workflows/harness-evaluation.md"
+python3 - "$fixture_dir/.agents/workflows/harness-evaluation.md" <<'PY'
 from pathlib import Path
 import sys
 path = Path(sys.argv[1])
@@ -114,9 +113,9 @@ PY
 if check_routing_contract "$fixture_dir" >"$fixture_dir/link.log" 2>&1; then
   fail_test "negative fixture accepted a workflow without the delegation contract link"
 fi
-rg -Fq 'feature-review.md does not link the delegation contract' "$fixture_dir/link.log" \
+rg -Fq 'harness-evaluation.md does not link the delegation contract' "$fixture_dir/link.log" \
   || { cat "$fixture_dir/link.log" >&2; fail_test "link fixture failed for an unintended reason"; }
-cp "$WORKFLOW_DIR/feature-review.md" "$fixture_dir/.agents/workflows/feature-review.md"
+cp "$WORKFLOW_DIR/harness-evaluation.md" "$fixture_dir/.agents/workflows/harness-evaluation.md"
 
 # Negative fixture: a contract without blocked-on-unavailable behavior must fail.
 cp "$PROJECT_ROOT/.agents/agents/delegation.md" "$fixture_dir/.agents/agents/delegation.md"
@@ -148,4 +147,4 @@ fi
 rg -Fq 'delegation.md is missing the fresh independent evaluator requirement' "$fixture_dir/independence.log" \
   || { cat "$fixture_dir/independence.log" >&2; fail_test "independence fixture failed for an unintended reason"; }
 
-echo "PASS: seven workflows directly name required roles and link the one delegation contract, which enforces fail-closed, model-evidence, and independent-evaluation rules."
+echo "PASS: six workflows directly name required roles and link the one delegation contract, which enforces fail-closed, model-evidence, and independent-evaluation rules."

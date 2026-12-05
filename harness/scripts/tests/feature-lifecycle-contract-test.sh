@@ -62,7 +62,9 @@ expect_failure "$fixture_dir/duplicate-id.md" "is duplicated"
 write_tracker "$fixture_dir/two-active.md" \
   "| feature-a | Feature A | $active_path | In Progress | 2026-08-04 | Fixture |" \
   "| feature-b | Feature B | $active_path | In Progress | 2026-08-04 | Fixture |"
-expect_failure "$fixture_dir/two-active.md" "at most one In Progress"
+# Concurrent work is allowed: several rows may be In Progress at once.
+(cd "$fixture_dir" && bash "$VALIDATOR" "$fixture_dir/two-active.md" >/dev/null) ||
+  { echo "FAIL: validator rejected two In Progress rows" >&2; exit 1; }
 
 write_tracker "$fixture_dir/missing-path.md" \
   "| feature-a | Feature A | [.scratch/does-not-exist/](../../.scratch/does-not-exist/) | Planning | 2026-08-04 | Fixture |"

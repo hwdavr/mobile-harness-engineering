@@ -62,7 +62,9 @@ EOF
 assert_contains .agents/workflows/harness-planning.md 'feature.*plan'
 [ ! -e .agents/workflows/single-lane-generator.md ] || fail ".agents/workflows/single-lane-generator.md should be deleted (features use the sliced lane)"
 assert_contains .agents/skills/bug-fixing/SKILL.md 'bug.*failing test'
-assert_contains .agents/workflows/feature-review.md 'ad-hoc.*review'
+[ ! -e .agents/workflows/feature-review.md ] || fail ".agents/workflows/feature-review.md should be deleted (independent review lives in .agents/agents/evaluator.md)"
+assert_file_contains .agents/agents/evaluator.md '^## Independent review'
+assert_file_contains .agents/agents/evaluator.md 'self-review never'
 assert_contains .agents/workflows/sliced-lane-generator.md 'complex.*slice'
 assert_contains .agents/workflows/harness-evaluation.md 'complex.*code.*test.*review'
 assert_contains .agents/workflows/harness-fix.md 'evaluator.*finding'
@@ -73,16 +75,43 @@ assert_file_contains .agents/workflows/quick-change.md 'Self-check'
 assert_file_contains .agents/skills/harness-router/SKILL.md 'quick-change'
 assert_file_contains AGENTS.md 'quick-change'
 assert_contains .agents/skills/context-management/SKILL.md 'session.*context'
-# The router is the only place a lane is chosen; other files point to it.
-assert_file_contains .agents/skills/harness-router/SKILL.md '^## Choose the lane'
+# The router is the only place a mode (fast, standard, rigorous) is chosen; other files point to it.
+assert_file_contains .agents/skills/harness-router/SKILL.md '^## Choose the mode'
+assert_file_not_contains .agents/skills/harness-router/SKILL.md '^## Choose the lane'
+assert_file_contains .agents/skills/harness-router/SKILL.md 'standard-change'
+assert_file_contains .agents/skills/harness-router/SKILL.md 'choose the higher one'
+assert_file_contains .agents/skills/harness-router/SKILL.md 'never lowers the mode'
+assert_file_contains .agents/skills/harness-router/SKILL.md 'Mode override'
+# One clarification protocol: rounds with recommended answers; the mode is provisional until approval.
+assert_file_contains .agents/skills/harness-router/SKILL.md '^## Clarify$'
+assert_file_contains .agents/skills/harness-router/SKILL.md 'Re-check the mode after every round'
+assert_file_contains .agents/skills/harness-router/SKILL.md 'mode is provisional'
+assert_file_contains .agents/skills/harness-router/SKILL.md 'after approval it only rises'
+assert_file_contains .agents/skills/harness-router/SKILL.md 'recommended answer worded so that "yes"'
+assert_file_not_contains .agents/skills/harness-router/SKILL.md 'one to three focused questions'
+assert_file_contains .agents/workflows/standard-change.md 'harness-router/SKILL.md#clarify'
+assert_file_contains .agents/workflows/standard-change.md 'After approval, never lower the mode'
+assert_file_contains .agents/skills/feature-specification/SKILL.md 'harness-router/SKILL.md#clarify'
+assert_file_not_contains .agents/skills/feature-specification/SKILL.md 'at most five questions'
+# A change to both apps is not by itself a reason to leave fast mode.
+assert_file_not_contains .agents/skills/harness-router/SKILL.md 'both apps change;'
+assert_file_contains .agents/workflows/quick-change.md 'both apps'
+assert_contains .agents/workflows/standard-change.md 'Standard mode.*feature'
+assert_file_contains .agents/workflows/standard-change.md '^## Completion checklist'
+assert_file_contains .agents/workflows/standard-change.md 'check-quick-change.sh'
+assert_file_contains .agents/workflows/standard-change.md 'self-review never substitutes'
+assert_file_not_contains .agents/workflows/standard-change.md '^### Stage [0-9]'
+assert_file_contains AGENTS.md 'standard-change'
 assert_file_contains .agents/skills/harness-router/SKILL.md 'low-risk new screen\*\* is reached'
 assert_file_contains .agents/skills/harness-router/SKILL.md 'current-state evidence'
 assert_file_contains .agents/skills/harness-router/SKILL.md 'unexpected defect is a bug'
 assert_file_not_contains .agents/workflows/quick-change.md 'low-risk new screen\*\* is reached'
 assert_file_not_contains .agents/workflows/quick-change.md 'router scope check'
 for f in AGENTS.md .agents/workflows/quick-change.md .agents/workflows/harness-planning.md \
+  .agents/workflows/standard-change.md \
   .agents/skills/feature-specification/SKILL.md .agents/skills/context-management/SKILL.md; do
   assert_file_contains "$f" 'harness-router'
+  assert_file_not_contains "$f" 'choose-the-lane'
 done
 for f in AGENTS.md .agents/workflows/harness-planning.md .agents/skills/feature-specification/SKILL.md \
   .agents/skills/context-management/SKILL.md .agents/skills/design-to-ui/SKILL.md \

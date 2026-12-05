@@ -1,8 +1,8 @@
 ---
-description: Plan any new feature or enhancement — specify, design, plan, and approve; then hand off to the sliced-lane generator, one slice per user story.
+description: Rigorous mode — plan a high-risk or uncertain feature: specify, design, plan, and approve; then hand off to the sliced-lane generator, one slice per user story.
 ---
 
-# Workflow: Harness Planning
+# Workflow: Harness Planning (rigorous mode)
 
 Use a fresh `planner` for each of Specify and Implementation Plan, and a fresh `designer` for UX Design.
 Delegate one fresh subagent per stage and follow [delegation](../agents/delegation.md).
@@ -12,9 +12,11 @@ requirement file is the specification; plans and evidence live in the dated work
 
 ## When to use
 
-Every new feature, enhancement, or backend/API integration that
-[`harness-router`](../skills/harness-router/SKILL.md#choose-the-lane) routes here (lanes are chosen by
-risk there). Bugs use `bug-fixing`.
+A feature or enhancement that [`harness-router`](../skills/harness-router/SKILL.md#choose-the-mode)
+routes to Rigorous mode (security, destructive migration, breaking contract, root navigation,
+complex concurrency or architecture, several user stories, or unresolved behavior), or one escalated
+here from `quick-change` or `standard-change`, reusing its `intent.md` and deltas. Ordinary features
+use `standard-change`; bugs use `bug-fixing`.
 
 This workflow writes no application code. It ends at approval and hands off to
 [`sliced-lane-generator`](sliced-lane-generator.md).

@@ -6,7 +6,7 @@
 |---|---|
 | Feature / slice | |
 | Current commit | |
-| Baselines reviewed | Approved `specs/` deltas, `intent.md`, `design.md`, `implementation-plan.md` (Rule Applicability), `test-plan.md`, and `tasks.md` (sliced lane) |
+| Baselines reviewed | Approved `specs/` deltas and `intent.md`; rigorous adds `design.md`, `implementation-plan.md`, `test-plan.md`, `tasks.md` |
 | Changed production files reviewed | |
 | Changed test files reviewed | |
 
@@ -46,7 +46,8 @@ do not invent logging or analytics tests when the trigger is absent.
 
 ## Requirement-to-Test Traceability
 
-List every FR, AC, and documented edge case from the approved `specs/` deltas and `test-plan.md`.
+List every FR, AC, and documented edge case from the approved `specs/` deltas and `test-plan.md` (fast / standard:
+`intent.md`), plus each outcome derived from FR/AC text (Test ID `derived`).
 
 | Source ID | Acceptance Test ID | Required behavior | Test file + method | Production trigger exercised | Observable assertion | Evidence status | Result |
 |---|---|---|---|---|---|---|---|

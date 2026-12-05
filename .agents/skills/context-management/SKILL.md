@@ -39,9 +39,9 @@ rule `RUNTIME-EVIDENCE` only for runtime-bound claims.
 
 ## Workflow Selection
 
-Load the workflow or direct skill `harness-router` selected. When no lane has been chosen yet
+Load the workflow or direct skill `harness-router` selected. When no mode has been chosen yet
 (feature, enhancement, UI change, or bug), load `skills/harness-router/SKILL.md` first: its
-Choose the lane section is the only place a lane is chosen. Follow the consuming project's
+Choose the mode section is the only place a mode (fast, standard, rigorous) is chosen. Follow the consuming project's
 `AGENTS.md` routing and explicit user overrides.
 
 

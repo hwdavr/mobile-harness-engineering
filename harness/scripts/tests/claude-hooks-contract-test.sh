@@ -160,6 +160,40 @@ echo dirty > "$P/new-file.txt"
 hook "$P" stop "{\"session_id\":\"$SESSION-ok\"}"
 [ -z "$OUT" ] || fail "dirty session with passing gates must stop freely: $OUT"
 
+# A standard-mode row has no plan hash or stage receipts: the stop gate runs check-quick-change.sh on
+# its intent.md for each listed platform, and --complete once the row is Complete.
+S="$TEST_ROOT/standard"; make_project "$S"
+mkdir -p "$S/android" "$S/ios"  # the gate loads each app's platform adapter
+ln -s "$PROJECT_ROOT/android/harness" "$S/android/harness"; ln -s "$PROJECT_ROOT/ios/harness" "$S/ios/harness"
+SW="$S/.scratch/2026-01-02-std"; mkdir -p "$SW"
+python3 - "$S/docs/product/product.md" <<'PY'
+import sys
+from pathlib import Path
+p = Path(sys.argv[1])
+row = "| std | Std | [.scratch/2026-01-02-std/](../../.scratch/2026-01-02-std/) | In Progress | 2026-01-02 | Android + iOS. |\n"
+p.write_text(p.read_text().replace("<!-- HARNESS_TRACKER_END -->", row + "<!-- HARNESS_TRACKER_END -->"))
+PY
+{ printf '# std\n\n**Mode**: standard\n**Status**: Approved — user, 2026-01-02\n**Platforms**: android, ios\n\n'
+  for h in Intent "Mode Reason" Scope Decisions; do printf '## %s\n\nFilled.\n\n' "$h"; done
+  printf '## Acceptance Criteria\n\n- notes.md#AC-001 keeps passing\n\n## Rule Applicability\n\n| Rule ID | Decision | Reason |\n|---|---|---|\n'
+  for r in ARCH IMPL TEST; do printf '| %s | Required | x |\n' "$r"; done
+  for r in SUI L10N NAV API OBS ANL SEC; do printf '| %s | Not applicable — none | |\n' "$r"; done
+  printf '\n## Verification\n\n| AC | Android | iOS | Level |\n|---|---|---|---|\n| AC-001 | `T.a` | `T.b` | unit |\n\n## Open Questions\n\nNone.\n\n## Result\n\n<later>\n'
+} > "$SW/intent.md"
+echo dirty > "$S/new-file.txt"
+hook "$S" stop "{\"session_id\":\"$SESSION-std-ok\"}"
+[ -z "$OUT" ] || fail "a valid active standard record must let the session stop: $OUT"
+sed -i.bak '/^## Decisions/,/^Filled\./d' "$SW/intent.md"; rm -f "$SW/intent.md.bak"
+hook "$S" stop "{\"session_id\":\"$SESSION-std-bad\"}"
+printf '%s' "$OUT" | grep -q '"decision": "block"' && printf '%s' "$OUT" | grep -q "standard record for 'std' (android)" &&
+  printf '%s' "$OUT" | grep -q "missing '## Decisions'" || fail "a broken standard record must block the stop: $OUT"
+printf '## Decisions\n\nNone.\n' >> "$SW/intent.md"
+sed -i.bak 's/| In Progress | 2026-01-02 |/| Complete | 2026-01-02 |/' "$S/docs/product/product.md"; rm -f "$S/docs/product/product.md.bak"
+hook "$S" stop "{\"session_id\":\"$SESSION-std-done\"}"
+printf '%s' "$OUT" | grep -q -- "--complete) fails check-quick-change.sh" ||
+  fail "a Complete standard row must be checked with --complete: $OUT"
+rm -f "${TMPDIR:-/tmp}"/claude-harness-stop-"$SESSION"-*.count
+
 # --- session-start: status bar computed by code ------------------------------
 hook "$PROJECT_ROOT" session-start '{"source":"startup"}'
 printf '%s' "$OUT" | grep -q "<harness_status>" && printf '%s' "$OUT" | grep -q "Lifecycle tracker:" ||

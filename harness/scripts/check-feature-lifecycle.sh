@@ -82,8 +82,12 @@ while IFS='|' read -r _ raw_id raw_feature raw_workspace raw_status raw_updated 
   case "$status" in
     "Planning"|"Awaiting specification approval"|"Awaiting implementation approval"|"In Progress"|"Blocked") ;;
     "Complete")
-      # No slices (bug fix, API update, legacy single-lane feature): completion evidence lives in summary.md.
-      if [ ! -f "$workspace/feature_list.json" ]; then
+      # Standard mode: completion evidence is the archived intent.md. No slices (bug fix, API update,
+      # legacy single-lane feature): completion evidence lives in summary.md.
+      if [ -f "$workspace/intent.md" ] && grep -Eq '^\*\*Mode\*\*:[[:space:]]*standard[[:space:]]*$' "$workspace/intent.md"; then
+        grep -Eq '^\*\*Status\*\*:[[:space:]]*Archived' "$workspace/intent.md" ||
+          fail "Complete standard-mode row '$feature_id' needs intent.md **Status**: Archived (archive-change.py)."
+      elif [ ! -f "$workspace/feature_list.json" ]; then
         [ -f "$workspace/summary.md" ] || fail "Complete tracker row '$feature_id' has no summary.md."
       else
         non_passing_statuses=$(grep -E '"status"[[:space:]]*:' "$workspace/feature_list.json" |
@@ -127,6 +131,5 @@ done < <(awk -v start="$START_MARKER" -v end="$END_MARKER" '
 ' "$PRODUCT_FILE")
 
 [ "$row_count" -gt 0 ] || fail "Harness Feature Tracker has no feature rows."
-[ "$in_progress_count" -le 1 ] || fail "Harness Feature Tracker allows at most one In Progress feature."
 
 echo "Feature lifecycle tracker valid: $row_count feature(s), $in_progress_count in progress."

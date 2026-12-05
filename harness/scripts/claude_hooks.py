@@ -8,7 +8,7 @@ Each event reads the hook JSON on stdin. Codex edits arrive as `apply_patch` wit
   pre-edit       PreToolUse  (Claude: Edit|Write|MultiEdit|NotebookEdit; Codex: apply_patch)
                  - `.agents/{rules,workflows,skills}/` (common or app) → deny when unattended; otherwise
                    allowed (the user approves the file list in chat, per AGENTS.md)
-                 - app production source without an approved plan or quick-change intent → ask; deny when unattended
+                 - app production source without an approved plan or fast/standard intent → ask; deny when unattended
                  - app secrets files → deny
                  - subagent roles (payload agent_type): evaluator writes only review artifacts, planner no
                    app or harness code, tester no production source → deny
@@ -27,6 +27,7 @@ Each event reads the hook JSON on stdin. Codex edits arrive as `apply_patch` wit
   stop           Stop / SubagentStop
                  - when the tree is dirty: lifecycle tracker + approved-artifact hashes of active workspaces
                    + generated Stage Progress matches receipts, with no stage skipped (record-stage.py)
+                   + standard-mode rows pass check-quick-change.sh per platform (--complete when Complete)
                  - blocks at most MAX_STOP_BLOCKS times per session (circuit breaker), never re-enters
   session-start  SessionStart (startup|resume|clear|compact)
                  - prints a status bar computed by code: branch, dirty files, tracker rows, approvals
@@ -141,7 +142,8 @@ def tracker_rows() -> list[dict]:
 
 
 def approved_workspaces() -> list[str]:
-    """Workspaces that authorize implementation: an Approved plan or an Approved quick-change intent."""
+    """Workspaces that authorize implementation: an Approved plan, an Approved fast or standard intent,
+    or a fast intent the user requested (kinds that decide no product behavior)."""
     found = []
     scratch = ROOT / ".scratch"
     if not scratch.is_dir():
@@ -149,8 +151,12 @@ def approved_workspaces() -> list[str]:
     for ws in sorted(p for p in scratch.iterdir() if p.is_dir()):
         plan_status = status_of(ws / "implementation-plan.md")
         intent = ws / "intent.md"
-        quick = intent.is_file() and "## Entry Check" in intent.read_text(encoding="utf-8", errors="replace")
-        if plan_status.startswith("Approved") or (quick and status_of(intent).startswith("Approved")):
+        text = intent.read_text(encoding="utf-8", errors="replace") if intent.is_file() else ""
+        fast = "## Entry Check" in text
+        standard = re.search(r"^\*\*Mode\*\*:\s*standard\s*$", text, re.M) is not None
+        intent_status = status_of(intent) if intent.is_file() else ""
+        if (plan_status.startswith("Approved") or ((fast or standard) and intent_status.startswith("Approved"))
+                or (fast and intent_status.startswith("Requested by user"))):
             found.append(ws.relative_to(ROOT).as_posix())
     return found
 
@@ -242,11 +248,12 @@ def edit_decision(rel: str, event: dict) -> tuple[str, str]:
             if approved_workspaces():
                 return "allow", ""
             reason = (f"AGENTS.md: {rel} is {platform} production source, but no .scratch workspace has an "
-                      "implementation-plan.md or quick-change intent.md with **Status**: Approved.")
+                      "implementation-plan.md or fast/standard intent.md with **Status**: Approved (or a fast "
+                      "intent Requested by user).")
             if unattended(event):
                 return "deny", reason
             if AGENT == "codex":
-                return "deny", reason + " Get the user's approval of the plan or quick-change intent first."
+                return "deny", reason + " Get the user's approval of the plan or intent first."
             return "ask", reason + " Approve only if you have approved this change."
     return "allow", ""
 
@@ -476,6 +483,7 @@ def gate_failures() -> list[str]:
             if code:
                 failures.append(f"approved artifacts for '{row['id']}' no longer match their recorded "
                                 f"SHA-256 or plan (re-approval needed):\n{out}")
+    failures += standard_record_failures()
     sp = stage_progress_module()
     for row, ws in progress_workspaces():
         try:
@@ -487,6 +495,34 @@ def gate_failures() -> list[str]:
     code, out = run(["git", "diff", "--check"], ROOT, timeout=20)
     if code:
         failures.append(f"git diff --check:\n{out}")
+    return failures
+
+
+STANDARD_MODE = re.compile(r"^\*\*Mode\*\*:\s*standard\s*$", re.M)
+PLATFORMS_LINE = re.compile(r"^\*\*Platforms\*\*:\s*(.*)$", re.M)
+
+
+def standard_record_failures() -> list[str]:
+    """Standard-mode rows have no plan hash or stage receipts; their gate is check-quick-change.sh on
+    intent.md, per listed platform: the record while the row is active, --complete once it is Complete."""
+    failures = []
+    for row in tracker_rows():
+        complete = row["status"] == "Complete"
+        intent = ROOT / row["workspace"] / "intent.md"
+        if not (complete or row["status"] in ACTIVE_STATUSES) or not intent.is_file():
+            continue
+        text = intent.read_text(encoding="utf-8", errors="replace")
+        if not STANDARD_MODE.search(text):
+            continue
+        m = PLATFORMS_LINE.search(text)
+        listed = m.group(1).lower() if m else ""
+        platforms = [p for p in ("android", "ios") if p in listed] or ["android"]  # gate reports a missing line
+        for platform in platforms:
+            cmd = ["bash", "harness/scripts/check-quick-change.sh", "--platform", platform, row["workspace"]]
+            code, out = run(cmd + (["--complete"] if complete else []), ROOT)
+            if code:
+                failures.append(f"standard record for '{row['id']}' ({platform}"
+                                f"{', --complete' if complete else ''}) fails check-quick-change.sh:\n{out}")
     return failures
 
 

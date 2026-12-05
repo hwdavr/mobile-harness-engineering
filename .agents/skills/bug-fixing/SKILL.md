@@ -135,7 +135,8 @@ N/A. A required install with no connected device is `Blocked`.
 ### Stage 7 — Independent Review ⛔
 
 Present the fix and results and ask whether to start independent review; record the decision in
-`summary.md`. After approval, follow the applicable review workflow.
+`summary.md`. After approval, a fresh evaluator runs
+[Independent review](../../agents/evaluator.md#independent-review).
 
 ### Close
 

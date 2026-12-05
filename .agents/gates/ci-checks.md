@@ -34,7 +34,7 @@ app's facts (test paths, runner commands, source checker) live in `<app>/harness
 | Platform capability evidence (when a platform boundary is in scope) | `check-platform-evidence.sh` |
 | UI conformance / keyboard state (when UI is in scope) | `check-visual-evidence-contract.sh`, `check-keyboard-mockup-contract.sh`, `check-ui-contract.py` |
 | Production journeys | `check-journey-registry.sh` |
-| Quick-change scope | `check-quick-change.sh` |
+| Fast and standard records (quick-change scope) | `check-quick-change.sh` |
 
 Their contract tests: `bash harness/scripts/tests/run-platform-gate-tests.sh` (per-platform fixtures)
 plus the platform-neutral gate tests below, which run once per platform.
@@ -55,6 +55,7 @@ match the approved intent/design/specs hashes.
 ```bash
 bash harness/scripts/check-feature-lifecycle.sh
 bash harness/scripts/tests/feature-lifecycle-contract-test.sh
+bash harness/scripts/tests/standard-change-contract-test.sh   # execution modes, standard lifecycle
 ```
 **Must pass** before selecting tracked work and after every tracker transition.
 
