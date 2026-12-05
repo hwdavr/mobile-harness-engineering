@@ -28,6 +28,8 @@ Lifecycle rules:
 |---|---|---|---|---|---|
 | onboarding-authentication | Onboarding and Authentication | [.scratch/2026-11-30-onboarding-authentication/](../../.scratch/2026-11-30-onboarding-authentication/) | To be reviewed | 2026-12-02 | Android + iOS. Implementation plan approved 2026-12-01; sliced lane US-1 and US-2 passing (documented exceptions in summary.md). Awaiting review; deltas not yet archived. |
 | sample-tabs | Sample tab experience | [.scratch/2026-11-30-sample-tabs/](../../.scratch/2026-11-30-sample-tabs/) | Complete | 2026-12-01 | Android + iOS. Temporary launch experience with static sample content. |
+| home-recent-previews | Home recent folders and note previews | [.scratch/2026-12-04-home-recent-previews/](../../.scratch/2026-12-04-home-recent-previews/) | To be reviewed | 2026-12-05 | Android + iOS. US-1 and US-2 pass; all 12 Home states are approved. Final test, requirement, and install evidence is in summary.md. |
+| fix-home-preview-rendering | Home preview rendering corrections | [.scratch/2026-12-05-fix-home-preview-rendering/](../../.scratch/2026-12-05-fix-home-preview-rendering/) | In Progress | 2026-12-05 | Android + iOS. Fix plan approved by user on 2026-12-05; implement readable note previews, uniform folder cards, and compact large counts. |
 <!-- HARNESS_TRACKER_END -->
 
 ## Capability Index

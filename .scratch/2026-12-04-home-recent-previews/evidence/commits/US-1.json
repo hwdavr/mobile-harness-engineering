@@ -1,0 +1,40 @@
+{
+  "common": {
+    "base": "b94b59d6a4f0f2ff1be8a0f9bb44698ab8cbc86c",
+    "commit": "5200caaec51fa22b0d497780dae7c1d436f8ba1f",
+    "paths": [
+      "sharedContracts/test-scenarios/home-preview-items.json"
+    ]
+  },
+  "android": {
+    "base": "706f9871b5fa7b04d8ebb6000459e1d5a716eabd",
+    "commit": "b0340aa9db2820427e46988d846176eedc517a43",
+    "paths": [
+      "app/src/androidTest/assets/home-preview-items.json",
+      "app/src/androidTest/java/com/example/notesapp/NotesFixtureSupport.kt",
+      "app/src/main/java/com/example/notesapp/data/notes/remote/NotesService.kt",
+      "app/src/main/java/com/example/notesapp/data/notes/repository/DefaultNoteTitleRepository.kt",
+      "app/src/main/java/com/example/notesapp/di/AuthModule.kt",
+      "app/src/main/java/com/example/notesapp/domain/notes/model/HomePreview.kt",
+      "app/src/main/java/com/example/notesapp/domain/notes/repository/HomePreviewRepository.kt",
+      "app/src/main/java/com/example/notesapp/ui/notes/viewmodel/HomeViewModel.kt",
+      "app/src/main/java/com/example/notesapp/ui/tabs/screen/HomeScreen.kt",
+      "app/src/main/res/values/strings.xml",
+      "app/src/test/java/com/example/notesapp/HomeViewModelTest.kt",
+      "app/src/test/java/com/example/notesapp/NotesSessionIntegrationTest.kt"
+    ]
+  },
+  "ios": {
+    "base": "d74a9f55b2d67f42ce06aedded237f46f814c1a4",
+    "commit": "874eb75932f98d4f7dfea26a4989673c7a2ef2fe",
+    "paths": [
+      "NotesTakingAppiOS/Data/Notes/DefaultNoteTitleRepository.swift",
+      "NotesTakingAppiOS/Data/Notes/NotesService.swift",
+      "NotesTakingAppiOS/Localizable.xcstrings",
+      "NotesTakingAppiOS/ViewModels/HomeViewModel.swift",
+      "NotesTakingAppiOS/Views/Tabs/HomeScreen.swift",
+      "NotesTakingAppiOSTests/HomeViewModelTests.swift",
+      "NotesTakingAppiOSTests/NotesSessionIntegrationTests.swift"
+    ]
+  }
+}

@@ -1,0 +1,76 @@
+{
+  "common": {
+    "base": "b94b59d6a4f0f2ff1be8a0f9bb44698ab8cbc86c",
+    "commit": "f8ddd3e976540675b6051c9fa742a210cee883e9",
+    "paths": [
+      "sharedContracts/test-scenarios/home-preview-rich-content.json",
+      "sharedContracts/test-scenarios/notes-authenticated-titles.json"
+    ]
+  },
+  "android": {
+    "base": "706f9871b5fa7b04d8ebb6000459e1d5a716eabd",
+    "commit": "1d67f21ad282f2a10311c8b3b5a9afdcc7f10886",
+    "paths": [
+      "app/src/androidTest/java/com/example/notesapp/AppTabsJourneyTest.kt",
+      "app/src/androidTest/java/com/example/notesapp/AuthenticatedHomeJourneyTest.kt",
+      "app/src/androidTest/java/com/example/notesapp/HomePreviewBoundaryTest.kt",
+      "app/src/androidTest/java/com/example/notesapp/SampleTabsJourneyTest.kt",
+      "app/src/main/java/com/example/notesapp/MainActivity.kt",
+      "app/src/main/java/com/example/notesapp/data/notes/mapper/HomePreviewContentMapper.kt",
+      "app/src/main/java/com/example/notesapp/domain/notes/model/NoteTitle.kt",
+      "app/src/main/java/com/example/notesapp/ui/sample/screen/SampleComponents.kt",
+      "app/src/main/java/com/example/notesapp/ui/sample/screen/SampleFoldersScreen.kt",
+      "app/src/main/java/com/example/notesapp/ui/sample/screen/SampleHomeScreen.kt",
+      "app/src/main/java/com/example/notesapp/ui/sample/screen/SampleSettingsScreen.kt",
+      "app/src/main/java/com/example/notesapp/ui/sample/screen/SampleTabsScreen.kt",
+      "app/src/main/java/com/example/notesapp/ui/sample/viewmodel/SampleTabsViewModel.kt",
+      "app/src/main/java/com/example/notesapp/ui/tabs/screen/AppComponents.kt",
+      "app/src/main/java/com/example/notesapp/ui/tabs/screen/FoldersScreen.kt",
+      "app/src/main/java/com/example/notesapp/ui/tabs/screen/MainTabsScreen.kt",
+      "app/src/main/java/com/example/notesapp/ui/tabs/screen/SettingsScreen.kt",
+      "app/src/main/java/com/example/notesapp/ui/tabs/viewmodel/TabSelectionViewModel.kt",
+      "app/src/test/java/com/example/notesapp/AppTabsStructureTest.kt",
+      "app/src/test/java/com/example/notesapp/ComposeTestHostRule.kt",
+      "app/src/test/java/com/example/notesapp/DefaultNoteTitleRepositoryTest.kt",
+      "app/src/test/java/com/example/notesapp/NotesServiceConfigurationTest.kt",
+      "app/src/test/java/com/example/notesapp/SampleTabsStructureTest.kt",
+      "app/src/test/java/com/example/notesapp/roborazzi/AppTabsReviewCaptureTest.kt",
+      "app/src/test/java/com/example/notesapp/roborazzi/SampleTabsReviewCaptureTest.kt",
+      "app/src/test/java/com/example/notesapp/ui/sample/viewmodel/SampleTabsViewModelTest.kt",
+      "app/src/test/java/com/example/notesapp/ui/tabs/viewmodel/TabSelectionViewModelTest.kt"
+    ]
+  },
+  "ios": {
+    "base": "d74a9f55b2d67f42ce06aedded237f46f814c1a4",
+    "commit": "45155b3203071be7201a51171ddcdfbc4adc0aa7",
+    "paths": [
+      "NotesTakingAppiOS.xcodeproj/project.pbxproj",
+      "NotesTakingAppiOS/Data/Notes/HomePreviewContentMapper.swift",
+      "NotesTakingAppiOS/DesignSystem/AppColors.swift",
+      "NotesTakingAppiOS/DesignSystem/SampleColors.swift",
+      "NotesTakingAppiOS/Domain/Notes/NoteTitle.swift",
+      "NotesTakingAppiOS/Domain/Notes/NoteTitleRepository.swift",
+      "NotesTakingAppiOS/ReviewPreviews/AppTabsReviewPreviews.swift",
+      "NotesTakingAppiOS/ReviewPreviews/SampleTabsReviewPreviews.swift",
+      "NotesTakingAppiOS/ViewModels/SampleTabsViewModel.swift",
+      "NotesTakingAppiOS/ViewModels/TabSelectionViewModel.swift",
+      "NotesTakingAppiOS/Views/Main/MainTabView.swift",
+      "NotesTakingAppiOS/Views/Sample/FoldersScreen.swift",
+      "NotesTakingAppiOS/Views/Sample/HomeScreen.swift",
+      "NotesTakingAppiOS/Views/Sample/SampleComponents.swift",
+      "NotesTakingAppiOS/Views/Sample/SampleTabsScreen.swift",
+      "NotesTakingAppiOS/Views/Sample/SettingsScreen.swift",
+      "NotesTakingAppiOS/Views/Tabs/AppComponents.swift",
+      "NotesTakingAppiOS/Views/Tabs/FoldersScreen.swift",
+      "NotesTakingAppiOS/Views/Tabs/MainTabsScreen.swift",
+      "NotesTakingAppiOS/Views/Tabs/SettingsScreen.swift",
+      "NotesTakingAppiOSTests/SampleTabsViewModelTests.swift",
+      "NotesTakingAppiOSTests/TabSelectionViewModelTests.swift",
+      "NotesTakingAppiOSUITests/AppTabsJourneyTests.swift",
+      "NotesTakingAppiOSUITests/AppTabsStructureTests.swift",
+      "NotesTakingAppiOSUITests/AuthenticatedHomeJourneyTests.swift",
+      "NotesTakingAppiOSUITests/SampleTabsJourneyTests.swift",
+      "NotesTakingAppiOSUITests/SampleTabsStructureTests.swift"
+    ]
+  }
+}

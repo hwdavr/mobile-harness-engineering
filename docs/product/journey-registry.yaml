@@ -10,9 +10,9 @@ journeys:
       - Home
       - Folders
       - Settings
-    test_file: app/src/androidTest/java/com/example/notesapp/SampleTabsJourneyTest.kt
+    test_file: app/src/androidTest/java/com/example/notesapp/AppTabsJourneyTest.kt
     test_method: switchTabsAndReturn
-    gradle_selector: "com.example.notesapp.SampleTabsJourneyTest#switchTabsAndReturn"
+    gradle_selector: "com.example.notesapp.AppTabsJourneyTest#switchTabsAndReturn"
     boundary: "MainActivity launch root with a seeded signed-in session (Hilt-replaced browser gateway, in-memory store); tab selection returns to Home"
     post_return_assertion: "Home sample content visible and Home tab selected"
 
@@ -50,9 +50,9 @@ journeys:
       - Home
       - Folders
       - Settings
-    test_file: NotesTakingAppiOSUITests/SampleTabsJourneyTests.swift
+    test_file: NotesTakingAppiOSUITests/AppTabsJourneyTests.swift
     test_method: testSwitchTabsAndReturn
-    xcode_selector: "NotesTakingAppiOSUITests/SampleTabsJourneyTests/testSwitchTabsAndReturn"
+    xcode_selector: "NotesTakingAppiOSUITests/AppTabsJourneyTests/testSwitchTabsAndReturn"
     boundary: "NotesTakingAppiOSApp/ContentView launch root with a signed-in session; tab selection returns to Home"
     post_return_assertion: "Home notes heading visible and Home tab selected"
 
