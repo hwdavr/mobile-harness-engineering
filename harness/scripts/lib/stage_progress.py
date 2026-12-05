@@ -203,6 +203,12 @@ def append_receipt(ws: Path, stage: str, status: str, *, scope: str = FEATURE_SC
     if status not in ("complete", "na", "blocked"):
         raise ProgressError(f"unknown receipt status {status}")
     root = ws.parent.parent
+    if stage in ("Update State", "Clean Exit") and scope not in (FEATURE_SCOPE, FIX_SCOPE) and status in ("complete", "na"):
+        from slice_commits import validate
+        try:
+            validate(ws, scope, read_receipts(ws))
+        except (ValueError, KeyError, OSError) as exc:
+            raise ProgressError(str(exc)) from exc
     rec = {
         "time": _dt.datetime.now().astimezone().isoformat(timespec="seconds"),
         "stage": stage,
@@ -363,6 +369,13 @@ def check(ws: Path, *, require_complete: bool = False, scope: str | None = None,
         if not rows:
             problems.append(f"no stages recorded for scope '{scope}'")
     problems += order_problems(rows)
+    from slice_commits import validate
+    for item in rows:
+        if item["stage"] in ("Update State", "Clean Exit") and item["scope"] not in (FEATURE_SCOPE, FIX_SCOPE) and item["status"] in DONE:
+            try:
+                validate(ws, item["scope"], read_receipts(ws))
+            except (ValueError, KeyError, OSError) as exc:
+                problems.append(str(exc))
     if through is not None:
         names = [r["stage"] for r in rows]
         if through not in names:

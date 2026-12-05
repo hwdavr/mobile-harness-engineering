@@ -1,0 +1,64 @@
+"""Commit recording must reject missing platform commits and later edits."""
+import json
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+SCRIPTS = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(SCRIPTS / "lib"))
+from slice_commits import git, validate
+from stage_progress import append_receipt, ProgressError
+
+
+class SliceCommitTest(unittest.TestCase):
+    def test_commit_completion_contract(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            ws = root / ".scratch" / "2026-12-05-example"
+            ws.mkdir(parents=True)
+            receipts = []
+            for name in ("common", "android", "ios"):
+                repo = root if name == "common" else root / name
+                repo.mkdir(exist_ok=True)
+                git(repo, "init")
+                git(repo, "config", "user.email", "test@example.invalid")
+                git(repo, "config", "user.name", "Test")
+                (repo / "owned.txt").write_text("before")
+                git(repo, "add", "owned.txt")
+                git(repo, "commit", "-m", "baseline")
+                base = git(repo, "rev-parse", "HEAD")
+                receipts.append({"stage": "Orient", "status": "complete", "scope": "US-1",
+                                 "platform": "" if name == "common" else name,
+                                 "commit": base, "app_commit": base})
+            path = ws / "evidence" / "stage-receipts.jsonl"
+            path.parent.mkdir()
+            path.write_text("".join(json.dumps(r) + "\n" for r in receipts))
+            with self.assertRaisesRegex(ValueError, "no commit record"):
+                validate(ws, "US-1", receipts)
+            for stage in ("Update State", "Clean Exit"):
+                with self.assertRaises(ProgressError):
+                    append_receipt(ws, stage, "complete", scope="US-1")
+            for name in ("common", "android", "ios"):
+                repo = root if name == "common" else root / name
+                (repo / "owned.txt").write_text("after")
+                (repo / "unrelated.txt").write_text("keep staged")
+                git(repo, "add", "unrelated.txt")
+                result = subprocess.run([sys.executable, str(SCRIPTS / "commit-slice.py"), str(ws),
+                                         "--slice", "US-1", "--repository", name,
+                                         "--message", "slice", "--path", "owned.txt"], capture_output=True, text=True)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(git(repo, "diff", "--cached", "--name-only"), "unrelated.txt")
+                if name != "ios":
+                    with self.assertRaisesRegex(ValueError, "missing its .* commit"):
+                        validate(ws, "US-1", receipts)
+            validate(ws, "US-1", receipts)
+            append_receipt(ws, "Update State", "complete", scope="US-1")
+            (root / "android" / "owned.txt").write_text("changed after commit")
+            with self.assertRaisesRegex(ValueError, "changes after"):
+                validate(ws, "US-1", receipts)
+
+
+if __name__ == "__main__":
+    unittest.main()
