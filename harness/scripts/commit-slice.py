@@ -38,9 +38,11 @@ def main():
                 raise ValueError(f"Expected an explicit repository-relative path: {file}")
             if (repo / relative).is_dir():
                 raise ValueError(f"List individual reviewed files: {file}")
+        # Slice paths are explicit user-approved inputs. The common repo ignores .scratch by
+        # default, so ordinary `git add` would reject workspace records even when selected.
+        git(repo, "add", "-f", "--", *args.path)
         if not git(repo, "status", "--porcelain", "--", *args.path):
             raise ValueError("Selected paths have no changes to commit")
-        git(repo, "add", "--", *args.path)
         git(repo, "commit", "--only", "-m", args.message, "--", *args.path)
         old = records.get(args.repository, {}).get("paths", [])
         records[args.repository] = {"base": git(repo, "rev-parse", baselines[0]),
