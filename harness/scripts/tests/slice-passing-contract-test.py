@@ -64,6 +64,23 @@ class SlicePassingTest(unittest.TestCase):
                         "--slice", slice_id, "--", "true"], cwd=self.root, capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 
+    def record_aggregate_test(self, slice_id="US-1"):
+        path = self.ws / "evidence/stage-receipts.jsonl"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open("a") as receipts:
+            receipts.write(json.dumps({
+                "time": "2099-01-01T00:00:00+00:00",
+                "stage": "Test",
+                "scope": slice_id,
+                "platform": "",
+                "status": "complete",
+                "source": "record",
+                "command": "",
+                "evidence": "aggregate-test-results.md",
+                "note": "aggregate receipt after platform runs",
+                "commit": "",
+            }) + "\n")
+
     def check(self, slice_id="US-1", **env):
         r = subprocess.run([sys.executable, str(self.gate), "--platform", "android", WS, slice_id],
                            cwd=self.root, text=True, capture_output=True, env={**self.env, **env})
@@ -77,6 +94,14 @@ class SlicePassingTest(unittest.TestCase):
         self.assertEqual(code, 0, out)
         self.assertIn("PASS: US-1 (android) may be set to passing", out)
         self.assertEqual(calls, list(CHECKERS[:2]), "visual review runs only for its owner slice")
+
+    def test_later_aggregate_receipt_does_not_replace_platform_test(self):
+        self.record_test()
+        self.record_aggregate_test()
+        code, out, calls = self.check()
+        self.assertEqual(code, 0, out)
+        self.assertIn("PASS: US-1 (android) may be set to passing", out)
+        self.assertEqual(calls, list(CHECKERS[:2]))
 
     def test_visual_owner_runs_the_conformance_check(self):
         self.record_test("US-2")
@@ -93,7 +118,7 @@ class SlicePassingTest(unittest.TestCase):
         self.assertEqual(calls, list(CHECKERS[:2]), "the other checks still run and report")
 
     def test_missing_test_receipt_is_not_a_pass(self):
-        self.record_test("US-2")  # another slice's Test does not count
+        self.record_aggregate_test()  # a platformless Test does not satisfy Android
         code, out, _ = self.check()
         self.assertEqual(code, 1, out)
         self.assertIn("no complete Test receipt for US-1 (android)", out)

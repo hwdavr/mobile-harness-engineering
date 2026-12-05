@@ -38,8 +38,10 @@ def fresh_test_problem(ws: Path, slice_id: str, platform: str) -> str | None:
     current = sp.source_fingerprint(ws.parent.parent / platform)
     if not current:
         return f"cannot fingerprint {platform}/ (not a git checkout); Test evidence freshness is unproven"
+    # A slice may have a later aggregate Test receipt after platform-specific receipts.
+    # That receipt has no source fingerprint, so it must not supersede this platform's evidence.
     tests = [r for r in sp.read_receipts(ws)
-             if r["stage"] == "Test" and r.get("scope") == slice_id and r.get("platform") in (platform, "")]
+             if r["stage"] == "Test" and r.get("scope") == slice_id and r.get("platform") == platform]
     if not tests or tests[-1].get("status") != "complete":
         return f"no complete Test receipt for {slice_id} ({platform}); record Test first"
     if tests[-1].get("source_sha256") != current:
