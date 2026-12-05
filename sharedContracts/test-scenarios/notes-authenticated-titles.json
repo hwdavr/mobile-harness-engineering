@@ -77,7 +77,7 @@
           { "id": "note_002", "displayTitle": "Untitled note" },
           { "id": "note_003", "displayTitle": "Untitled note" }
         ],
-        "noteBodiesVisible": false,
+        "noteBodiesVisible": true,
         "sampleNotesVisible": false,
         "notesRequests": 1,
         "renewRequests": 0,
@@ -175,6 +175,35 @@
         "notesRequests": 2,
         "renewRequests": 0,
         "retries": 0
+      }
+    },
+    "retryHeldAfterLoadError": {
+      "session": "authorizationCodeGrant",
+      "notes": [
+        {
+          "authorization": "fixture-access-account-one",
+          "status": 500,
+          "body": { "error": "server_error" }
+        },
+        {
+          "authorization": "fixture-access-account-one",
+          "status": 200,
+          "hold": true,
+          "body": [
+            { "id": "note_001", "type": "note", "name": "Groceries", "content": "Milk, eggs, bread", "version": 4 }
+          ]
+        }
+      ],
+      "renewal": null,
+      "change": null,
+      "expected": {
+        "home": "loaded",
+        "rows": [
+          { "id": "note_001", "displayTitle": "Groceries" }
+        ],
+        "notesRequests": 2,
+        "renewRequests": 0,
+        "retries": 1
       }
     },
     "unauthorizedRecovered": {
@@ -415,6 +444,37 @@
         ],
         "staleTitlesVisible": false,
         "staleResultApplied": false,
+        "notesRequests": 2,
+        "renewRequests": 0,
+        "retries": 0
+      }
+    },
+    "loadedAccountChangeClearsHome": {
+      "session": "authorizationCodeGrant",
+      "notes": [
+        {
+          "authorization": "fixture-access-account-one",
+          "status": 200,
+          "body": [
+            { "id": "note_old", "type": "note", "name": "Old account note", "content": "Prior account body", "version": 3 }
+          ]
+        },
+        {
+          "authorization": "fixture-access-account-six",
+          "status": 200,
+          "body": [
+            { "id": "note_new", "type": "note", "name": "Second account note", "content": "Second account body", "version": 1 }
+          ]
+        }
+      ],
+      "renewal": null,
+      "change": { "signInAs": "secondAccountGrant" },
+      "expected": {
+        "home": "loaded",
+        "rows": [
+          { "id": "note_new", "displayTitle": "Second account note" }
+        ],
+        "staleTitlesVisible": false,
         "notesRequests": 2,
         "renewRequests": 0,
         "retries": 0

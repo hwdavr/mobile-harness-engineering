@@ -1,0 +1,108 @@
+{
+  "id": "home-preview-rich-content",
+  "description": "Home preview converts versioned note-document JSON to readable text and preserves legacy, empty, and null bodies.",
+  "apiMocks": [
+    {
+      "method": "GET",
+      "path": "/v1/items",
+      "query": {},
+      "status": 200,
+      "response": [
+        {
+          "id": "note-structured",
+          "userId": "fixture-account",
+          "type": "note",
+          "parentId": null,
+          "name": "Agenda",
+          "content": "{\"version\":1,\"blocks\":[{\"id\":\"block-one\",\"type\":\"paragraph\",\"children\":[{\"text\":\"Review \",\"marks\":[]},{\"text\":\"the launch plan\",\"marks\":[\"bold\"]}],\"checked\":false},{\"id\":\"block-two\",\"type\":\"paragraph\",\"children\":[{\"text\":\"Share the update\",\"marks\":[]}],\"checked\":false}]}",
+          "updatedAt": "2026-04-01T00:00:00Z",
+          "deletedAt": null
+        },
+        {
+          "id": "note-legacy",
+          "userId": "fixture-account",
+          "type": "note",
+          "parentId": null,
+          "name": "Legacy",
+          "content": "Legacy body",
+          "updatedAt": "2026-03-01T00:00:00Z",
+          "deletedAt": null
+        },
+        {
+          "id": "note-json-like-version",
+          "userId": "fixture-account",
+          "type": "note",
+          "parentId": null,
+          "name": "JSON-like version text",
+          "content": "{\"version\":\"draft\"}",
+          "updatedAt": "2026-02-15T00:00:00Z",
+          "deletedAt": null
+        },
+        {
+          "id": "note-json-like-blocks",
+          "userId": "fixture-account",
+          "type": "note",
+          "parentId": null,
+          "name": "JSON-like blocks text",
+          "content": "{\"blocks\":\"draft\"}",
+          "updatedAt": "2026-02-10T00:00:00Z",
+          "deletedAt": null
+        },
+        {
+          "id": "note-empty",
+          "userId": "fixture-account",
+          "type": "note",
+          "parentId": null,
+          "name": "Blank",
+          "content": "",
+          "updatedAt": "2026-02-01T00:00:00Z",
+          "deletedAt": null
+        },
+        {
+          "id": "note-null",
+          "userId": "fixture-account",
+          "type": "note",
+          "parentId": null,
+          "name": "Missing body",
+          "content": null,
+          "updatedAt": "2026-01-01T00:00:00Z",
+          "deletedAt": null
+        },
+        {
+          "id": "note-unsupported-document",
+          "userId": "fixture-account",
+          "type": "note",
+          "parentId": null,
+          "name": "Unsupported document",
+          "content": "{\"version\":2,\"blocks\":[{\"children\":[{\"text\":\"hidden\"}]}]}",
+          "updatedAt": "2025-12-01T00:00:00Z",
+          "deletedAt": null
+        },
+        {
+          "id": "note-malformed-document",
+          "userId": "fixture-account",
+          "type": "note",
+          "parentId": null,
+          "name": "Malformed document",
+          "content": "{\"version\":1,\"blocks\":[",
+          "updatedAt": "2025-11-01T00:00:00Z",
+          "deletedAt": null
+        }
+      ]
+    }
+  ],
+  "expected": {
+    "domain": {
+      "notes": [
+        { "id": "note-structured", "title": "Agenda", "body": "Review the launch plan\nShare the update" },
+        { "id": "note-legacy", "title": "Legacy", "body": "Legacy body" },
+        { "id": "note-json-like-version", "title": "JSON-like version text", "body": "{\"version\":\"draft\"}" },
+        { "id": "note-json-like-blocks", "title": "JSON-like blocks text", "body": "{\"blocks\":\"draft\"}" },
+        { "id": "note-empty", "title": "Blank", "body": "" },
+        { "id": "note-null", "title": "Missing body", "body": null },
+        { "id": "note-unsupported-document", "title": "Unsupported document", "body": "" },
+        { "id": "note-malformed-document", "title": "Malformed document", "body": "" }
+      ]
+    }
+  }
+}
