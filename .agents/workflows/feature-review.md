@@ -32,17 +32,23 @@ unapproved exception is a blocking finding.
 When a feature is submitted for review, execute these steps in order:
 
 ### Stage 1: Read the Baselines
-Read all four baselines produced by the planning and implementation workflows (`bug-fixing`, `api-contract-update`) in the dated workspace `$FEATURE_DIR=.scratch/<YYYY-MM-DD>-<feature-id>/` before touching any source code or running any checks. These are the single source of truth the review is evaluated against.
+Read the applicable baselines for the dated workspace `$FEATURE_DIR=.scratch/<YYYY-MM-DD>-<feature-id>/`
+before inspecting source or running checks. Use the approved plan to identify the requirements,
+design references, and scope the review must verify.
 
 | Document | Location | What to extract |
 |---|---|---|
 | `summary.md` | `$FEATURE_DIR` | Stage evidence and approvals |
-| Change artifacts | `$FEATURE_DIR/intent.md`, `design.md`, `specs/<capability>.md` | Requirements · scenarios · out of scope (approved SHA-256 values in the plan) |
+| Change artifacts, when required by the originating workflow | `$FEATURE_DIR/intent.md`, `design.md`, `specs/<capability>.md` | Requirements · scenarios · out of scope (approved SHA-256 values in the plan) |
+| Existing baseline for a bug fix that restores specified behavior | Requirement and any applicable design references cited in the approved implementation plan | Verify the cited requirement and design exist and establish the approved fix scope |
 | `implementation-plan.md` | `$FEATURE_DIR` | Rule Applicability · approved design · file list |
 | `test-plan.md` | `$FEATURE_DIR` | Acceptance tests · scenarios · coverage targets · UI state verification |
 
 > [!IMPORTANT]
-> If any of these files are missing, **immediately flag it as a blocking gap** in the Stage 5 rubric (`Handoff readiness` category). Do not silently skip a missing baseline — absent plans mean the review has no ground truth to compare against.
+> **Flag a blocking gap** in the Stage 5 rubric (`Handoff readiness` category) if any applicable
+> baseline is missing or the approved scope cannot be verified. For a bug fix that restores
+> specified behavior, follow the approved plan's citations. A local change artifact is required
+> only when the originating workflow or approved plan calls for it.
 
 After reading, summarise the key constraints and all ten rule decisions you will verify during Stages 2–4. Independently compare the diff with the matrix: missing rows, unsupported `Not applicable` outcomes, and unapproved exceptions are blocking findings. Use these notes as your checklist anchor throughout the review.
 

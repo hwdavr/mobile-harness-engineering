@@ -510,6 +510,26 @@ write_sliced
 replace "$FEATURE_DIR/test-plan.md" "| AC-003 | \`note-sharing.md\` | Row shows Expired | US-2 | TC-US-2-01 | In scope |" ""
 expect_failure "test-plan.md Spec Coverage Matrix is missing note-sharing.md#AC-003"
 
+# An AC no acceptance test covers fails, unless the approved matrix marks it out of scope with a reason.
+uncover_ac003() { python3 - "$FEATURE_DIR/test-plan.md" "$1" <<'PY'
+import sys
+from pathlib import Path
+p = Path(sys.argv[1]); t = p.read_text().replace("| TC-US-2-01 | AC-003 |", "| TC-US-2-01 | AC-002 |")
+t = t.replace("| AC-003 | `note-sharing.md` | Row shows Expired | US-2 | TC-US-2-01 | In scope |",
+              "| AC-003 | `note-sharing.md` | Row shows Expired | US-2 | Manual | " + sys.argv[2] + " |")
+p.write_text(t)
+PY
+}
+write_sliced
+uncover_ac003 "In scope"
+expect_failure "test-plan.md has no acceptance test covering note-sharing.md#AC-003"
+write_sliced
+uncover_ac003 "Out of scope"
+expect_failure "test-plan.md has no acceptance test covering note-sharing.md#AC-003"
+write_sliced
+uncover_ac003 "Out of scope — verified manually"
+expect_success "an AC the approved matrix marks out of scope must not need an acceptance test"
+
 write_sliced
 replace "$FEATURE_DIR/test-plan.md" "| SC-001 | \`intent.md\` | Under 10 seconds | US-1 | TC-US-1-01 |" "| SC-001 | \`intent.md\` | Under 10 seconds | US-1 | TC-US-2-01 |"
 expect_failure "test TC-US-2-01 belongs to US-2, not US-1"

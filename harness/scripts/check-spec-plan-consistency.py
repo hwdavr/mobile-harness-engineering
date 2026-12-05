@@ -302,11 +302,19 @@ def test_cases(r: Report, rows: list[list[str]], where: str, into: dict[str, set
     return ids
 
 
-def check_coverage(r: Report, spec: Spec, covers: dict[str, set[str]]) -> None:
+def out_of_scope_acs(test_plan: str) -> set[str]:
+    """`<cap>#AC-###` rows the approved Spec Coverage Matrix marks 'Out of scope — <reason>'."""
+    rows = [row for row in table_rows(section(test_plan, "Spec Coverage Matrix"))[1:] if len(row) >= 6]
+    return {f"{Path(unquote(row[1])).name}#{unquote(row[0])}" for row in rows
+            if unquote(row[0]).startswith("AC-") and re.match(r"^Out of scope — \S", row[5])}
+
+
+def check_coverage(r: Report, spec: Spec, covers: dict[str, set[str]], exempt: set[str] = frozenset()) -> None:
     covered = set().union(*covers.values()) if covers else set()
     for cap, kinds in spec.required.items():
         for ac in sorted(kinds["AC"] - covered):
-            r.fail(f"test-plan.md has no acceptance test covering {cap}#{ac}")
+            if f"{cap}#{ac}" not in exempt:
+                r.fail(f"test-plan.md has no acceptance test covering {cap}#{ac}")
     for tc, acs in sorted(covers.items()):
         for ac in sorted(acs - spec.known_acs):
             r.fail(f"test-plan.md {tc} cites {ac}, which no listed capability file or delta defines")
@@ -357,7 +365,7 @@ def check_sliced(r: Report, spec: Spec, test_plan: str, workspace: Path, decisio
             claims = {unquote(row[0]): unquote(row[1]) for row in rows if len(row) >= 2}
             for tc in test_cases(r, rows, story, covers):
                 platform_cases[tc] = story, claims.get(tc, "")
-        check_coverage(r, spec, covers)
+        check_coverage(r, spec, covers, out_of_scope_acs(test_plan))
         if reference_cases is None:
             reference_cases = platform_cases
             tc_story = {tc: details[0] for tc, details in platform_cases.items()}

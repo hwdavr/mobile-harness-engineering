@@ -60,7 +60,9 @@ def gate_commands(platform: str, stage: str) -> list[list[str]]:
                 ["rm", "-rf", IOS_COVERAGE_BUNDLE],  # xcodebuild refuses an existing result bundle
                 ["xcodebuild", *adapter.XCODEBUILD_DESTINATION, "test", "-enableCodeCoverage", "YES",
                  "-resultBundlePath", IOS_COVERAGE_BUNDLE],
-                [*COVERAGE, IOS_COVERAGE_BUNDLE]]
+                [*COVERAGE, IOS_COVERAGE_BUNDLE,
+                 *(arg for target in adapter.COVERAGE_OPTIONAL_EXCLUDED_TARGETS
+                   for arg in ("--exclude-target-if-present", target))]]
     raise sp.ProgressError(f"unknown platform {platform}")
 
 

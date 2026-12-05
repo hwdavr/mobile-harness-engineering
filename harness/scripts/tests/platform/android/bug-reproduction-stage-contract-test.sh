@@ -36,10 +36,13 @@ VALID_DOCS="$TEMP_ROOT/valid"
 MISSING_SECTION_DOCS="$TEMP_ROOT/missing-section"
 PASSING_RESULT_DOCS="$TEMP_ROOT/passing-result"
 MISSING_FILE_DOCS="$TEMP_ROOT/missing-file"
+PENDING_STAGE_DOCS="$TEMP_ROOT/pending-stage"
 RENDERED_FALSE_PASS_DOCS="$TEMP_ROOT/rendered-false-pass"
 RENDERED_VALID_DOCS="$TEMP_ROOT/rendered-valid"
 IME_ACCEPTANCE_ONLY_DOCS="$TEMP_ROOT/ime-acceptance-only"
 IME_REPRODUCTION_DOCS="$TEMP_ROOT/ime-reproduction"
+MULTI_PLATFORM_DOCS="$TEMP_ROOT/multi-platform"
+IOS_UI_TEST_TARGET="$(python3 "$COMMON_ROOT/harness/scripts/lib/harness_platform.py" ios get UI_TEST_TARGET)"
 mkdir -p "$VALID_DOCS/app/src/androidTest/java/example" \
   "$MISSING_SECTION_DOCS" "$PASSING_RESULT_DOCS" "$MISSING_FILE_DOCS" \
   "$RENDERED_FALSE_PASS_DOCS/app/src/androidTest/java/example" \
@@ -90,6 +93,31 @@ create_spec "$VALID_DOCS/.scratch/2026-11-09-fix-bug/test-plan.md" 'FAILED (expe
 HARNESS_PROJECT_ROOT="$VALID_DOCS" bash "$STAGE_CHECKER" \
   bug-fixing bug-reproduction "$VALID_DOCS/.scratch/2026-11-09-fix-bug" >/dev/null ||
   fail_test "valid RED reproduction evidence did not pass"
+
+mkdir -p "$MULTI_PLATFORM_DOCS/app/src/test/java/example" "$MULTI_PLATFORM_DOCS/$IOS_UI_TEST_TARGET"
+create_summary "$MULTI_PLATFORM_DOCS/.scratch/2026-11-09-fix-bug/summary.md"
+printf '%s\n' 'fun reproducesAndroidSelectionBug() = Unit' \
+  > "$MULTI_PLATFORM_DOCS/app/src/test/java/example/AndroidReproductionTest.kt"
+printf '%s\n' 'import XCTest' 'final class IOSReproductionTest: XCTestCase { func testReproducesIOSSelectionBug() {} }' \
+  > "$MULTI_PLATFORM_DOCS/$IOS_UI_TEST_TARGET/IOSReproductionTest.swift"
+cat > "$MULTI_PLATFORM_DOCS/.scratch/2026-11-09-fix-bug/test-plan.md" <<EOF
+# Test Plan
+
+## Reproduction Test
+
+- File (android): \`app/src/test/java/example/AndroidReproductionTest.kt\`
+- Test name (android): \`reproducesAndroidSelectionBug\`
+- Run result (android): FAILED — expected pre-fix output
+- File (ios): \`${IOS_UI_TEST_TARGET}/IOSReproductionTest.swift\`
+- Test name (ios): \`testReproducesIOSSelectionBug\`
+- Run result (ios): FAILED — expected pre-fix output
+EOF
+HARNESS_PROJECT_ROOT="$MULTI_PLATFORM_DOCS" bash "$STAGE_CHECKER" \
+  --platform android bug-fixing bug-reproduction "$MULTI_PLATFORM_DOCS/.scratch/2026-11-09-fix-bug" >/dev/null ||
+  fail_test "Android gate did not select the Android reproduction fields from a multi-platform plan"
+HARNESS_PROJECT_ROOT="$MULTI_PLATFORM_DOCS" bash "$STAGE_CHECKER" \
+  --platform ios bug-fixing bug-reproduction "$MULTI_PLATFORM_DOCS/.scratch/2026-11-09-fix-bug" >/dev/null ||
+  fail_test "iOS gate did not select the iOS reproduction fields after the Android gate replaced the summary note"
 
 create_rendered_spec() {
   local output="$1"
@@ -185,5 +213,19 @@ create_summary "$MISSING_FILE_DOCS/.scratch/2026-11-09-fix-bug/summary.md"
 create_spec "$MISSING_FILE_DOCS/.scratch/2026-11-09-fix-bug/test-plan.md" 'RED (expected)' \
   'app/src/androidTest/java/example/MissingTest.kt'
 assert_rejected "$MISSING_FILE_DOCS" "reproduction test file does not exist"
+
+create_summary "$PENDING_STAGE_DOCS/.scratch/2026-11-09-fix-bug/summary.md"
+mkdir -p "$PENDING_STAGE_DOCS/app/src/androidTest/java/example"
+printf '%s\n' \
+  '# Summary' '' \
+  '| Stage | Status | Timestamp | Notes |' \
+  '|---|---|---|---|' \
+  '| Bug Reproduction | Pending | — | |' \
+  > "$PENDING_STAGE_DOCS/.scratch/2026-11-09-fix-bug/summary.md"
+printf '%s\n' 'fun reproducesSelectionBug() = Unit' \
+  > "$PENDING_STAGE_DOCS/app/src/androidTest/java/example/ReproductionTest.kt"
+create_spec "$PENDING_STAGE_DOCS/.scratch/2026-11-09-fix-bug/test-plan.md" 'FAILED (expected)' \
+  'app/src/androidTest/java/example/ReproductionTest.kt'
+assert_rejected "$PENDING_STAGE_DOCS" "must include a completed Bug Reproduction row"
 
 echo "PASS: bug-reproduction stage gate scopes IME boundaries to the reproduction defect and rejects missing, passing, or absent test artifacts."

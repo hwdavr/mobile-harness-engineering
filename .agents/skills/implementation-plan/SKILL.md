@@ -83,7 +83,9 @@ procedures only — results go to the summary.
 - **NAV Required**: declare the real instrumented journey in `## Production Journey Boundary`.
 - **UI scope**: `## UI State Verification` — one review-capture method (rendered at the state's
   Viewport, i.e. the Pen frame size and density) and one structural-check method per UI state.
-  No screenshot golden, `TC-*-VIS` row, or screenshot verify/record command (e.g. Roborazzi).
+  No screenshot golden, `TC-*-VIS` row, or golden verification command. Android review captures
+  may use the Roborazzi record flag required by the platform `ui-verification` skill; these
+  temporary captures are for conformance review, not screenshot goldens.
 - **Sliced lane only**: the Spec Coverage Matrix (every `FR-###`, `AC-###`, `SC-###` → story →
   primary test, or `Out of scope — <reason>`), and the Production Journey Planning Contract with
   one row per story (Yes when any AC crosses a destination, back stack, saved state, recreation,

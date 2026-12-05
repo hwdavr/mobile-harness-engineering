@@ -62,6 +62,9 @@ Write one delta file per affected capability, named after the capability file.
   `## REMOVED Requirements` give a `**Reason**:`.
 - One `#### Scenario: AC-###` per outcome the requirement promises: happy path plus each
   fallback, error, boundary, and compatibility outcome.
+  For example, when user or localized text must fit in a constrained component, specify what
+  happens on overflow and what accessibility exposes. Pair a long folder name with a large note
+  count in one scenario when both must fit on the same card.
 - MODIFIED or REMOVED against a capability file that still uses a status table: first convert
   that file to `capability-spec-template.md` format without changing behavior, and say so.
 - A new capability starts its delta with `# <Title>` and `**User goal**:`; do not create the

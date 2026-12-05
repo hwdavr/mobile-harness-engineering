@@ -339,6 +339,26 @@ require_bug_reproduction_evidence() {
   local reproduction_test_method
   local test_path
 
+  reproduction_field_line() {
+    local section="$1"
+    local field="$2"
+    local platform_field="$field ($HARNESS_PLATFORM):"
+    local generic_field="$field:"
+    printf '%s\n' "$section" | awk -v platform_field="$platform_field" -v generic_field="$generic_field" '
+      {
+        line = $0
+        sub(/^[[:space:]]*-[[:space:]]*/, "", line)
+        gsub(/\*\*/, "", line)
+        if (index(line, platform_field) == 1) platform_line = $0
+        else if (index(line, generic_field) == 1) generic_line = $0
+      }
+      END {
+        if (platform_line != "") print platform_line
+        else if (generic_line != "") print generic_line
+      }
+    '
+  }
+
   reproduction_section=$(awk '
     /^## Reproduction Test/ { in_reproduction = 1 }
     in_reproduction && /^## / && !/^## Reproduction Test/ { exit }
@@ -349,9 +369,11 @@ require_bug_reproduction_evidence() {
     exit 1
   fi
 
-  result_line=$(printf '%s\n' "$reproduction_section" |
-    sed -n -E 's/^[[:space:]]*-[[:space:]]*\*{0,2}(Run result|Result)\*{0,2}:[[:space:]]*(.*)$/\2/p' |
-    head -n 1)
+  result_line=$(reproduction_field_line "$reproduction_section" "Run result")
+  if [ -z "$result_line" ]; then
+    result_line=$(reproduction_field_line "$reproduction_section" "Result")
+  fi
+  result_line=$(printf '%s\n' "$result_line" | sed -E 's/^[[:space:]]*-[[:space:]]*[^:]+:[[:space:]]*//')
   if [ -z "$result_line" ]; then
     echo "FAIL: $spec reproduction evidence must record a Run result or Result line." >&2
     exit 1
@@ -365,13 +387,13 @@ require_bug_reproduction_evidence() {
     exit 1
   fi
 
-  if ! rg -qi '^[[:space:]]*\|[[:space:]]*Bug Reproduction[[:space:]]*\|.*(RED|FAILED)' "$summary"; then
-    echo "FAIL: $summary must mark Bug Reproduction as RED or FAILED." >&2
+  if ! rg -qi '^[[:space:]]*\|[[:space:]]*Bug Reproduction[[:space:]]*\|.*(Complete|RED|FAILED)' "$summary"; then
+    echo "FAIL: $summary must include a completed Bug Reproduction row." >&2
     exit 1
   fi
 
-  reproduction_file=$(printf '%s\n' "$reproduction_section" |
-    sed -n -E 's/^[[:space:]]*-[[:space:]]*\*{0,2}File\*{0,2}:[[:space:]]*`([^`]+)`.*/\1/p' |
+  reproduction_file=$(reproduction_field_line "$reproduction_section" "File" |
+    sed -n -E 's/^[[:space:]]*-[[:space:]]*[^:]+:[[:space:]]*`([^`]+)`.*/\1/p' |
     head -n 1)
   if [ -z "$reproduction_file" ]; then
     echo "FAIL: $spec reproduction evidence must name the test File." >&2
@@ -387,8 +409,8 @@ require_bug_reproduction_evidence() {
     exit 1
   fi
   harness_platform call reproduction_file_error "$reproduction_file" || exit 1
-  reproduction_test_method=$(printf '%s\n' "$reproduction_section" |
-    sed -n -E 's/^[[:space:]]*-[[:space:]]*\*{0,2}Test name\*{0,2}:[[:space:]]*`([^`]+)`.*/\1/p' |
+  reproduction_test_method=$(reproduction_field_line "$reproduction_section" "Test name" |
+    sed -n -E 's/^[[:space:]]*-[[:space:]]*[^:]+:[[:space:]]*`([^`]+)`.*/\1/p' |
     head -n 1)
   if [ -z "$reproduction_test_method" ]; then
     reproduction_test_method=$(printf '%s\n' "$reproduction_section" |

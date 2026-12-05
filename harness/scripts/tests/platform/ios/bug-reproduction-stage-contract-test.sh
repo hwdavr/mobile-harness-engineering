@@ -46,6 +46,7 @@ RENDERED_FALSE_PASS_DOCS="$TEMP_ROOT/rendered-false-pass"
 RENDERED_VALID_DOCS="$TEMP_ROOT/rendered-valid"
 IME_ACCEPTANCE_ONLY_DOCS="$TEMP_ROOT/ime-acceptance-only"
 IME_REPRODUCTION_DOCS="$TEMP_ROOT/ime-reproduction"
+MULTI_PLATFORM_DOCS="$TEMP_ROOT/multi-platform"
 mkdir -p "$VALID_DOCS/${UI_TEST_TARGET}" \
   "$MISSING_SECTION_DOCS" "$PASSING_RESULT_DOCS" "$MISSING_FILE_DOCS" \
   "$RENDERED_FALSE_PASS_DOCS/${UI_TEST_TARGET}" \
@@ -96,6 +97,26 @@ create_spec "$VALID_DOCS/.scratch/2026-11-09-fix-bug/test-plan.md" 'FAILED (expe
 HARNESS_PROJECT_ROOT="$VALID_DOCS" bash "$STAGE_CHECKER" \
   bug-fixing bug-reproduction "$VALID_DOCS/.scratch/2026-11-09-fix-bug" >/dev/null ||
   fail_test "valid RED reproduction evidence did not pass"
+
+mkdir -p "$MULTI_PLATFORM_DOCS/${UNIT_TEST_TARGET}"
+create_summary "$MULTI_PLATFORM_DOCS/.scratch/2026-11-09-fix-bug/summary.md"
+printf '%s\n' 'import Testing' 'struct IOSReproductionTests { @Test func reproducesIOSSelectionBug() {} }' \
+  > "$MULTI_PLATFORM_DOCS/${UNIT_TEST_TARGET}/IOSReproductionTest.swift"
+cat > "$MULTI_PLATFORM_DOCS/.scratch/2026-11-09-fix-bug/test-plan.md" <<EOF
+# Test Plan
+
+## Reproduction Test
+
+- File (android): \`app/src/test/java/example/AndroidReproductionTest.kt\`
+- Test name (android): \`reproducesAndroidSelectionBug\`
+- Run result (android): FAILED — expected pre-fix output
+- File (ios): \`${UNIT_TEST_TARGET}/IOSReproductionTest.swift\`
+- Test name (ios): \`reproducesIOSSelectionBug\`
+- Run result (ios): FAILED — expected pre-fix output
+EOF
+HARNESS_PROJECT_ROOT="$MULTI_PLATFORM_DOCS" bash "$STAGE_CHECKER" \
+  --platform ios bug-fixing bug-reproduction "$MULTI_PLATFORM_DOCS/.scratch/2026-11-09-fix-bug" >/dev/null ||
+  fail_test "iOS gate did not select the iOS reproduction fields from a multi-platform plan"
 
 create_rendered_spec() {
   local output="$1"
