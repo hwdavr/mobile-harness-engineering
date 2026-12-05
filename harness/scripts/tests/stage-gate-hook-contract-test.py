@@ -136,6 +136,19 @@ class StageGateHookTest(unittest.TestCase):
             self.assertEqual((code, self.calls()), (0, []), f"{stage}: {out}")
         self.assertEqual(self.hook(f"ls {WS}"), (0, ""))
 
+    def test_read_only_command_naming_a_gate_script_runs_no_gates(self):
+        # A Code Quality gate is due: the source changed after the last green run, so a triggered hook would run it.
+        self.record("Test")
+        self.calls()
+        recorded = len(self.receipts("Code Quality Fix"))
+        (self.root / "android/Main.kt").write_text("fun main() = println()\n")
+        for command in ("grep -n 'check-stage-artifacts.sh' harness/scripts/x.sh",
+                        "sed -n 1,5p harness/scripts/check-stage-artifacts.sh",
+                        "cat record-stage.py | head -3"):
+            self.assertEqual(self.hook(command), (0, ""), command)
+        self.assertEqual(self.calls(), [], "read-only commands must not run stage gates")
+        self.assertEqual(len(self.receipts("Code Quality Fix")), recorded, "no gate receipt may be written")
+
     def test_baseline_is_reused_when_source_matches_the_last_green_run(self):
         self.record("Test")
         self.calls()
@@ -172,6 +185,31 @@ class StageGateHookTest(unittest.TestCase):
         self.assertEqual(code, 0, out)
         self.assertIn("Code Quality Fix (android): PASS", out)
         self.assertEqual(self.calls(), CODE_QUALITY_CALLS)
+
+
+class InvokesStageGateTest(unittest.TestCase):
+    """Parser cases for the post-shell trigger: only a command that runs a gate script triggers it."""
+
+    @classmethod
+    def setUpClass(cls):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("claude_hooks", HOOK)
+        cls.hooks = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(cls.hooks)
+
+    def test_commands_that_run_a_gate_script_trigger(self):
+        for command in ("python3 harness/scripts/record-stage.py .scratch/x --stage Test",
+                        f"{RECORD} {WS} --stage Test -- true",
+                        'bash harness/scripts/check-stage-artifacts.sh --platform ios bug-fixing testing "$FEATURE_DIR"',
+                        "cd harness/scripts && python3 record-stage.py .scratch/x",
+                        "timeout 600 bash check-stage-artifacts.sh --platform android bug-fixing analyze"):
+            self.assertTrue(self.hooks.invokes_stage_gate(command), command)
+
+    def test_commands_that_only_name_a_gate_script_do_not_trigger(self):
+        for command in ("grep -n 'check-stage-artifacts.sh' x.sh", "sed -n 1,5p record-stage.py",
+                        "cat x | grep record-stage.py", "echo record-stage.py", "git log --grep=record-stage.py",
+                        "python3 harness/scripts/run-stage-gate.py .scratch/x --stage Test"):
+            self.assertFalse(self.hooks.invokes_stage_gate(command), command)
 
 
 if __name__ == "__main__":

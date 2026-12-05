@@ -43,6 +43,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -276,7 +277,11 @@ def pre_shell(event: dict) -> int:
 
 # --- post-shell ---------------------------------------------------------------
 
-STAGE_RECORDING = re.compile(r"record-stage\.py|check-stage-artifacts\.sh")
+GATE_SCRIPTS = {"record-stage.py", "check-stage-artifacts.sh"}
+INTERPRETERS = {"python", "python3", "bash", "sh", "zsh"}
+COMMAND_WRAPPERS = {"env", "timeout", "time", "nohup", "exec", "command"}
+SHELL_SEPARATORS = re.compile(r"&&|\|\||;|\||\n")
+LEADING_ASSIGNMENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=")
 WORKSPACE_ARG = re.compile(r"(?:^|[\s'\"=])((?:[^\s'\"=]*/)?\.scratch/[^/\s'\";|&)]+)")
 
 
@@ -284,6 +289,30 @@ def shell_command(event: dict) -> str:
     tool_input = event.get("tool_input") or {}
     command = tool_input.get("command", "") if isinstance(tool_input, dict) else ""
     return " ".join(str(c) for c in command) if isinstance(command, list) else str(command)
+
+
+def invokes_stage_gate(command: str) -> bool:
+    """True only when a command segment runs a stage-gate script as its program.
+
+    A read-only command that merely names the script (grep, sed, cat, git log) must not run every gate.
+    """
+    for segment in SHELL_SEPARATORS.split(command):
+        try:
+            tokens = shlex.split(segment)
+        except ValueError:
+            continue
+        while tokens and (LEADING_ASSIGNMENT.match(tokens[0]) or tokens[0] in COMMAND_WRAPPERS
+                          or tokens[0].startswith("-") or tokens[0].isdigit()):
+            tokens = tokens[1:]
+        if not tokens:
+            continue
+        if Path(tokens[0]).name in GATE_SCRIPTS:
+            return True
+        if Path(tokens[0]).name in INTERPRETERS:
+            script = next((arg for arg in tokens[1:] if not arg.startswith("-")), "")
+            if Path(script).name in GATE_SCRIPTS:
+                return True
+    return False
 
 
 def recorded_workspaces(command: str, event: dict) -> list[Path]:
@@ -301,7 +330,7 @@ def recorded_workspaces(command: str, event: dict) -> list[Path]:
 
 def post_shell(event: dict) -> int:
     command = shell_command(event)
-    if not STAGE_RECORDING.search(command) or "run-stage-gate.py" in command:
+    if not invokes_stage_gate(command) or "run-stage-gate.py" in command:
         return 0
     import stage_gates  # noqa: E402  (lib/ on sys.path)
     sp = stage_progress_module()
