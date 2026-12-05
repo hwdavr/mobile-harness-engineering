@@ -36,7 +36,8 @@ require_link generator.md "../workflows/harness-fix.md"
 require_link generator.md "tester.md"
 require_link tester.md "../skills/bug-fixing/SKILL.md"
 require_link evaluator.md "../workflows/harness-evaluation.md"
-require_link evaluator.md "../workflows/feature-review.md"
+grep -q "^## Independent review" "$AGENT_DIR/evaluator.md" || fail_test "evaluator.md must define Independent review"
+forbid_text evaluator.md "feature-review"
 require_link evaluator.md "../workflows/harness-fix.md"
 
 # Retain the historical stale-reference regression checks.

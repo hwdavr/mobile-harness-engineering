@@ -62,7 +62,9 @@ EOF
 assert_contains .agents/workflows/harness-planning.md 'feature.*plan'
 [ ! -e .agents/workflows/single-lane-generator.md ] || fail ".agents/workflows/single-lane-generator.md should be deleted (features use the sliced lane)"
 assert_contains .agents/skills/bug-fixing/SKILL.md 'bug.*failing test'
-assert_contains .agents/workflows/feature-review.md 'ad-hoc.*review'
+[ ! -e .agents/workflows/feature-review.md ] || fail ".agents/workflows/feature-review.md should be deleted (independent review lives in .agents/agents/evaluator.md)"
+assert_file_contains .agents/agents/evaluator.md '^## Independent review'
+assert_file_contains .agents/agents/evaluator.md 'self-review never'
 assert_contains .agents/workflows/sliced-lane-generator.md 'complex.*slice'
 assert_contains .agents/workflows/harness-evaluation.md 'complex.*code.*test.*review'
 assert_contains .agents/workflows/harness-fix.md 'evaluator.*finding'

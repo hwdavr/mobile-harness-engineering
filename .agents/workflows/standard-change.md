@@ -66,7 +66,8 @@ screenshot without assertions meets nothing.
 5. **Review**: one review pass over the final diff and tests with the platform `*-code-review` and
    `*-test-review` skills, recorded as `Review: self-review — …`. It has no score: it passes when no
    blocking finding is open and the non-blocking ones are listed. An **independent review**
-   (`feature-review`, a separate agent with fresh context) is required when a `**Mode override**`
+   ([evaluator: Independent review](../agents/evaluator.md#independent-review), a separate agent with
+   fresh context) is required when a `**Mode override**`
    covers a `SEC` trigger, or when the change adds a database migration or changes a public API;
    record its report path as `Review: independent: <path> — …`. If no separate agent is available,
    the change is Blocked; self-review never substitutes for it.

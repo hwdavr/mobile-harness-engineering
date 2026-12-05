@@ -181,7 +181,7 @@ if MODE == "standard":
         if sec_required:
             m = re.search(r"Review:\s*independent:\s*`?([^`\s]+)`?", result)
             if not m or not (change_dir / m.group(1)).is_file() and not (std_root / m.group(1)).is_file():
-                fail("a SEC override needs an independent feature-review report: 'Review: independent: <existing path>'")
+                fail("a SEC override needs an independent review report (evaluator): 'Review: independent: <existing path>'")
         for p in std_specs:
             living = std_root / "docs/product/requirements" / p.name
             d = p.read_text()

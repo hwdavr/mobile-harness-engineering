@@ -116,8 +116,8 @@ higher mode during the work records it, raises `**Mode**`, and continues in that
 reusing the artifacts it has; it never lowers the mode because verification is slow, inconvenient,
 or failing. The user may override the recommended mode explicitly; the override is recorded as
 `**Mode override**: <mode> — approved by <user, YYYY-MM-DD>`, mandatory rules and gates still apply,
-and a `SEC`-triggered change run below Rigorous requires the independent review
-(`feature-review`) before it completes.
+and a `SEC`-triggered change run below Rigorous requires the evaluator's independent review
+before it completes.
 
 Do not classify by prompt length, requirement counts, an assumed one-session
 duration, or the user's word "small" alone. A new screen or API is a signal to
@@ -140,7 +140,7 @@ requires a handoff. Apply the root `AGENTS.md` if this map becomes stale.
 | [Choose the mode](#choose-the-mode) picks Rigorous | `.agents/workflows/harness-planning.md` (one slice per story) |
 | Implement the next slice of an approved sliced-lane feature | `.agents/workflows/sliced-lane-generator.md` |
 | Resolve sliced-lane evaluator findings; tracker status `To be fixed` | `.agents/workflows/harness-fix.md` |
-| Independent review of a bug fix, a triggered Standard change, or an ad-hoc change | `.agents/workflows/feature-review.md` |
+| Independent review of a bug fix, a triggered Standard change, or an ad-hoc change | `.agents/agents/evaluator.md` (Independent review), run by a fresh `evaluator` |
 | Independent review of an implemented sliced-lane slice | `.agents/workflows/harness-evaluation.md` |
 | Plan and execute post-merge feature acceptance | `.agents/workflows/feature-acceptance.md` |
 | Explore an installed mobile app or run temporary QA scenarios/captures | `.agents/skills/exploratory-qa/SKILL.md`; use `.agents/skills/dogfood/SKILL.md` for UI-only exploration |

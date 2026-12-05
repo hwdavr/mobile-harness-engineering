@@ -221,9 +221,9 @@ sed -i.bak 's/^- Self-check: pass/- Review: self-review — 0 blocking\n- Self-c
 sed -i.bak 's/^| SEC | Not applicable — no security boundary |/| SEC | Required |/' "$C/intent.md"
 printf '**Mode override**: standard — approved by user, 2026-12-05\n' > "$C/override"
 sed -i.bak "/^\*\*Input\*\*/r $C/override" "$C/intent.md"
-expect_fail "independent feature-review report" "$C" --complete
+expect_fail "independent review report" "$C" --complete
 sed -i.bak 's/Review: self-review — 0 blocking/Review: independent: review.md — 0 blocking/' "$C/intent.md"
-expect_fail "independent feature-review report" "$C" --complete
+expect_fail "independent review report" "$C" --complete
 echo "# review" > "$C/review.md"
 expect_pass "$C" --complete
 

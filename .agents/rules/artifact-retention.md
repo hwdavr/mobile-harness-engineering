@@ -29,7 +29,7 @@ attempt. Keep it only while it can still be cited, reused or reviewed; keep the 
   rotates the log named by `HARNESS_GENERATOR_LOG`. A prune failure is reported but never blocks a session.
 - The Clean Exit stage of `sliced-lane-generator` runs it with `--apply`
   after the session handoff is written.
-- `feature-review` and `harness-evaluation` run it with `--apply` as their last step, after the tracker update.
+- The evaluator's independent review and `harness-evaluation` run it with `--apply` as their last step, after the tracker update.
 - Run it by hand any time: `python3 harness/scripts/prune-harness-artifacts.py` previews, `--apply` prunes.
 
 ## Rules for agents

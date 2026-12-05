@@ -44,7 +44,7 @@ Before any task, identify its type and platform(s), then read the matching workf
 | Bug, crash, regression, or unexpected behavior | `.agents/skills/bug-fixing/SKILL.md` |
 | Next slice of an approved sliced-lane feature | `.agents/workflows/sliced-lane-generator.md` |
 | Sliced-lane evaluator findings (`To be fixed`) | `.agents/workflows/harness-fix.md` |
-| Independent review: bug fix, triggered standard change, or ad-hoc / sliced lane | `.agents/workflows/feature-review.md` / `.agents/workflows/harness-evaluation.md` |
+| Independent review: bug fix, standard, ad-hoc / sliced lane | `.agents/agents/evaluator.md` / `.agents/workflows/harness-evaluation.md` |
 | Plan, approve, and execute feature acceptance | `.agents/workflows/feature-acceptance.md` (then `exploratory-qa`) |
 | UI-only mobile exploration | `.agents/skills/dogfood/SKILL.md` |
 | App-build QA with scenario reports or network capture/mocks | `.agents/skills/exploratory-qa/SKILL.md` (reuses `dogfood`) |

@@ -73,7 +73,7 @@ differences belong here. "None." when there are none.>
 
 - Runtime evidence: <ui-verification states, journey, real-device boundary test, or "none — no runtime change">
 - Triggered gates: <coverage, L10N checker, API contract, analytics validator, journey registry>
-- Independent review: <no — no trigger / yes — `feature-review` because <trigger>>
+- Independent review: <no — no trigger / yes — evaluator (Independent review) because <trigger>>
 
 ## Open Questions
 
