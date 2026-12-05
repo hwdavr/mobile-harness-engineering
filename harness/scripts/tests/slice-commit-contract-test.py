@@ -1,4 +1,4 @@
-"""Commit recording must reject missing platform commits and later edits."""
+"""Commit recording rejects missing commits and uncommitted edits, but permits later slices."""
 import json
 import subprocess
 import sys
@@ -55,7 +55,12 @@ class SliceCommitTest(unittest.TestCase):
                         validate(ws, "US-1", receipts)
             validate(ws, "US-1", receipts)
             append_receipt(ws, "Update State", "complete", scope="US-1")
-            (root / "android" / "owned.txt").write_text("changed after commit")
+            android = root / "android"
+            (android / "owned.txt").write_text("later slice update")
+            git(android, "add", "owned.txt")
+            git(android, "commit", "-m", "later slice update")
+            validate(ws, "US-1", receipts)
+            (android / "owned.txt").write_text("uncommitted update")
             with self.assertRaisesRegex(ValueError, "changes after"):
                 validate(ws, "US-1", receipts)
 

@@ -45,7 +45,3 @@ def validate(ws, scope, receipts):
             status = git(repo, "status", "--porcelain", "--", file)
             if status:
                 raise ValueError(f"{name}/{file} has changes after its recorded commit")
-            current = git(repo, "ls-tree", "HEAD", "--", file)
-            saved = git(repo, "ls-tree", commit, "--", file)
-            if current != saved:
-                raise ValueError(f"{name}/{file} differs from its recorded commit")
