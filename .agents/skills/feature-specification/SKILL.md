@@ -13,13 +13,13 @@ here; `archive-change.py` merges the deltas into them after delivery.
 
 ## Purpose
 
-Turn a request into an approved, unambiguous change. Every feature is delivered in the sliced
-lane: one slice per independently deliverable, independently testable user story — one story or
-more.
+Turn a request into an approved, unambiguous change. A rigorous-mode feature is delivered in the
+sliced lane: one slice per independently deliverable, independently testable user story — one story
+or more.
 
-Specify only a change [`harness-router`](../harness-router/SKILL.md#choose-the-lane) routed to
-Feature Delivery. If the change now looks low-risk, stop and return to the router, which picks the
-lane.
+Specify only a change [`harness-router`](../harness-router/SKILL.md#choose-the-mode) routed to
+Rigorous mode. If the change now looks lower-risk, stop and return to the router, which picks the
+mode.
 
 Describe WHAT and WHY only. Do not choose libraries, classes, or files; do not write code; do not
 plan slices or tasks; do not invent product decisions; do not create visual designs (UX Design

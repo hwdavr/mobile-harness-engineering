@@ -8,7 +8,7 @@ Each event reads the hook JSON on stdin. Codex edits arrive as `apply_patch` wit
   pre-edit       PreToolUse  (Claude: Edit|Write|MultiEdit|NotebookEdit; Codex: apply_patch)
                  - `.agents/{rules,workflows,skills}/` (common or app) → deny when unattended; otherwise
                    allowed (the user approves the file list in chat, per AGENTS.md)
-                 - app production source without an approved plan or quick-change intent → ask; deny when unattended
+                 - app production source without an approved plan or fast/standard intent → ask; deny when unattended
                  - app secrets files → deny
                  - subagent roles (payload agent_type): evaluator writes only review artifacts, planner no
                    app or harness code, tester no production source → deny
@@ -141,7 +141,8 @@ def tracker_rows() -> list[dict]:
 
 
 def approved_workspaces() -> list[str]:
-    """Workspaces that authorize implementation: an Approved plan or an Approved quick-change intent."""
+    """Workspaces that authorize implementation: an Approved plan, an Approved fast or standard intent,
+    or a fast intent the user requested (kinds that decide no product behavior)."""
     found = []
     scratch = ROOT / ".scratch"
     if not scratch.is_dir():
@@ -149,8 +150,12 @@ def approved_workspaces() -> list[str]:
     for ws in sorted(p for p in scratch.iterdir() if p.is_dir()):
         plan_status = status_of(ws / "implementation-plan.md")
         intent = ws / "intent.md"
-        quick = intent.is_file() and "## Entry Check" in intent.read_text(encoding="utf-8", errors="replace")
-        if plan_status.startswith("Approved") or (quick and status_of(intent).startswith("Approved")):
+        text = intent.read_text(encoding="utf-8", errors="replace") if intent.is_file() else ""
+        fast = "## Entry Check" in text
+        standard = re.search(r"^\*\*Mode\*\*:\s*standard\s*$", text, re.M) is not None
+        intent_status = status_of(intent) if intent.is_file() else ""
+        if (plan_status.startswith("Approved") or ((fast or standard) and intent_status.startswith("Approved"))
+                or (fast and intent_status.startswith("Requested by user"))):
             found.append(ws.relative_to(ROOT).as_posix())
     return found
 
@@ -242,11 +247,12 @@ def edit_decision(rel: str, event: dict) -> tuple[str, str]:
             if approved_workspaces():
                 return "allow", ""
             reason = (f"AGENTS.md: {rel} is {platform} production source, but no .scratch workspace has an "
-                      "implementation-plan.md or quick-change intent.md with **Status**: Approved.")
+                      "implementation-plan.md or fast/standard intent.md with **Status**: Approved (or a fast "
+                      "intent Requested by user).")
             if unattended(event):
                 return "deny", reason
             if AGENT == "codex":
-                return "deny", reason + " Get the user's approval of the plan or quick-change intent first."
+                return "deny", reason + " Get the user's approval of the plan or intent first."
             return "ask", reason + " Approve only if you have approved this change."
     return "allow", ""
 

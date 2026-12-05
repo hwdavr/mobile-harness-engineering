@@ -6,8 +6,8 @@ Apps live in `android/` and `ios/`, each with its own platform index, rules, ski
 ## Context Loading — L1 / L2 / L3
 | Layer | When | What to load |
 |-------|------|-------------|
-| **L1 — Always** | Every session | This file + the platform `AGENTS.md` + rules `ARCH` and `TEST` |
-| **L2 — Phase-triggered** | Per stage | Stage skill(s); Rule Applicability template for requirements/planning/review; rule `IMPL` during Implementation. Conditional rules only when Required, excepted, or diff-triggered: rule `SEC` for security/AI/WebView/network/manifest/Info.plist; rule `TEST-PRACTICES` for tests/review; rule `RUNTIME-EVIDENCE` for UI/navigation/visual/platform/runtime claims; design system for UI. |
+| **L1 — Always** | Once per context | This file + the platform `AGENTS.md` + rules `ARCH` and `TEST` |
+| **L2 — Triggered** | When needed | Skills in use; rule `IMPL` while implementing. Conditional rules only when Required, excepted, or diff-triggered: rule `SEC` for security/AI/WebView/network/manifest/Info.plist; rule `TEST-PRACTICES` for tests/review; rule `RUNTIME-EVIDENCE` for UI/navigation/visual/platform/runtime claims; design system for UI. |
 | **L3 — On-demand** | When needed | `docs/knowledge/`, `sharedContracts/openapi.yaml`, feature evidence, newly triggered rule details |
 
 Reconcile all ten triggers in requirements/planning/review; implementation follows approved decisions plus new triggers. Sliced-lane slices run
@@ -23,9 +23,9 @@ Reconcile all ten triggers in requirements/planning/review; implementation follo
 | `.agents/rules/`, `.agents/skills/` | Platform-neutral rules and stage guides; platform ones live in each app's `.agents/`. |
 | `.agents/gates/` | CI and review/release checklists. |
 | `harness/templates/` | Output formats for plans, reviews, tests. |
-| `harness/scripts/` | Common checks and workflow gates (specs, plans, lifecycle, evidence, design, generators); app checks: `<app>/harness/scripts/`. |
+| `harness/scripts/` | Common checks and workflow gates; app checks: `<app>/harness/scripts/`. |
 | `.scratch/<YYYY-MM-DD>-<feature-id>/` | Dated workspace per feature/bug fix: plans, summary, design, evidence. |
-| `docs/product/requirements/` | One file per capability (delivered behavior); a change's spec is its `intent.md`, `design.md`, `specs/`. |
+| `docs/product/requirements/` | One file per capability (delivered behavior); a change's spec is its `intent.md` and `specs/` deltas. |
 | `docs/knowledge/` | Past bugs, pitfalls, architecture decisions (L3). |
 | `docs/changes/` | Audit trail — one directory per delivered change. |
 | `docs/product/product.md` | Capabilities and the authoritative Harness Feature Tracker. |
@@ -36,15 +36,15 @@ Planner, Implementer, Tester, Evaluator; workflows own assignment, stages, appro
 When spawning a subagent, use `fork_turns="none"` and include the task, relevant context, constraints, and evidence paths in its handoff.
 Claude Code: `.claude/agents/`; other clients use equivalent roles from `.agents/agents/`.
 ## Workflow Routing — Mandatory Step Before Any Task
-Before any task, identify its type and platform(s), read the matching workflow or direct skill **in full**, and follow every stage before writing code.
+Before any task, identify its type and platform(s), then read the matching workflow or direct skill **in full**.
 
 | Task type | Read this file first |
 |-----------|----------------------|
-| Feature, enhancement, or UI change (lane chosen by risk) | `.agents/skills/harness-router/SKILL.md` → `harness-planning` or `quick-change` |
+| Feature, enhancement, or UI change | `.agents/skills/harness-router/SKILL.md` → `quick-change` / `standard-change` / `harness-planning` |
 | Bug, crash, regression, or unexpected behavior | `.agents/skills/bug-fixing/SKILL.md` |
 | Next slice of an approved sliced-lane feature | `.agents/workflows/sliced-lane-generator.md` |
 | Sliced-lane evaluator findings (`To be fixed`) | `.agents/workflows/harness-fix.md` |
-| Independent review: bug fix or ad-hoc / sliced lane | `.agents/workflows/feature-review.md` / `.agents/workflows/harness-evaluation.md` |
+| Independent review: bug fix, triggered standard change, or ad-hoc / sliced lane | `.agents/workflows/feature-review.md` / `.agents/workflows/harness-evaluation.md` |
 | Plan, approve, and execute feature acceptance | `.agents/workflows/feature-acceptance.md` (then `exploratory-qa`) |
 | UI-only mobile exploration | `.agents/skills/dogfood/SKILL.md` |
 | App-build QA with scenario reports or network capture/mocks | `.agents/skills/exploratory-qa/SKILL.md` (reuses `dogfood`) |
@@ -73,15 +73,15 @@ Platform indexes name the concrete APIs.
 - **Every new feature must have tests**
 - **Platform-bound features** require a capability matrix and a real on-device boundary test per affected platform; fake evidence is supplemental. Missing runtimes/devices/models/locales/permissions/services fail loudly, never PASS.
 - **No dummy production code** — every function/branch/callback implements its requirement; follow rule `IMPL`.
-- **User approval before implementation** — approved `implementation-plan.md` + `test-plan.md` (intent/design/specs SHA-256 recorded); sliced lane adds `tasks.md` + `feature_list.json`; `sliced-lane-generator` never re-plans; quick change: its Approved `intent.md`.
-- **Quick change** — chosen by `harness-router`; one agent; passes `check-quick-change.sh` (`--complete` at close) with a recorded self-check, no separate review.
+- **User approval before implementation** — fast: Approved `intent.md` for `behavior`/`screen`, else `Requested by user`; standard: Approved `intent.md` (+ `specs/`); rigorous: approved `implementation-plan.md` + `test-plan.md` (SHA-256 recorded) + `tasks.md` + `feature_list.json`; `sliced-lane-generator` never re-plans. Routine work and repairs need no further approval.
+- **Modes** — `harness-router` alone picks fast, standard, or rigorous (if unsure, the higher); raise it on new triggers, never lower it to dodge a check. Required independent review is never replaced by self-review.
 - **UI appearance is approved by conformance review, never a screenshot golden** — Pen-frame captures, structure checks, registered components, user approval.
 - **Pass every stage gate before advancing**, on every affected platform; a gate an app does not provide is recorded **missing (not run)**, never PASS.
 - **Invoke every stage skill through the available skill mechanism** (the Skill tool when exposed); otherwise read the full `SKILL.md`, follow it, and record the missing interface in stage evidence.
-- **Every implementation plan has all ten Rule Applicability rows** (`harness/templates/rule-applicability-template.md`): `Required`, `Not applicable — <reason>`, or `Exception — approved by <user/date>`. The approved `implementation-plan.md` is canonical; `test-plan.md` links its `#rule-applicability`; reviews reconcile all ten.
+- **Every change contract has all ten Rule Applicability rows** (`harness/templates/rule-applicability-template.md`): `Required`, `Not applicable — <reason>`, or `Exception — approved by <user/date>`. Fast and standard keep them in `intent.md`. Rigorous: The approved `implementation-plan.md` is canonical; `test-plan.md` links it. Reviews reconcile all ten.
 - **Approval evidence lives on disk**, never memory: approved `intent.md`, `design.md`, and `specs/` deltas in the dated `.scratch/` workspace.
 - **Validate lifecycle state** — run `bash harness/scripts/check-feature-lifecycle.sh` before selecting tracked work and after each tracker transition.
-- **Stage completion requires evidence** — `summary.md` cites an existing artifact path and one-line excerpt per completed stage; do not duplicate matrices or acceptance criteria.
+- **Completion requires executed evidence** — in `intent.md` `## Result` (fast, standard) or `summary.md` per stage (rigorous); do not duplicate matrices or acceptance criteria.
 - **Fix root causes; no suppressions** without explicit user approval of a documented false positive.
 - **Instruction-file changes require approval** — before editing `.agents/rules/`, `.agents/workflows/`, or `.agents/skills/`, present the exact file list and proposed changes and get explicit user approval. Approval applies only to listed files; ask again if scope changes. This covers the apps' `.agents/` too. Hooks block these edits only in unattended runs.
 - **Fix instruction mismatches through a PR** to the authoritative source (common here, platform in the app repo). Fix harness bugs immediately; log recurring risks in `docs/knowledge/pitfalls/`.

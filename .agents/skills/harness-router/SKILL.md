@@ -21,16 +21,16 @@ stage order, role assignments, gates, approval stops, and completion criteria.
   `docs/product/requirements/` to understand intent. Follow
   rule `PRODUCT-DOCS` for requirement changes.
 - For new features, enhancements, UI changes, bugs, or changed scope, complete the scope check
-  below, then choose the lane in [Choose the lane](#choose-the-lane). This router is the only place a
-  lane is chosen; workflows assume it. A clearly worded outcome alone is insufficient. A routing
+  below, then choose the mode in [Choose the mode](#choose-the-mode). This router is the only place a
+  mode is chosen; workflows assume it. A clearly worded outcome alone is insufficient. A routing
   decision does not grant implementation or acceptance approval.
 
 ## Check for a continuation
 
 When the request resumes earlier work or asks what comes next, inspect the Harness Feature
 Tracker in `docs/product/product.md`. Follow the workspace linked by the tracker, then inspect
-its `summary.md`, `implementation-plan.md` (lane and Status), and — sliced lane —
-`feature_list.json`, `tasks.md`, slice summaries, and review reports.
+its `intent.md` (`**Mode**` and Status) and, in rigorous mode, `summary.md`,
+`implementation-plan.md`, `feature_list.json`, `tasks.md`, slice summaries, and review reports.
 Load only the candidate work needed to identify the target.
 
 - Continue the work clearly identified by the request and evidence. Ask which target
@@ -48,7 +48,7 @@ Load only the candidate work needed to identify the target.
 ## Clarify feature scope before classifying
 
 For a new feature, enhancement, or scope change, establish these facts before
-choosing Feature Delivery or Harness Planning. For unchanged approved work, reuse
+choosing a mode. For unchanged approved work, reuse
 the recorded scope rather than repeating discovery.
 
 | Scope fact | Establish from the request, conversation, and focused repository inspection |
@@ -74,40 +74,50 @@ While awaiting answers, continue relevant read-only investigation. Report
 "Route: undecided — scope clarification" and name the missing decision. Do not
 create a feature workspace, transition the tracker, or launch delivery on a guessed
 classification. If the user wants help defining the scope, select exploration or
-Feature Delivery's Specify & Clarify stage explicitly for that purpose; it resolves the unknowns.
+`harness-planning`'s Specify & Clarify stage explicitly for that purpose; it resolves the unknowns.
 
-## Choose the lane
+## Choose the mode
 
-Lanes are chosen by risk. For a UI request, inspect current-state evidence (the screen and its code)
-first: an unexpected defect is a bug, not an `appearance` change. After the scope check, apply these
-in order and stop at the first match:
+Modes are chosen by risk and uncertainty, never by changed-file count or the number of apps.
+For a UI request, inspect current-state evidence (the screen and its code) first:
+an unexpected defect is a bug, not an `appearance` change. After the scope check, apply these in order and stop at
+the first match:
 
 1. **Defect needing a device to reproduce** — observed behavior contradicts an existing requirement
    and reproducing it needs a device, UI, navigation, IME, lifecycle, or Exploratory QA →
    `bug-fixing`.
-2. **Any risk trigger** → Feature Delivery (`harness-planning`; a defect with a trigger → `bug-fixing`):
-   - both apps change;
-   - root, auth-gating, start-destination, or back-stack navigation; a deep link; a new navigation
-     host; any new screen that is not a low-risk new screen (below);
-   - Room entity/DAO/database/migration, DTO, Retrofit, or OpenAPI change;
-   - a permission, platform service, dependency, build configuration, new analytics event, or
-     security surface (rule `SEC` trigger);
-   - a new reusable design-system component, raw value, or token change the user does not approve
-     as a listed exception; a new design frame for a behavior change, or one that contradicts an
-     approved frame.
-3. **Otherwise** → `quick-change` with exactly one kind from its
+2. **Rigorous** → `harness-planning` (planning, then the sliced lane; a defect → `bug-fixing`):
+   - rule `SEC` would be `Required`: authentication or authorization, session or token handling,
+     sensitive storage, exported components or IPC, network/TLS, WebView, AI/model, or an SDK;
+   - a destructive or data-rewriting database migration, or a breaking API or public contract change;
+   - root, auth-gating, or start-destination navigation, a new navigation host, or a deep link;
+   - complex concurrency, or a major architecture change;
+   - two or more independently deliverable user stories, or product behavior still too uncertain to
+     write acceptance criteria for.
+3. **Standard** → `standard-change`: new or changed product behavior beyond the fast limits below —
+   a new screen or route (`NAV`), an API integration (`API`), an additive database change, a
+   permission, platform service, dependency, build configuration, or new analytics event, a new
+   reusable design-system component or token, or a medium bug fix.
+4. **Fast** → `quick-change` with exactly one kind from its
    [Kinds table](../../workflows/quick-change.md#kinds): `refactor`, `behavior`, `bug-fix` (a
-   logic defect an off-device unit test reproduces), `test-only`, `appearance`, or `screen`. If the
-   change exceeds that kind's layer, scenario, or file limits, it is Feature Delivery (or
-   `bug-fixing` for a defect).
+   logic defect an off-device unit test reproduces), `test-only`, `appearance`, or `screen`. A fast
+   change may touch one app or both apps for the same bounded change (each app within the kind's
+   limits). If it exceeds the kind's layer, scenario, or file limits, it is Standard.
 
 A **low-risk new screen** is reached by exactly one forward route from an existing screen, with
 standard back; uses only registered design-system components and tokens; reads and writes only
 through existing repositories (it may add a ViewModel and use-case logic); and has a registered
-journey for its route. It adds nothing from the risk triggers above.
+journey for its route. Anything from the Standard or Rigorous lists above makes it Standard or
+Rigorous.
 
-Feature Delivery runs in the sliced lane, one slice per user story (one or more); a one-story feature
-gets one approval after planning.
+**Escalation.** When unsure between two modes, choose the higher one. The mode is recorded as
+`**Mode**: fast | standard | rigorous` in the change's `intent.md`. Any agent that finds a trigger of a
+higher mode during the work records it, raises `**Mode**`, and continues in that mode's workflow,
+reusing the artifacts it has; it never lowers the mode because verification is slow, inconvenient,
+or failing. The user may override the recommended mode explicitly; the override is recorded as
+`**Mode override**: <mode> — approved by <user, YYYY-MM-DD>`, mandatory rules and gates still apply,
+and a `SEC`-triggered change run below Rigorous requires the independent review
+(`feature-review`) before it completes.
 
 Do not classify by prompt length, requirement counts, an assumed one-session
 duration, or the user's word "small" alone. A new screen or API is a signal to
@@ -124,26 +134,24 @@ requires a handoff. Apply the root `AGENTS.md` if this map becomes stale.
 
 | Intent | Workflow or direct skill to read in full |
 |---|---|
-| App bug, crash, regression, or unexpected behavior (unless [Choose the lane](#choose-the-lane) picks `quick-change` `bug-fix`) | `.agents/skills/bug-fixing/SKILL.md` |
-| [Choose the lane](#choose-the-lane) picks `quick-change` | `.agents/workflows/quick-change.md` (one record, user go-ahead, gates; single agent; every visible UI change ends with the `ui-verification` conformance review; `design-to-ui` handles a frame) |
-| [Choose the lane](#choose-the-lane) picks Feature Delivery | `.agents/workflows/harness-planning.md` |
-| UI implementation from a screenshot/mockup without a design-source frame, or any UI change with new states or behavior | `.agents/workflows/harness-planning.md` (the mockup is the UX Design input) |
-| Large feature with independently deliverable stories | `.agents/workflows/harness-planning.md` (one slice per story) |
+| App bug, crash, regression, or unexpected behavior (unless [Choose the mode](#choose-the-mode) picks a fast `bug-fix` or Standard) | `.agents/skills/bug-fixing/SKILL.md` |
+| [Choose the mode](#choose-the-mode) picks Fast | `.agents/workflows/quick-change.md` (one record, gates; single agent; every visible UI change ends with the `ui-verification` conformance review; `design-to-ui` handles a frame) |
+| [Choose the mode](#choose-the-mode) picks Standard | `.agents/workflows/standard-change.md` (one approved `intent.md`, autonomous implementation, completion checklist) |
+| [Choose the mode](#choose-the-mode) picks Rigorous | `.agents/workflows/harness-planning.md` (one slice per story) |
 | Implement the next slice of an approved sliced-lane feature | `.agents/workflows/sliced-lane-generator.md` |
 | Resolve sliced-lane evaluator findings; tracker status `To be fixed` | `.agents/workflows/harness-fix.md` |
-| Independent review of a bug fix or ad-hoc change | `.agents/workflows/feature-review.md` |
+| Independent review of a bug fix, a triggered Standard change, or an ad-hoc change | `.agents/workflows/feature-review.md` |
 | Independent review of an implemented sliced-lane slice | `.agents/workflows/harness-evaluation.md` |
 | Plan and execute post-merge feature acceptance | `.agents/workflows/feature-acceptance.md` |
 | Explore an installed mobile app or run temporary QA scenarios/captures | `.agents/skills/exploratory-qa/SKILL.md`; use `.agents/skills/dogfood/SKILL.md` for UI-only exploration |
 | Harness instructions, gates, templates, fixtures, or evidence repair | `.agents/skills/harness-retrospective/SKILL.md` |
 | Product documentation or requirements edits without implementation | `.agents/skills/documentation-and-adrs/SKILL.md` and rule `PRODUCT-DOCS`; return to the owning planning stage if an approved change contract is affected |
 | Run existing checks without changing source | Use the named checks from `AGENTS.md` or the active contract; for static-analysis checks consult the app's `android-code-quality-checks` / `ios-code-quality-checks` skill |
-| Explore an idea or compare options before committing to delivery | Clarify the outcome and discuss options; start Feature Delivery only when the user wants to proceed |
+| Explore an idea or compare options before committing to delivery | Clarify the outcome and discuss options; start a mode only when the user wants to proceed |
 
 Treat "small" as a scope estimate, not permission to bypass an approval or gate.
-Use the scope check and [Choose the lane](#choose-the-lane) for the route. The quick-change
-lane is chosen only there, never by the word "small", and still needs its approved record and its
-gates.
+Use the scope check and [Choose the mode](#choose-the-mode) for the route. Fast mode is chosen
+only there, never by the word "small", and still needs its record and its gates.
 
 Distinguish app defects from desired behavior changes. A QA failure stays a finding
 until fixing it is within the user's scope. Read-only checks and ephemeral QA do not
@@ -164,20 +172,21 @@ Use the existing evidence locations rather than introducing a second status syst
 |---|---|
 | Living capability behavior | `docs/product/requirements/<capability>.md` |
 | Lifecycle of every feature and bug fix, and workspace links | `docs/product/product.md` |
-| Specification of a change | `intent.md`, `design.md`, `specs/<capability>.md` in its `.scratch/` workspace |
+| Specification of a change | `intent.md` (`**Mode**`), `specs/<capability>.md`, and in rigorous mode `design.md`, in its `.scratch/` workspace |
 | Plans, slices, reviews, summaries, and evidence | Tracker-linked `.scratch/<YYYY-MM-DD>-<feature-id>/` |
 | Temporary QA captures, fixtures, reports, and cleanup | `.qa-artifacts/<run-id>/` |
 | Delivered-change audit and reusable knowledge | `docs/changes/` and `docs/knowledge/` |
 
 Resume only from valid evidence. Missing or stale prerequisites return to their
-owning stage. Implementation requires the approved `implementation-plan.md` and
-`test-plan.md` (Status Approved, artifact SHA-256 values recorded); the sliced lane adds the approved
-`tasks.md` and `feature_list.json`, without a duplicate plan. The quick-change lane requires its
-Approved `intent.md` and `check-quick-change.sh`. Keep required stage gates,
+owning stage. Fast mode requires its `intent.md` (Approved for `behavior` and `screen`, otherwise
+Approved or `Requested by user`) and `check-quick-change.sh`. Standard mode requires its Approved
+`intent.md` and `check-quick-change.sh`. Rigorous mode requires the approved `implementation-plan.md`
+and `test-plan.md` (Status Approved, artifact SHA-256 values recorded) plus the approved `tasks.md`
+and `feature_list.json`, without a duplicate plan. Keep required stage gates,
 runtime boundaries, and independent review non-passing when their prerequisites
 are unavailable. The router does not create substitute approvals or evidence.
 
-After sliced-lane slice selection, generate the context index as required by `AGENTS.md`:
+After rigorous-mode slice selection, generate the context index as required by `AGENTS.md`:
 `bash harness/scripts/print-context-index.sh --platform <android|ios> --feature-dir "$FEATURE_DIR" --slice "$FEATURE_ID"`.
 Load stage-specific rules progressively; reconcile all ten Rule Applicability rows
 in requirements, planning, and review through their existing template and skills.

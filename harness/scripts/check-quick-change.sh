@@ -1,6 +1,13 @@
 #!/usr/bin/env bash
-# Validate a quick-change workspace record and the diff scope it covers.
+# Validate a fast-mode (quick-change) or standard-mode (standard-change) intent.md record and, in fast
+# mode, the diff scope it covers. Run once per affected app; the record's **Platforms** must name it.
 # Usage: check-quick-change.sh --platform <android|ios> <change-dir> [--complete] [--base <ref>]
+#   **Mode**: fast (legacy: **Lane**: quick-change) — kind limits and diff scope below; behavior/screen
+#               need Status Approved, other kinds Approved or 'Requested by user'
+#   **Mode**: standard — record only (no diff scope): headings, ten Rule Applicability rows (SEC Required
+#               needs a recorded **Mode override**), AC-### under Acceptance Criteria, every delta AC-###
+#               under Verification, no open question; --complete: Archived, Result with 'Review:' and
+#               'Self-check: pass', delta merged, override review file, ui_verification.json when SUI Required
 #   The diff is the app's (<app> checkout, or HARNESS_PROJECT_ROOT); path scope, UI-file detection,
 #   and contract-code patterns come from <app>/harness/platform_adapter.py (QUICK_CHANGE).
 #   default     record is Approved/Archived, entry check complete, diff within lane scope
@@ -90,14 +97,117 @@ if not intent_path.is_file():
     print(f"FAIL: {change_dir} has no intent.md", file=sys.stderr)
     sys.exit(1)
 text = intent_path.read_text()
+PLATFORM = os.environ["HARNESS_PLATFORM"]
 
-# --- record ---
-if not re.search(r"^\*\*Lane\*\*:\s*quick-change\s*$", text, re.M):
-    fail("intent.md must declare '**Lane**: quick-change'")
+# --- mode and platforms ---
+mode_m = re.search(r"^\*\*Mode\*\*:\s*(\S+)\s*$", text, re.M)
+if mode_m:
+    MODE = mode_m.group(1)
+elif re.search(r"^\*\*Lane\*\*:\s*quick-change\s*$", text, re.M):
+    MODE = "fast"  # legacy quick-change record
+else:
+    MODE = ""
+if MODE not in ("fast", "standard"):
+    hint = "; rigorous mode uses harness-planning and its plan gates" if MODE == "rigorous" else ""
+    print(f"FAIL: intent.md must declare '**Mode**: fast' or '**Mode**: standard' (legacy fast records: "
+          f"'**Lane**: quick-change'; found '{MODE or 'none'}'){hint}",
+          file=sys.stderr)
+    sys.exit(1)
+platforms_m = re.search(r"^\*\*Platforms\*\*:\s*(.*)$", text, re.M)
+platforms = [s.strip().lower() for s in re.split(r"[,/+]| and ", platforms_m.group(1))] if platforms_m else []
+if platforms_m and PLATFORM not in platforms:
+    fail(f"**Platforms** ({platforms_m.group(1).strip()}) does not name {PLATFORM}; run the gate only for affected apps")
+if MODE == "standard" and not platforms_m:
+    fail("a standard record must declare '**Platforms**: android, ios' (or one of them)")
 status_m = re.search(r"^\*\*Status\*\*:\s*(.*)$", text, re.M)
 status = status_m.group(1).strip() if status_m else ""
-if not re.match(r"(Approved|Archived)\b", status):
-    fail(f"intent.md **Status** must be Approved or Archived (found '{status or 'none'}')")
+
+if MODE == "standard":
+    STD_HEADINGS = ["## Intent", "## Mode Reason", "## Scope", "## Acceptance Criteria", "## Rule Applicability",
+                    "## Decisions", "## Verification", "## Open Questions", "## Result"]
+    if not re.match(r"(Approved|Archived)\b", status):
+        fail(f"a standard intent.md **Status** must be Approved or Archived (found '{status or 'none'}')")
+    for h in STD_HEADINGS:
+        body = section(text, h)
+        if body is None:
+            fail(f"intent.md is missing '{h}'")
+        elif h not in ("## Result", "## Open Questions") and (not body or body.startswith("<")):
+            fail(f"'{h}' is not filled in")
+    std_root = Path(subprocess.run(["git", "-C", str(change_dir), "rev-parse", "--show-toplevel"],
+                                   capture_output=True, text=True, check=True).stdout.strip())
+    override = re.search(r"^\*\*Mode override\*\*:\s*standard — approved by \S", text, re.M)
+    decisions = {}
+    rules = section(text, "## Rule Applicability") or ""
+    for rid in RULE_IDS:
+        m = re.search(rf"^\|\s*{rid}\s*\|\s*([^|]*)\|", rules, re.M)
+        if not m:
+            fail(f"Rule Applicability is missing the {rid} row")
+            continue
+        decisions[rid] = m.group(1).strip()
+        if not re.match(r"(Required|Not applicable — \S|Exception — approved by \S)", decisions[rid]):
+            fail(f"Rule Applicability {rid}: decision must be Required, 'Not applicable — <reason>', or "
+                 f"'Exception — approved by <user/date>' (found '{decisions[rid]}')")
+    sec_required = decisions.get("SEC", "").startswith(("Required", "Exception"))
+    if sec_required and not override:
+        fail("Rule Applicability SEC is Required: that is Rigorous mode (harness-planning) unless the user "
+             "overrode it ('**Mode override**: standard — approved by <user, YYYY-MM-DD>')")
+    open_q = section(text, "## Open Questions") or ""
+    if status.startswith(("Approved", "Archived")) and (
+            "NEEDS CLARIFICATION" in open_q or re.search(r"^\s*[-*]\s+\S", open_q, re.M)):
+        fail("an Approved standard record has open questions; resolve them first")
+    if not re.search(r"\bAC-\d+", section(text, "## Acceptance Criteria") or ""):
+        fail("Acceptance Criteria must cite AC-### (specs/ delta or existing <capability>.md#AC-###)")
+    verification = section(text, "## Verification") or ""
+    std_specs = sorted((change_dir / "specs").glob("*.md")) if (change_dir / "specs").is_dir() else []
+    for p in std_specs:
+        for ac in sorted(set(AC_ID.findall(p.read_text()))):
+            if not re.search(rf"\b{ac}\b", verification):
+                fail(f"specs/{p.name}: {ac} has no test mapped under '## Verification'")
+    sui = decisions.get("SUI", "").startswith(("Required", "Exception"))
+    if sui:
+        src_m = re.search(r"^\*\*Design source\*\*:\s*(.*)$", text, re.M)
+        if not src_m or not src_m.group(1).strip() or "<" in src_m.group(1):
+            fail("SUI is Required: name the '**Design source**:' (frame + node IDs, approved contract state, or design system)")
+    if complete:
+        result = section(text, "## Result") or ""
+        if not result or result.startswith("<"):
+            fail("Result must record gate commands, exit codes, and test counts per platform")
+        if not status.startswith("Archived"):
+            fail("--complete requires **Status**: Archived (archive-change.py)")
+        if not re.search(r"^\s*[-*]?\s*Review:\s*\S", result, re.M):
+            fail("Result must record 'Review: <self-review | independent: <path>> — …'")
+        if not re.search(r"Self-check:\s*pass\b", result, re.I):
+            fail("Result must record 'Self-check: pass'")
+        if sec_required:
+            m = re.search(r"Review:\s*independent:\s*`?([^`\s]+)`?", result)
+            if not m or not (change_dir / m.group(1)).is_file() and not (std_root / m.group(1)).is_file():
+                fail("a SEC override needs an independent feature-review report: 'Review: independent: <existing path>'")
+        for p in std_specs:
+            living = std_root / "docs/product/requirements" / p.name
+            d = p.read_text()
+            lt = living.read_text() if living.is_file() else ""
+            missing = (set(FR_ID.findall(d)) - set(FR_ID.findall(lt))) | (set(AC_ID.findall(d)) - set(AC_ID.findall(lt)))
+            if missing:
+                fail(f"specs/{p.name}: {', '.join(sorted(missing))} not in docs/product/requirements/{p.name}; run archive-change.py")
+        if sui:
+            report = change_dir / "ui_verification.json"
+            try:
+                states = json.loads(report.read_text()).get("state_results") or []
+            except (OSError, ValueError, AttributeError):
+                states = None
+            if not states:
+                fail("SUI is Required: ui_verification.json needs state_results (run ui-verification)")
+            for st in states or []:
+                if st.get("review_decision") != "approved" or st.get("result") != "PASS":
+                    fail(f"ui_verification.json state '{st.get('state_id', '?')}' is not approved and PASS")
+    if errors:
+        for e in errors:
+            print(f"FAIL: {e}", file=sys.stderr)
+        sys.exit(1)
+    print(f"PASS: standard {change_dir.name} ({PLATFORM}, {'complete' if complete else 'record'})")
+    sys.exit(0)
+
+# --- fast-mode record ---
 kind_m = re.search(r"^\*\*Kind\*\*:\s*(\S+)\s*$", text, re.M)
 kind = kind_m.group(1) if kind_m else ""
 if kind not in KINDS:
@@ -105,10 +215,14 @@ if kind not in KINDS:
 for h in HEADINGS:
     if section(text, h) is None:
         fail(f"intent.md is missing '{h}'")
+if kind in SPEC_KINDS and not re.match(r"(Approved|Archived)\b", status):
+    fail(f"a {kind} change decides product behavior: **Status** must be Approved or Archived (found '{status or 'none'}')")
+elif not re.match(r"(Approved|Archived|Requested by user)\b", status):
+    fail(f"intent.md **Status** must be Approved or Archived, or 'Requested by user — <date>' for kinds that decide no behavior (found '{status or 'none'}')")
 
 entry = section(text, "## Entry Check") or ""
 if re.search(r"^\s*-\s*\[ \]", entry, re.M):
-    fail("Entry Check has an unchecked item; route to harness-planning or bug-fixing")
+    fail("Entry Check has an unchecked item; raise the mode and return to harness-router")
 if len(re.findall(r"^\s*-\s*\[[xX]\]", entry, re.M)) < ENTRY_ITEMS:
     fail(f"Entry Check must keep all {ENTRY_ITEMS} checked items")
 
@@ -349,5 +463,5 @@ if errors:
         print(f"FAIL: {e}", file=sys.stderr)
     sys.exit(1)
 mode = "complete" if complete else "scope"
-print(f"PASS: quick-change {change_dir.name} ({kind}, {mode}; {len(prod_kt)} production {LANGUAGE} file(s) vs {base})")
+print(f"PASS: quick-change {change_dir.name} (fast, {kind}, {PLATFORM}, {mode}; {len(prod_kt)} production {LANGUAGE} file(s) vs {base})")
 PY

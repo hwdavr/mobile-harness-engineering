@@ -1,9 +1,11 @@
 # Quick-Change Intent Template
 
 Write `intent.md` at the root of `.scratch/<YYYY-MM-DD>-<change-id>/` for the
-[`quick-change`](../../.agents/workflows/quick-change.md) lane. Keep it to one page.
-`harness/scripts/check-quick-change.sh` requires every heading below, `**Lane**: quick-change`,
-a valid `**Kind**`, an Approved or Archived status, no unchecked entry-check box, and (behavior,
+[`quick-change`](../../.agents/workflows/quick-change.md) (fast mode). Keep it to one page.
+`harness/scripts/check-quick-change.sh` requires every heading below, `**Mode**: fast` (legacy records:
+`**Lane**: quick-change`), a valid `**Kind**`, `**Platforms**:` naming the checked app (legacy records
+without it: one app), a status of Approved (`behavior`, `screen`), Requested by user (other kinds), or
+Archived, no unchecked entry-check box, and (behavior,
 bug-fix, screen) `RED:` and `GREEN:` runs under Tests. A `behavior` or `screen` record also keeps
 `## Rule Applicability` with all ten rows (`API`, `SEC` may not be Required; `NAV` only for `screen`), a
 filled `## Approach`, and, when it edits or adds a screen, a structural test under Tests; other kinds delete
@@ -18,9 +20,10 @@ an approved `ui_verification.json`; other kinds delete those. `archive-change.py
 ```markdown
 # <change-id> — <short title>
 
-**Lane**: quick-change
+**Mode**: fast
 **Kind**: refactor / behavior / bug-fix / test-only / appearance / screen
-**Status**: Draft / Approved — <user, YYYY-MM-DD> / Archived — YYYY-MM-DD
+**Platforms**: android / ios / android, ios
+**Status**: Draft / Approved — <user, YYYY-MM-DD> (behavior, screen) / Requested by user — YYYY-MM-DD (other kinds) / Archived — YYYY-MM-DD
 **Input**: "<the user's request, verbatim>"
 **Design source**: <appearance, screen, and behavior that edits a screen only: `<file>.fig` node `<id>` per state / approved `UI_contract.md` state / design system>
 **Journey**: <screen only: the `J-…` id registered in `docs/product/journey-registry.yaml`>
@@ -37,7 +40,7 @@ an approved `ui_verification.json`; other kinds delete those. `archive-change.py
 - [x] UI (behavior, appearance): registered design-system components and tokens only (exceptions approved and listed); behavior needs no new frame and contradicts no approved one; appearance follows its design source (otherwise not applicable — tick)
 - [x] The kind's scenario rule holds (behavior: one capability, ≤1 ADDED requirement, ≤3 new `AC-###`; screen: ≤5 new `AC-###`)
 - [x] Bug fixes: a JVM unit test reproduces the defect (otherwise not applicable — tick)
-- [x] Production source files (one app): ≤15 (screen), ≤12 (behavior), ≤5 (refactor, bug-fix, appearance), none (test-only)
+- [x] Production source files (per affected app): ≤15 (screen), ≤12 (behavior), ≤5 (refactor, bug-fix, appearance), none (test-only)
 
 ## Scenario Affected
 

@@ -13,6 +13,8 @@ Read and follow Product documentation flow (rule `PRODUCT-DOCS`). Load affected 
 
 - Use this workflow when you are acting as the **Evaluator** agent.
 - A bug fix has been implemented by the `bug-fixing` workflow, or an ad-hoc change needs review
+- A `standard-change` requires independent review (a `SEC` mode override, a database migration, or a
+  public API change); write the report into its `$CHANGE_DIR` and cite it under `## Result`
 - Post-implementation self-review before presenting to the user
 
 ---

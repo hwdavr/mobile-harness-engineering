@@ -9,7 +9,7 @@ The design-source procedure for the [`quick-change`](../../workflows/quick-chang
 kind when the target is a frame the user names. `quick-change` owns the record
 (`intent.md`), the go-ahead, the gates, and closing; this skill supplies the frame-specific steps it
 calls and waives none of their gates. `$WS` below is the quick-change `$CHANGE_DIR`, an absolute path.
-A quick change touches one app: the record names it (Android or iOS). Steps 3 and 4 run from that
+The record's `**Platforms**:` names the affected app or apps. Steps 3 and 4 run from each affected
 app's root and use that app's skills. Invoke each skill with the Skill tool when available; otherwise
 read its complete `SKILL.md`, follow it, and record the missing interface once under `## Result`.
 
