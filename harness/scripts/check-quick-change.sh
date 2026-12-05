@@ -3,7 +3,9 @@
 # mode, the diff scope it covers. Run once per affected app; the record's **Platforms** must name it.
 # Usage: check-quick-change.sh --platform <android|ios> <change-dir> [--complete] [--base <ref>]
 #   **Mode**: fast (legacy: **Lane**: quick-change) — kind limits and diff scope below; behavior/screen
-#               need Status Approved, other kinds Approved or 'Requested by user'
+#               need Status Approved, other kinds Approved or 'Requested by user'; headings follow
+#               standard-change (Acceptance Criteria, Decisions, Verification mapping every cited AC-###;
+#               legacy records: Scenario Affected, Approach, Tests, without the mapping check)
 #   **Mode**: standard — record only (no diff scope): headings, ten Rule Applicability rows (SEC Required
 #               needs a recorded **Mode override**), AC-### under Acceptance Criteria, every delta AC-###
 #               under Verification, no open question; --complete: Archived, Result with 'Review:' and
@@ -46,14 +48,17 @@ MAX_NEW_ACS_SCREEN = 5
 ENTRY_ITEMS = 6
 RULE_IDS = ("ARCH", "IMPL", "TEST", "SUI", "L10N", "NAV", "API", "OBS", "ANL", "SEC")
 NEVER_REQUIRED = ("NAV", "API", "SEC")
-HEADINGS = ["## Intent", "## Entry Check", "## Scenario Affected", "## Files", "## Tests", "## Result"]
+HEADINGS = ["## Intent", "## Entry Check", "## Acceptance Criteria", "## Verification", "## Result"]
+# Records written before the headings followed standard-change (Files was required, now dropped).
+LEGACY_HEADINGS = {"## Acceptance Criteria": "## Scenario Affected", "## Verification": "## Tests",
+                   "## Decisions": "## Approach"}
 ALLOWED = QC.ALLOWED + [
     re.compile(r"^\.scratch/"),
     re.compile(r"^docs/product/requirements/[^/]+\.md$"),
 ]
 EXTRA_ALLOWED = QC.EXTRA_ALLOWED
 KINDS = ("refactor", "behavior", "bug-fix", "test-only", "appearance", "screen")
-SPEC_KINDS = ("behavior", "screen")      # one specs/ delta, Approach, Rule Applicability
+SPEC_KINDS = ("behavior", "screen")      # one specs/ delta, Decisions, Rule Applicability
 VISUAL_KINDS = ("appearance", "screen")  # design source, ui_verification.json at close
 SCREEN = {name: getattr(QC, name, None) for name in
           ("SCREEN_NAV_CODE", "SCREEN_FORBIDDEN_ADDED", "SCREEN_ROOT_NAV", "SCREEN_NEW_FILE_FORBIDDEN")}
@@ -212,8 +217,16 @@ kind_m = re.search(r"^\*\*Kind\*\*:\s*(\S+)\s*$", text, re.M)
 kind = kind_m.group(1) if kind_m else ""
 if kind not in KINDS:
     fail(f"intent.md **Kind** must be one of {', '.join(KINDS)} (found '{kind or 'none'}')")
+def fast_section(heading):
+    """The section under its current heading, else under its legacy name."""
+    body = section(text, heading)
+    if body is None and heading in LEGACY_HEADINGS:
+        body = section(text, LEGACY_HEADINGS[heading])
+    return body
+
+legacy_record = any(section(text, old) is not None for old in LEGACY_HEADINGS.values())
 for h in HEADINGS:
-    if section(text, h) is None:
+    if fast_section(h) is None:
         fail(f"intent.md is missing '{h}'")
 if kind in SPEC_KINDS and not re.match(r"(Approved|Archived)\b", status):
     fail(f"a {kind} change decides product behavior: **Status** must be Approved or Archived (found '{status or 'none'}')")
@@ -242,21 +255,27 @@ else:
         if candidate != root.resolve() and root.resolve() in candidate.parents:
             app_root = candidate
 
-scenario = section(text, "## Scenario Affected") or ""
+scenario = fast_section("## Acceptance Criteria") or ""
 specs = sorted((change_dir / "specs").glob("*.md")) if (change_dir / "specs").is_dir() else []
-tests = section(text, "## Tests") or ""
+tests = fast_section("## Verification") or ""
 if not scenario or scenario.startswith("<"):
-    fail("Scenario Affected is not filled in")
+    fail("Acceptance Criteria is not filled in")
 elif kind in ("refactor", "test-only", "appearance"):
     if not re.match(r"None\b", scenario):
-        fail(f"a {kind} must declare 'Scenario Affected: None — {kind}'")
+        fail(f"a {kind} must declare 'Acceptance Criteria: None — {kind}'")
     if specs:
         fail(f"a {kind} must not have specs/ deltas")
 elif kind in ("behavior", "bug-fix", "screen"):
-    if not re.search(r"[\w-]+\.md#AC-\d+", scenario):
-        fail(f"a {kind} must cite '<capability>.md#AC-###' under Scenario Affected")
+    cited = re.search(r"[\w-]+\.md#AC-\d+", scenario) if kind == "bug-fix" else re.search(r"\bAC-\d+", scenario)
+    if not cited:
+        form = "the violated '<capability>.md#AC-###'" if kind == "bug-fix" else "'AC-###' (specs/ delta or <capability>.md#AC-###)"
+        fail(f"a {kind} must cite {form} under Acceptance Criteria")
     if not (re.search(r"\bRED:", tests) and re.search(r"\bGREEN:", tests)):
-        fail(f"a {kind} must record 'RED:' and 'GREEN:' runs under Tests")
+        fail(f"a {kind} must record 'RED:' and 'GREEN:' runs under Verification")
+    if not legacy_record:
+        for ac in sorted(set(re.findall(r"\bAC-\d+", scenario))):
+            if not re.search(rf"\b{ac}\b", tests):
+                fail(f"{ac} has no test mapped under '## Verification'")
     if kind == "bug-fix" and specs:
         fail("a bug-fix restores specified behavior and must not have specs/ deltas")
 max_new_acs = MAX_NEW_ACS_SCREEN if kind == "screen" else MAX_NEW_ACS
@@ -284,13 +303,13 @@ if kind in SPEC_KINDS:
             new_acs = set(AC_ID.findall(d)) - set(AC_ID.findall(living.read_text()))
             if len(new_acs) > max_new_acs:
                 fail(f"specs/{p.name}: adds {len(new_acs)} new scenarios ({', '.join(sorted(new_acs))}); limit {max_new_acs}")
-    approach = section(text, "## Approach")
+    approach = fast_section("## Decisions")
     if approach is None:
-        fail(f"a {kind} change must record '## Approach' (data flow, UiState/event changes, components)")
+        fail(f"a {kind} change must record '## Decisions' (data flow, UiState/event changes, components)")
     else:
         filled = [l for l in approach.splitlines() if re.match(r"\s*-\s+\S", l) and "<" not in l]
         if not filled:
-            fail("'## Approach' has no filled bullet; replace the <placeholders>")
+            fail("'## Decisions' has no filled bullet; replace the <placeholders>")
     rules = section(text, "## Rule Applicability")
     if rules is None:
         fail(f"a {kind} change must record '## Rule Applicability' with all ten rows")
@@ -451,7 +470,7 @@ limit = {"behavior": MAX_PROD_KT_BEHAVIOR, "screen": MAX_PROD_KT_SCREEN}.get(kin
 if len(prod_kt) > limit:
     fail(f"{len(prod_kt)} production {LANGUAGE} files changed (limit {limit})")
 if ui_files and not re.search(r"structur", tests, re.I):
-    fail(f"existing-screen UI changes need a {QC.STRUCTURAL_TEST} listed under Tests")
+    fail(f"existing-screen UI changes need a {QC.STRUCTURAL_TEST} listed under Verification")
 if kind == "behavior" and ui_files:
     # Every visible UI change gets the conformance review, not only appearance and screen changes.
     check_design_source("a behavior change that edits a screen")

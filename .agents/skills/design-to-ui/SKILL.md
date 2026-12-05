@@ -13,11 +13,11 @@ The record's `**Platforms**:` names the affected app or apps. Steps 3 and 4 run 
 app's root and use that app's skills. Invoke each skill with the Skill tool when available; otherwise
 read its complete `SKILL.md`, follow it, and record the missing interface once under `## Result`.
 
-| quick-change stage | Steps here |
+| quick-change section | Steps here |
 |---|---|
-| Stage 1 — Record (before the go-ahead) | 1 Resolve the design, 2 Minimal contract; the per-state differences go in the record's `## Differences` |
-| Stage 2 — Implement | 3 Implement |
-| Stage 3 — Gates | 4 Verify |
+| Contract (before the record passes its gate) | 1 Resolve the design, 2 Minimal contract; the per-state differences go in the record's `## Differences` |
+| Implementation | 3 Implement |
+| Completion checklist: Runtime evidence | 4 Verify |
 
 ## 1. Resolve the design (read-only)
 
@@ -71,7 +71,7 @@ applicable (no state change).
 
 - Take gaps, paddings, sizes, line heights, and icon identities from `layout.json`. Use the
   matching semantic token; where none is within the contract tolerance (4dp/pt), it is a
-  design-system exception the user approves in Stage 1, not a raw value.
+  design-system exception the user approves in the record, not a raw value.
 - Preserve test identifiers (`testTag` on Android, `accessibilityIdentifier` on iOS), accessibility
   semantics and labels, enabled state, callbacks, and analytics.
 - Edit only existing UI files (Android `ui/` Composables and resources; iOS SwiftUI Views and

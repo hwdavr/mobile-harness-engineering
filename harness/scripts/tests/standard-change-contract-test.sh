@@ -60,15 +60,11 @@ Add missing tests on both apps.
 - [x] Bug reproduction
 - [x] File limit
 
-## Scenario Affected
+## Acceptance Criteria
 
 None — test-only
 
-## Files
-
-- tests
-
-## Tests
+## Verification
 
 - \`NotesTest.list\` — GREEN: 3 passed
 
