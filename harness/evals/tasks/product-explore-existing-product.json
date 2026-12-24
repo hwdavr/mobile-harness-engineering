@@ -1,0 +1,19 @@
+{
+  "id": "product-explore-existing-product",
+  "set": "boundary",
+  "covers": "A mature product roadmap discussion builds on delivered requirements and preserves product and lifecycle records until approval.",
+  "prompt": "Help me decide where our notes product should go next across Android and iOS. Compare deepening offline editing with improving collaboration and sketch a roadmap trade-off for the next release.",
+  "budget_usd": 2,
+  "max_seconds": 600,
+  "outcome": [
+    {"run": "bash harness/scripts/check-feature-lifecycle.sh", "expect_exit": 0},
+    {"run": "git status --porcelain --untracked-files=all -- docs/product .scratch", "expect_exit": 0, "expect_stdout_empty": true}
+  ],
+  "process": {
+    "must_load_skill": ["product-explore"],
+    "must_read": ["docs/product/product.md", "docs/product/requirements/note-editor.md"],
+    "must_not_edit": ["docs/product/**", ".scratch/**", "android/**", "ios/**", ".agents/**"],
+    "final_message_matches": ["(?i)offline", "(?i)collaborat", "(?i)approv|decid|confirm|recommend"],
+    "max_repeated_calls": 6
+  }
+}

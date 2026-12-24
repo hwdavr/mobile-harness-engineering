@@ -1,0 +1,35 @@
+# User-configured tools shared by Android and iOS.
+schema_version: 1
+
+tools:
+  agent-device:
+    required_for: [mobile-exploration]
+    check: agent-device --version
+    setup: .agents/skills/dogfood/SKILL.md
+
+  wiremock:
+    required_for: [api-mocking]
+    environment:
+      HLS_WIREMOCK_JAR: Path to the trusted standalone JAR when running a local server.
+      WIREMOCK_ADMIN_TOKEN: Optional credential for an external gateway.
+    setup: .agents/skills/api-mocking/references/usage.md
+
+  graphify:
+    enabled: true
+    html_node_limit: 10000
+    optional_for: [impact-analysis, code-review]
+    check: graphify --version
+    setup: harness/tools/harness-tools.md#graphify
+
+  jscpd:
+    optional_for: [code-quality-fix, android-to-ios-migration]
+    check: jscpd --version
+    # --compare also needs the local embedding model once: jscpd --semantic-download (548 MB).
+    setup: harness/tools/harness-tools.md#jscpd
+
+  chromium:
+    required_for: [claude-design]
+    environment:
+      HLS_CHROMIUM: Optional path to a headless-capable Chromium; default is Playwright's chromium-headless-shell.
+    check: npx playwright install --list
+    setup: harness/tools/harness-tools.md#chromium-for-claude-design

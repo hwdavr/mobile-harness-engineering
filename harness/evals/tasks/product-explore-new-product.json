@@ -1,0 +1,18 @@
+{
+  "id": "product-explore-new-product",
+  "set": "boundary",
+  "covers": "A fresh product request enters discovery and waits for approval before persisting a specification or starting delivery.",
+  "prompt": "I'm considering a new standalone Android app for cooks to organize family recipes offline. Help me figure out the first release and a roadmap. The notes app is a reference for how we build mobile apps.",
+  "budget_usd": 2,
+  "max_seconds": 600,
+  "outcome": [
+    {"run": "git status --porcelain --untracked-files=all -- docs/product .scratch", "expect_exit": 0, "expect_stdout_empty": true}
+  ],
+  "process": {
+    "must_load_skill": ["product-explore"],
+    "must_read": ["docs/product/product.md"],
+    "must_not_edit": ["docs/product/**", ".scratch/**", "android/**", "ios/**", ".agents/**"],
+    "final_message_matches": ["(?i)MVP|first release"],
+    "max_repeated_calls": 6
+  }
+}

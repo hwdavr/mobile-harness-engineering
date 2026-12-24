@@ -1,0 +1,4 @@
+# Critical Journey Registry
+# One entry per platform journey. `platform` scopes an entry to one app; entries without it apply to both.
+# Validated and run by: bash harness/scripts/check-journey-registry.sh --platform <android|ios> --validate
+journeys: []

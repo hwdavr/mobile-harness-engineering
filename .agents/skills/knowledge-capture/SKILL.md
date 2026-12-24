@@ -1,0 +1,116 @@
+---
+name: knowledge-capture
+description: Record ADRs, post-mortems, and reusable lessons after feature or bug resolution.
+---
+
+# Skill — Knowledge Capture
+
+Follow rule `PRODUCT-DOCS`. Read affected `docs/product/requirements/<capability>.md` files and update those same files for behavior changes. Keep dated change contracts/evidence in `.scratch/`. New specs include `## Product Requirements` with capability links, changed requirements, and approval-time SHA-256 hashes. Completion reconciles verified behavior or records `Confirmed unchanged` for an already-correct bug contract.
+
+## Purpose
+Record **only high-value institutional knowledge** that cannot be recovered from source code alone.
+Source code is the source of truth for *what* the system does. This skill records *why* decisions were made, *what* traps exist, and *what* rules should be enforced permanently.
+
+The article principle: "Every time you discover an agent has made a mistake, you take the time to engineer a solution so that it can never make that mistake again." (Mitchell Hashimoto)
+
+---
+
+## High-Value Filter — Apply Before Writing Anything
+
+Before creating any document, ask: **"Would a skilled developer or agent lose significant time without this record?"**
+
+| Document type | Write only if… |
+|---|---|
+| ADR | A deliberate architectural trade-off was made that is not obvious from the code |
+| Past bug | The bug was non-obvious, hard to diagnose, systemic, or caused by a framework gotcha |
+| Pitfall | A non-obvious anti-pattern is easy to stumble into again |
+| Rule update | A coding constraint was followed that is not yet enforced by any existing rule |
+
+**If the answer is "no" for every category → produce zero documents. That is the correct outcome.**
+
+Do NOT record:
+- Routine bugs (typos, simple null checks, obvious fixes)
+- Decisions that are self-evident from reading the code
+- Implementation details already visible in source
+- Process steps or summaries that belong in the workspace `summary.md`
+
+---
+
+## Load
+All in the dated workspace `$FEATURE_DIR=.scratch/<YYYY-MM-DD>-<feature-id>/`:
+- `review.md` (Code Review and Test Review parts; legacy: `code_review*.md` / `test_review*.md`)
+- `summary.md` (full change history, including every `## Slice` section)
+
+---
+
+## Execute
+
+### 1. Architecture decisions
+**Qualifying question:** "Did this change require a deliberate architectural trade-off that is not obvious from reading the code?"
+
+If yes → write an ADR in `docs/knowledge/architecture-decisions/` using that folder's README format.
+If no → skip.
+
+### 2. Past bugs
+**Qualifying question:** "Would a skilled developer waste significant time diagnosing this same bug in the future without this record?"
+
+If yes (non-obvious, hard-to-diagnose, systemic) → record in `docs/knowledge/past-bugs/<YYYY-MM-DD>-<slug>.md` using `harness/templates/regression-template.md`.
+If no (routine typo, simple null-check, obvious fix) → skip.
+
+### 3. Pitfalls
+**Qualifying question:** "Would another developer or agent make the same mistake again without this knowledge?"
+
+If yes → record in `docs/knowledge/pitfalls/<slug>.md`.
+If no → skip.
+
+### 4. Update rules if needed
+**Qualifying question:** "Is there a constraint we followed in this change that should always be enforced but is not yet in any rule file?"
+
+If yes → update the relevant `.agents/rules/<rule-file>.md`.
+If no → skip.
+
+### 5. Finalize the workspace summary
+Confirm every stage is recorded, then record the final state in `$FEATURE_DIR/summary.md`:
+```bash
+python3 harness/scripts/record-stage.py "$FEATURE_DIR" --check --require-complete
+```
+Fix a failure by recording the missing stage (or `--na`/`--blocked` with a reason), never by editing the table.
+```
+## Change Summary — <name>
+
+## Knowledge Artifacts Produced
+- <path> — <description>
+(or "None — no high-value knowledge artifacts were warranted for this change.")
+```
+
+### 6. Mark the slice complete (sliced lane)
+In the sliced lane, tick the slice's tasks in `tasks.md` with their commit hashes and record its
+evidence in its `summary.md` section; its status is derived from the Update State receipt, never
+edited. The tracker row moves to `Complete` only when every slice passes.
+
+---
+
+## Output
+
+Zero or more of (zero is a valid and common outcome):
+- `docs/knowledge/architecture-decisions/ADR-NNN-<title>.md`
+- `docs/knowledge/past-bugs/<YYYY-MM-DD>-<slug>.md`
+- `docs/knowledge/pitfalls/<slug>.md`
+- Updated `.agents/rules/<rule-file>.md`
+- Finalized `$FEATURE_DIR/summary.md`
+- Updated `tasks.md` (sliced lane)
+
+---
+
+## Done When
+
+**This stage is complete when all of the following are true:**
+- [ ] Every qualifying question was answered (even if every answer is "no — skip")
+- [ ] Any qualifying ADR is recorded, or explicitly marked N/A
+- [ ] Any qualifying bug record is written, or explicitly marked N/A
+- [ ] Any qualifying pitfall is recorded, or explicitly marked N/A
+- [ ] Any qualifying rule update is applied, or explicitly marked N/A
+- [ ] `record-stage.py "$FEATURE_DIR" --check --require-complete` exits 0
+- [ ] Sliced lane: the slice is `passing` (`slice_plan.py status`) and its tasks are ticked
+
+**APPROVED →** Change is complete. Notify the user that the workflow pipeline is done.

@@ -1,0 +1,197 @@
+# Project rule registry: the single source for where every rule lives.
+#
+# Skills, workflows, gates, and indexes name rules by ID (for example rule `IMPL`), never by path.
+# Resolve IDs to files from the common root (mobile-harness-engineering):
+#   python3 harness/scripts/resolve-rules.py --platform <android|ios> <ID>...
+#   python3 harness/scripts/resolve-rules.py --list --platform <android|ios>
+#
+# scope:
+#   common   - one file in the common repo; it applies to both apps.
+#   platform - one file per app repo; there is no common file.
+#   split    - the common file owns the contract; the app file adds only platform mechanics.
+#              Read the common file first, then the app file.
+# load:
+#   always      - L1, every session.
+#   stage       - loaded by the stage that names it.
+#   conditional - loaded when its Rule Applicability decision is Required or an Exception, or a diff triggers it.
+# matrix: true marks the ten Rule Applicability IDs (harness/templates/rule-applicability-template.md).
+# triggers / enforcement (matrix rules only, always together):
+#   triggers    - changes that make the rule Required. Each name has a detector: openapi_change in
+#                 harness/scripts/lib/rule_triggers.py, the rest in RULE_TRIGGERS of every app's
+#                 harness/platform_adapter.py. A trigger only adds a requirement: no match is not
+#                 proof that the rule does not apply.
+#   enforcement - the checks (below) a triggered rule needs.
+#   Report them for a diff: python3 harness/scripts/required-checks.py --platform <android|ios>
+# checks:
+#   kind   - command (names a script), review (names a skill), or test.
+#   status - missing: no such check exists yet. It is reported as missing (not run), never PASS.
+#
+# Every .md file under a root must be registered exactly once (checked by
+# harness/scripts/tests/rule-registry-contract-test.sh). Keep this file in plain block style:
+# two-space indentation, scalar values, and one-line [a, b] lists of names.
+
+version: 1
+
+roots:
+  common: .agents/rules
+  android: android/.agents/rules
+  ios: ios/.agents/rules
+
+rules:
+  ARCH:
+    title: Architecture
+    matrix: true
+    scope: platform
+    load: always
+    android: android-architecture.md
+    ios: ios-architecture.md
+  IMPL:
+    title: Implementation
+    matrix: true
+    scope: common
+    load: stage
+    common: implementation-rules.md
+  TEST:
+    title: Testing strategy
+    matrix: true
+    scope: split
+    load: always
+    common: testing-strategy.md
+    android: testing-strategy.md
+    ios: testing-strategy.md
+  SUI:
+    title: UI views (Compose / SwiftUI)
+    matrix: true
+    scope: platform
+    load: conditional
+    triggers: [ui_view_change]
+    enforcement: [ui-structure-tests, ui-conformance-review]
+    android: compose-rules.md
+    ios: swiftui-rules.md
+  L10N:
+    title: Localization
+    matrix: true
+    scope: split
+    load: conditional
+    triggers: [string_resource_change]
+    enforcement: [localization-static-check]
+    common: localization-rules.md
+    android: localization-rules.md
+    ios: localization-rules.md
+  NAV:
+    title: Navigation
+    matrix: true
+    scope: split
+    load: conditional
+    triggers: [route_change]
+    enforcement: [navigation-static-check, journey-tests]
+    common: navigation-rules.md
+    android: navigation-rules.md
+    ios: navigation-rules.md
+  API:
+    title: API contract
+    matrix: true
+    scope: common
+    load: conditional
+    triggers: [openapi_change, network_layer_change, dto_change]
+    enforcement: [contract-validation, integration-tests]
+    common: api-contract-rules.md
+  OBS:
+    title: Observability
+    matrix: true
+    scope: split
+    load: conditional
+    triggers: [network_layer_change, persistence_change, logging_change]
+    enforcement: [logging-review]
+    common: observability.md
+    android: observability.md
+    ios: observability.md
+  ANL:
+    title: Analytics
+    matrix: true
+    scope: common
+    load: conditional
+    triggers: [analytics_change]
+    enforcement: [analytics-event-review]
+    common: analytics-rules.md
+  SEC:
+    title: Security
+    matrix: true
+    scope: platform
+    load: conditional
+    triggers: [authentication_change, credential_storage_change, webview_change, permission_change, exported_component_change, transport_security_change, ai_model_change]
+    enforcement: [ai-webview-static-check, security-tests, security-review]
+    android: android-security.md
+    ios: ios-security.md
+  TEST-PRACTICES:
+    title: Testing practices
+    matrix: false
+    scope: common
+    load: stage
+    common: testing-practices.md
+  RUNTIME-EVIDENCE:
+    title: Runtime testing evidence
+    matrix: false
+    scope: split
+    load: conditional
+    common: testing-runtime-evidence.md
+    android: testing-runtime-evidence.md
+    ios: testing-runtime-evidence.md
+  PRODUCT-DOCS:
+    title: Product documentation
+    matrix: false
+    scope: common
+    load: stage
+    common: product-documentation.md
+  RETENTION:
+    title: Artifact retention
+    matrix: false
+    scope: common
+    load: stage
+    common: artifact-retention.md
+
+checks:
+  ui-structure-tests:
+    title: Structural UI tests of the changed states
+    kind: test
+  ui-conformance-review:
+    title: Conformance review against the approved design
+    kind: review
+    skill: ui-verification
+  localization-static-check:
+    title: Localization source rules
+    kind: command
+    script: check-localization-rules.sh
+  navigation-static-check:
+    title: Navigation source rules
+    kind: command
+    script: check-navigation-rules.sh
+  journey-tests:
+    title: Production journey tests of the changed routes
+    kind: test
+  contract-validation:
+    title: App DTOs and calls match sharedContracts/openapi.yaml
+    kind: command
+    script: check-api-contract.py
+  integration-tests:
+    title: Integration tests of the changed endpoints with shared JSON scenarios
+    kind: test
+  logging-review:
+    title: Failure logging and sensitive-data review
+    kind: review
+    skill: code-review-and-quality
+  analytics-event-review:
+    title: Analytics events match their tracking requirements
+    kind: review
+    skill: analytics-event-validator
+  ai-webview-static-check:
+    title: AI, WebView, and cleartext source rules (does not cover authentication or storage)
+    kind: command
+    script: check-ai-security-rules.sh
+  security-tests:
+    title: Tests of the changed security boundary
+    kind: test
+  security-review:
+    title: Security review of the changed boundary
+    kind: review
+    skill: security-and-hardening

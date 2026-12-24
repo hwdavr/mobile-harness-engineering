@@ -1,0 +1,33 @@
+# Harness command rules for Codex (exec policy, Starlark). Mirrors the deny list in
+# .claude/settings.json. Loaded only when this project is trusted; restart Codex after editing.
+# Verify with: codex execpolicy check --pretty --rules .codex/rules/harness.rules -- <command>
+
+prefix_rule(
+    pattern = ["git", "push"],
+    decision = "forbidden",
+    justification = "Harness: agents never push; the user pushes reviewed branches.",
+    match = [["git", "push"], ["git", "push", "origin", "main"]],
+)
+
+prefix_rule(
+    pattern = ["git", "reset", "--hard"],
+    decision = "forbidden",
+    justification = "Harness: destructive reset discards work; ask the user.",
+    match = [["git", "reset", "--hard", "HEAD~1"]],
+    not_match = [["git", "reset", "--soft", "HEAD~1"]],
+)
+
+prefix_rule(
+    pattern = ["git", "clean"],
+    decision = "forbidden",
+    justification = "Harness: git clean deletes untracked work such as .scratch workspaces; ask the user.",
+    match = [["git", "clean", "-fd"]],
+)
+
+prefix_rule(
+    pattern = ["rm", ["-rf", "-fr", "-Rf", "-rF"]],
+    decision = "forbidden",
+    justification = "Harness: recursive forced deletion is never run by an agent; ask the user.",
+    match = [["rm", "-rf", "build"], ["rm", "-fr", "x"]],
+    not_match = [["rm", "file.txt"]],
+)

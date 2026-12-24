@@ -1,0 +1,7 @@
+excluded:
+  - Build
+  - .build
+  - .harness/harness/ast-checker/.build
+  - harness/ast-checker/.build
+  - DerivedData
+  - .swiftshot/DerivedData

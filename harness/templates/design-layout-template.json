@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "tool": "openpencil",
+  "source": "UX/<App>.fig",
+  "source_sha256": "<sha256 of the source file when extracted>",
+  "dependencies": [{"path": "<claude-design only: each stored file the screen used, relative to its folder>", "sha256": "<sha256>"}],
+  "renderer": "<claude-design only: browser version>",
+  "frame": {"id": "<top-level screen-frame node id>", "name": "<frame name>", "width": 430, "height": 932},
+  "nodes": [
+    {
+      "id": "<node id>", "path": "<frame>/<child>/...", "name": "<node name>", "type": "FRAME",
+      "x": 0, "y": 0, "width": 430, "height": 932,
+      "layout": {"mode": "VERTICAL", "gap": 12, "padding": [12, 16, 24, 16]},
+      "style": {"fills": [{"type": "SOLID", "color": "#FFFFFF", "opacity": 1}],
+                "strokes": [{"type": "SOLID", "color": "#E7E3F6", "opacity": 1}], "strokeWeight": 1, "strokeAlign": "INSIDE",
+                "cornerRadius": 18, "opacity": 1,
+                "effects": [{"type": "DROP_SHADOW", "color": "#191627", "opacity": 0.12, "x": 0, "y": 4, "blur": 12, "spread": 0}]},
+      "text": {"characters": "<copy>", "fontFamily": "<family>", "fontStyle": "<style>", "fontSize": 12, "lineHeight": "auto",
+               "color": [{"type": "SOLID", "color": "#191627", "opacity": 1}], "letterSpacing": 0, "align": "LEFT"}
+    }
+  ]
+}
