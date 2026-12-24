@@ -15,12 +15,13 @@ Exit codes: 0 no mismatch and nothing unresolved, 1 otherwise, 2 the check could
 
 from __future__ import annotations
 
+import os
 import argparse
 import json
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent / "lib"))
+sys.path.insert(0, str(Path(os.path.abspath(__file__)).parent / "lib"))
 import harness_platform  # noqa: E402
 import openapi_contract as oc  # noqa: E402
 

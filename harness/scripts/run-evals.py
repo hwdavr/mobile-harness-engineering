@@ -35,11 +35,12 @@ import sys
 import tempfile
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent / "lib"))
+sys.path.insert(0, str(Path(os.path.abspath(__file__)).parent / "lib"))
 import session_log as sl  # noqa: E402
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(os.path.abspath(__file__)).parents[2].resolve()
 EVALS = ROOT / "harness/evals"
+SUBMODULES = ("harness-core", "android", "ios")  # harness-core: only in a project that uses the shared harness
 TASKS, FIXTURES = EVALS / "tasks", EVALS / "fixtures"
 RESULTS = Path(os.environ.get("HARNESS_EVAL_RESULTS") or EVALS / "results")
 TRACKER_END = "<!-- HARNESS_TRACKER_END -->"
@@ -210,7 +211,7 @@ def make_worktree(base: Path) -> Path:
     wt = Path(tempfile.mkdtemp(prefix="harness-eval-", dir=base))
     wt.rmdir()
     git("worktree", "add", "--detach", str(wt), "HEAD", cwd=ROOT)
-    for app in APPS:
+    for app in SUBMODULES:
         if (ROOT / app / ".git").exists():
             # The root worktree leaves an empty directory for each submodule; check the app out there.
             if (wt / app).is_dir() and not any((wt / app).iterdir()):
@@ -220,7 +221,7 @@ def make_worktree(base: Path) -> Path:
 
 
 def remove_worktree(wt: Path) -> None:
-    for app in APPS:
+    for app in SUBMODULES:
         if (wt / app / ".git").is_file():
             subprocess.run(["git", "worktree", "remove", "--force", str(wt / app)], cwd=ROOT / app, capture_output=True)
     subprocess.run(["git", "worktree", "remove", "--force", str(wt)], cwd=ROOT, capture_output=True)

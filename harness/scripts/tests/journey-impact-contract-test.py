@@ -11,7 +11,7 @@ import tempfile
 import unittest
 
 
-ROOT = Path(__file__).resolve().parents[3]
+ROOT = Path(os.path.abspath(__file__)).parents[3].resolve()
 RUNNER = Path("harness/scripts/check-journey-registry.sh")
 REGISTRY = Path("docs/product/journey-registry.yaml")
 EDITOR = {

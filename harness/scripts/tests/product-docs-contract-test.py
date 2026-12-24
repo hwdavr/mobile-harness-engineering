@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """Focused fixtures for capability docs and scratch migration failures."""
 
+import os
 import importlib.util
 from pathlib import Path
 import tempfile
 import unittest
 
-loader = importlib.util.spec_from_file_location("product_docs", Path(__file__).resolve().parents[1] / "check-product-docs.py")
+loader = importlib.util.spec_from_file_location("product_docs", Path(os.path.abspath(__file__)).parents[1] / "check-product-docs.py")
 module = importlib.util.module_from_spec(loader)
 loader.loader.exec_module(module)
 
@@ -26,7 +27,7 @@ class ProductDocsContractTest(unittest.TestCase):
 
     def initialize_product(self):
         self.capability.unlink()
-        template = Path(__file__).resolve().parents[2] / "templates/product-spec-template.md"
+        template = Path(os.path.abspath(__file__)).parents[2] / "templates/product-spec-template.md"
         text = template.read_text()
         for placeholder, value in {
             "<name>": "Photo Album",

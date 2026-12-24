@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Cross-platform UI verification tables must select and require the correct platform."""
+import os
 import importlib.util
 from pathlib import Path
 import tempfile
 import unittest
 
-script = Path(__file__).resolve().parents[1] / 'check-ui-contract.py'
+script = Path(os.path.abspath(__file__)).parents[1] / 'check-ui-contract.py'
 spec = importlib.util.spec_from_file_location('ui_contract', script)
 module = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(module)

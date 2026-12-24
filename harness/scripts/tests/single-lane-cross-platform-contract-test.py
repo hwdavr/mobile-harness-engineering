@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """Shared acceptance plans select the target platform without dropping coverage."""
+import os
 import importlib.util
 from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import patch
 
-script = Path(__file__).resolve().parents[1] / 'check-single-lane-traceability.py'
+script = Path(os.path.abspath(__file__)).parents[1] / 'check-single-lane-traceability.py'
 spec = importlib.util.spec_from_file_location('single_lane', script)
 module = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(module)

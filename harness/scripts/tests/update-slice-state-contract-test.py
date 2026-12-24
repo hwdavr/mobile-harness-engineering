@@ -1,5 +1,6 @@
 """update-slice-state.py checks off a slice's tasks with commit hashes and moves the tracker row, and
 refuses to run without the slice's commit record or complete exit-gate receipts."""
+import os
 import importlib.machinery
 import importlib.util
 import subprocess
@@ -8,7 +9,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-SCRIPT = Path(__file__).resolve().parents[1] / "update-slice-state.py"
+SCRIPT = Path(os.path.abspath(__file__)).parents[1] / "update-slice-state.py"
 loader = importlib.machinery.SourceFileLoader("update_slice_state", str(SCRIPT))
 spec = importlib.util.spec_from_loader("update_slice_state", loader)
 uss = importlib.util.module_from_spec(spec)

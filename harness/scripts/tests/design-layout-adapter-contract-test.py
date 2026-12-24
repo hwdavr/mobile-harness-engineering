@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Real-CLI test: the OpenPencil adapter extracts a tool-neutral layout from a `.fig` source."""
 
+import os
 import hashlib
 import json
 import shutil
@@ -10,7 +11,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-ADAPTER = Path(__file__).resolve().parents[1] / "design_adapters/openpencil_layout.py"
+ADAPTER = Path(os.path.abspath(__file__)).parents[1] / "design_adapters/openpencil_layout.py"
 PEN = {"version": "2.21", "children": [
     {"type": "frame", "id": "screen", "name": "Screen", "width": 200, "height": 300, "layout": "vertical",
      "gap": 12, "padding": 8, "children": [

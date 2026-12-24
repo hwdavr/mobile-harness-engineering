@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Commit explicit reviewed paths and record their slice provenance."""
+import os
 import argparse
 import json
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent / "lib"))
+sys.path.insert(0, str(Path(os.path.abspath(__file__)).parent / "lib"))
 from slice_commits import git, manifest_path
 from stage_progress import read_receipts
 

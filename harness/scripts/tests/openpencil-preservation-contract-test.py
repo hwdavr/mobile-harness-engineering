@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Contract and real OpenPencil tests for the preservation checker."""
 
+import os
 import copy
 import importlib.util
 import json
@@ -11,7 +12,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-CHECKER = Path(__file__).resolve().parents[1] / "check-openpencil-preservation.py"
+CHECKER = Path(os.path.abspath(__file__)).parents[1] / "check-openpencil-preservation.py"
 spec = importlib.util.spec_from_file_location("preservation", CHECKER)
 checker = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(checker)

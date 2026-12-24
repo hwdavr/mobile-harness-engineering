@@ -12,15 +12,16 @@ Modes:
   ime-boundary     An IME (software keyboard) geometry claim drives the real keyboard in the shipped
                    app and measures controls against the keyboard frame.
 """
+import os
 import argparse
 import re
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(os.path.abspath(__file__)).parent))
 import swift_test_source  # noqa: E402
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(os.path.abspath(__file__)).parents[1]))
 import platform_adapter  # noqa: E402  (harness/platform_adapter.py: the app's Xcode names)
 
 UI_TEST_TARGET = platform_adapter.UI_TEST_TARGET
@@ -278,7 +279,7 @@ def main():
     sub = parser.add_subparsers(dest="mode", required=True)
     for name in ("journey", "rendered-output", "ime-boundary"):
         p = sub.add_parser(name)
-        p.add_argument("--project-root", type=Path, default=Path(__file__).resolve().parents[2])
+        p.add_argument("--project-root", type=Path, default=Path(os.path.abspath(__file__)).parents[2])
         p.add_argument("--test-file", required=True)
         p.add_argument("--test-method", required=True)
         if name == "journey":

@@ -12,7 +12,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-ADAPTERS = Path(__file__).resolve().parents[1] / "design_adapters"
+ADAPTERS = Path(os.path.abspath(__file__)).parents[1] / "design_adapters"
 RUNTIME = Path(os.environ.get("HLS_CLAUDE_DESIGN_RUNTIME")
                or Path(__file__).parent / "fixtures/claude-design-runtime-stand-in.js")
 CANVAS = "https://claude.ai/artifact/test"

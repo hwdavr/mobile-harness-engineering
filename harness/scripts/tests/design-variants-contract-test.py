@@ -5,6 +5,7 @@ The live case builds its own frames in a temporary copy of the project's .fig an
 `openpencil` CLI; without it that case is reported as skipped (not run), never as passing.
 Run it outside the agent sandbox so OpenPencil can load fonts.
 """
+import os
 import importlib.util
 import json
 import shutil
@@ -14,7 +15,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[3]
+ROOT = Path(os.path.abspath(__file__)).parents[3].resolve()
 sys.path.insert(0, str(ROOT / "harness/scripts/lib"))
 import design_variants as dv  # noqa: E402
 

@@ -41,10 +41,10 @@ import re
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(os.path.abspath(__file__)).parent))
 import spec_change as sc  # noqa: E402
 
-sys.path.insert(0, str(Path(__file__).resolve().parent / "lib"))
+sys.path.insert(0, str(Path(os.path.abspath(__file__)).parent / "lib"))
 import stage_progress as sp  # noqa: E402
 import slice_plan as slp  # noqa: E402
 

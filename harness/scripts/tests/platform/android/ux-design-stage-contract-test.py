@@ -7,7 +7,7 @@ from pathlib import Path
 # Ported from the android app: exercises the common gates with --platform android.
 import os as _os  # noqa: E402
 _os.environ['HARNESS_PLATFORM'] = 'android'
-APP_ROOT = Path(__file__).resolve().parents[5] / 'android'
+APP_ROOT = Path(os.path.abspath(__file__)).parents[5].resolve() / 'android'
 import struct
 import subprocess
 import tempfile
@@ -17,14 +17,14 @@ import zlib
 def _common_root() -> Path:
     """The common harness (mobile-harness-engineering) sits two levels above this app."""
     override = os.environ.get("HARNESS_COMMON_ROOT")
-    return Path(override) if override else Path(__file__).resolve().parents[5]
+    return Path(override) if override else Path(os.path.abspath(__file__)).parents[5].resolve()
 
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(os.path.abspath(__file__)).parent))
 sys.path.insert(1, str(_common_root() / "harness/scripts/tests"))
 from design_layout_fixture import write_layout  # noqa: E402
 
-ROOT = Path(__file__).resolve().parents[5]
+ROOT = Path(os.path.abspath(__file__)).parents[5].resolve()
 GATE = ROOT / "harness/scripts/check-stage-artifacts.sh"
 RULES = ("ARCH", "IMPL", "TEST", "SUI", "L10N", "NAV", "API", "OBS", "ANL", "SEC")
 

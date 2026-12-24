@@ -29,6 +29,7 @@ Exit codes: 0 ok, 1 check failed / command failed, 2 usage error.
 
 from __future__ import annotations
 
+import os
 import argparse
 import re
 import shlex
@@ -36,7 +37,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent / "lib"))
+sys.path.insert(0, str(Path(os.path.abspath(__file__)).parent / "lib"))
 import stage_progress as sp  # noqa: E402
 
 

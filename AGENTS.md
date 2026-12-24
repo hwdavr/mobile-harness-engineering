@@ -1,7 +1,8 @@
 # AGENTS.md
 Read this index, then the platform index of each app you change, then the workflow. Keep it under 120 lines.
 ## Project
-Production notes app for Android and iOS. This repo holds the **common** harness.
+Production notes app for Android and iOS. This repo holds the project's docs, designs, and workspaces.
+`harness/`, `.agents/`, and the apps' harness scripts are links into the shared `harness-core/` submodule: change them there, in a branch and PR of that repo. In a new worktree, run `git submodule update --init harness-core` first.
 Apps live in `android/` and `ios/`, each with its own platform index, rules, skills, and gates. A change to both apps loads both indexes and keeps one `.scratch/` workspace here.
 ## Context Loading — L1 / L2 / L3
 | Layer | When | What to load |

@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Shared UI states remain checked on each platform, with platform-specific keyboards."""
+import os
 import importlib.util
 from pathlib import Path
 import tempfile
 import unittest
 
-SCRIPT = Path(__file__).resolve().parents[1] / "check-ui-contract.py"
+SCRIPT = Path(os.path.abspath(__file__)).parents[1] / "check-ui-contract.py"
 spec = importlib.util.spec_from_file_location("ui_contract", SCRIPT)
 ui = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(ui)

@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import os
 import argparse
 import json
 import re
@@ -161,7 +162,7 @@ def parse_args() -> argparse.Namespace:
 
 def main() -> int:
     args = parse_args()
-    root = (args.root or Path(__file__).resolve().parents[3]).resolve()
+    root = (args.root or Path(os.path.abspath(__file__)).parents[3]).resolve()
     if not root.is_dir():
         print(f"FAIL: repository root does not exist: {root}", file=sys.stderr)
         return 2

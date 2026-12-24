@@ -10,7 +10,7 @@ import subprocess
 import sys
 
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(os.path.abspath(__file__)).parents[2].resolve()
 REGISTRY = ROOT / "harness" / "tools" / "registry.yaml"
 EXCLUDED = ("Build", "build", "DerivedData", "Pods", "node_modules", "graphify-out", ".scratch", ".qa-artifacts")
 RG_SCOPE = [option for name in EXCLUDED for option in ("--glob", f"!**/{name}/**")]

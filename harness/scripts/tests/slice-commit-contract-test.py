@@ -1,4 +1,5 @@
 """Commit recording rejects missing commits and uncommitted edits, but permits later slices."""
+import os
 import json
 import subprocess
 import sys
@@ -6,7 +7,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-SCRIPTS = Path(__file__).resolve().parents[1]
+SCRIPTS = Path(os.path.abspath(__file__)).parents[1]
 sys.path.insert(0, str(SCRIPTS / "lib"))
 from slice_commits import git, validate
 from stage_progress import append_receipt, ProgressError

@@ -13,6 +13,7 @@ that an open workspace still references.
 Exit codes: 0 success, 1 configuration error (tracker missing or unreadable).
 """
 
+import os
 import argparse
 import re
 import shutil
@@ -206,7 +207,7 @@ def rotate_log(log_path, max_bytes, keep, apply):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--root", default=str(Path(__file__).resolve().parents[2]))
+    parser.add_argument("--root", default=str(Path(os.path.abspath(__file__)).parents[2].resolve()))
     parser.add_argument("--apply", action="store_true", help="delete; default is a dry run")
     parser.add_argument("--keep-runs", type=int, default=5, help="newest QA runs kept per area (default 5)")
     parser.add_argument("--min-age-days", type=float, default=14, help="never prune anything newer (default 14)")

@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """Validate capability documentation and the product/scratch ownership boundary."""
 
+import os
 import argparse
 from pathlib import Path
 import re
 import sys
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-sys.path.insert(0, str(Path(__file__).resolve().parent / "lib"))
+sys.path.insert(0, str(Path(os.path.abspath(__file__)).parent))
+sys.path.insert(0, str(Path(os.path.abspath(__file__)).parent / "lib"))
 import spec_change
 from retired_capabilities import archive_for
 

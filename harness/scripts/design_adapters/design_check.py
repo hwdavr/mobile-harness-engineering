@@ -23,6 +23,7 @@ Exit codes: 0 all PASS; 3 only REVIEW besides PASS; 1 any FAIL or UNAVAILABLE; 2
 
 from __future__ import annotations
 
+import os
 import argparse
 import json
 import re
@@ -32,7 +33,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[3]
+ROOT = Path(os.path.abspath(__file__)).parents[3].resolve()
 CONFIG = ROOT / "UX/design-tool.json"
 PRESERVATION = ROOT / "harness/scripts/check-openpencil-preservation.py"
 TOOLS = {"openpencil": ".fig", "pen.dev": ".pen"}

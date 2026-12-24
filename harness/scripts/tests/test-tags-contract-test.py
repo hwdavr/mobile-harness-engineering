@@ -18,7 +18,7 @@ import tempfile
 import zlib
 from pathlib import Path
 
-SCRIPTS = Path(__file__).resolve().parents[1]
+SCRIPTS = Path(os.path.abspath(__file__)).parents[1]
 sys.path.insert(0, str(SCRIPTS / "lib"))
 import harness_platform  # noqa: E402
 import test_tags  # noqa: E402

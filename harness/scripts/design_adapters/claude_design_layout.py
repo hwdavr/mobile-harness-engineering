@@ -32,7 +32,7 @@ import time
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(os.path.abspath(__file__)).parent))
 from claude_design_source import (SCREEN_SUFFIX, DesignError, Stored, color_problems, font_faces, palette,  # noqa: E402
                                   sha256, used_files)
 

@@ -33,7 +33,7 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(os.path.abspath(__file__)).parent))
 import stage_progress  # noqa: E402
 
 # A gate counts only when executed (interpreter or ./gradlew / xcodebuild at a command start), not when
@@ -64,7 +64,7 @@ def executed_text(cmd: str) -> str:
     return QUOTED.sub("''", HEREDOC.sub("<<HEREDOC", cmd))
 
 
-STAGE_GATE_SCRIPT = Path(__file__).resolve().parents[1] / "check-stage-artifacts.sh"
+STAGE_GATE_SCRIPT = Path(os.path.abspath(__file__)).parents[1] / "check-stage-artifacts.sh"
 RECEIPT_CASE = re.compile(r'^\s*([\w/|-]+)\)\s*RECEIPT_STAGE="([^"]+)"', re.M)
 _gate_stages: dict[str, str] | None = None
 

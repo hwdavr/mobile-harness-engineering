@@ -26,6 +26,7 @@ check is the code an earlier stage already proved (see stage_gates.py).
 
 from __future__ import annotations
 
+import os
 import datetime as _dt
 import hashlib
 import json
@@ -39,7 +40,7 @@ FEATURE_SCOPE, FIX_SCOPE = "—", "fix"
 DONE = {"Complete", "Complete (legacy)", "N/A"}
 STATUS_HEADER = re.compile(r"^\*\*Status\*\*:.*$", re.M)
 TYPE_HEADER = re.compile(r"^\*\*Type\*\*:\s*(.+)$", re.M)
-HARNESS_ROOT = Path(__file__).resolve().parents[3]
+HARNESS_ROOT = Path(os.path.abspath(__file__)).parents[3].resolve()
 PROFILE_DIR = HARNESS_ROOT / "harness/templates/summary-profiles"
 
 

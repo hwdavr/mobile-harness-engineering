@@ -29,7 +29,7 @@ def simctl(*args):
 
 
 def default_destination():
-    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    sys.path.insert(0, str(Path(os.path.abspath(__file__)).parents[1]))
     import platform_adapter  # noqa: E402
     return platform_adapter.XCODEBUILD_DESTINATION[platform_adapter.XCODEBUILD_DESTINATION.index("-destination") + 1]
 

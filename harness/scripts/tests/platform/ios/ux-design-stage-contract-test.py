@@ -7,11 +7,11 @@ from pathlib import Path
 # Ported from the ios app: exercises the common gates with --platform ios.
 import os as _os  # noqa: E402
 _os.environ['HARNESS_PLATFORM'] = 'ios'
-APP_ROOT = Path(__file__).resolve().parents[5] / 'ios'
+APP_ROOT = Path(os.path.abspath(__file__)).parents[5].resolve() / 'ios'
 
 import sys  # noqa: E402
 # iOS target names come from ios/harness/platform_adapter.py; this test never hardcodes them.
-sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+sys.path.insert(0, str(Path(os.path.abspath(__file__)).parents[3] / "lib"))
 import harness_platform  # noqa: E402
 _IOS = harness_platform.load("ios")
 APP_TARGET, UNIT_TEST_TARGET, UI_TEST_TARGET = _IOS.APP_TARGET, _IOS.UNIT_TEST_TARGET, _IOS.UI_TEST_TARGET
@@ -24,14 +24,14 @@ import zlib
 def _common_root() -> Path:
     """The common harness (mobile-harness-engineering) sits two levels above this app."""
     override = os.environ.get("HARNESS_COMMON_ROOT")
-    return Path(override) if override else Path(__file__).resolve().parents[5]
+    return Path(override) if override else Path(os.path.abspath(__file__)).parents[5].resolve()
 
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(os.path.abspath(__file__)).parent))
 sys.path.insert(1, str(_common_root() / "harness/scripts/tests"))
 from design_layout_fixture import write_layout  # noqa: E402
 
-ROOT = Path(__file__).resolve().parents[5]
+ROOT = Path(os.path.abspath(__file__)).parents[5].resolve()
 GATE = ROOT / "harness/scripts/check-stage-artifacts.sh"
 RULES = ("ARCH", "IMPL", "TEST", "SUI", "L10N", "NAV", "API", "OBS", "ANL", "SEC")
 

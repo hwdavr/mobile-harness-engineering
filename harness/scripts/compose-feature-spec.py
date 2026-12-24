@@ -29,7 +29,7 @@ import re
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))  # spec_change.py sits beside this script
+sys.path.insert(0, str(Path(os.path.abspath(__file__)).parent))  # spec_change.py sits beside this script
 import spec_change as sc  # noqa: E402
 
 PLAN_SECTIONS = ("Root Cause & Reproduction", "Screen States", "Navigation", "Rule Applicability")

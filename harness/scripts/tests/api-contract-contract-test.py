@@ -8,6 +8,7 @@ Invariant: a contradiction is a MISMATCH, code the readers cannot follow is UNRE
 check; a reader that finds fewer calls in the frozen client fails here.
 """
 
+import os
 import shutil
 import subprocess
 import sys
@@ -15,10 +16,10 @@ import tempfile
 import unittest
 from pathlib import Path
 
-COMMON = Path(__file__).resolve().parents[3]
+COMMON = Path(os.path.abspath(__file__)).parents[3].resolve()
 SCRIPT = COMMON / "harness/scripts/check-api-contract.py"
 CONTRACT = COMMON / "sharedContracts/openapi.yaml"
-FIXTURES = Path(__file__).resolve().parent / "fixtures/api-contract"
+FIXTURES = Path(os.path.abspath(__file__)).parent / "fixtures/api-contract"
 FIXTURE_CALLS = "9 call(s)"  # every HTTP call in each frozen fixture client
 SOURCE = {"android": "app/src/main/java", "ios": "NotesTakingAppiOS"}
 CLIENT = {"android": "app/src/main/java/com/example/notesapp/data/notes/remote/NotesService.kt",

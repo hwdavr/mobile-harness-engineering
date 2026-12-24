@@ -23,13 +23,14 @@ Exit codes: 0 the slice may be set to passing, 1 it may not, 2 usage error.
 
 from __future__ import annotations
 
+import os
 import argparse
 import json
 import subprocess
 import sys
 from pathlib import Path
 
-SCRIPTS = Path(__file__).resolve().parent
+SCRIPTS = Path(os.path.abspath(__file__)).parent
 sys.path.insert(0, str(SCRIPTS / "lib"))
 import stage_progress as sp  # noqa: E402
 import slice_plan  # noqa: E402

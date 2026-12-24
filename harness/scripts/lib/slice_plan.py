@@ -42,8 +42,8 @@ import re
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(os.path.abspath(__file__)).parent))
+sys.path.insert(0, str(Path(os.path.abspath(__file__)).parents[1]))
 import harness_platform  # noqa: E402
 import stage_progress as sp  # noqa: E402
 import test_tags  # noqa: E402

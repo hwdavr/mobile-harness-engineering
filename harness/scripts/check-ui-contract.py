@@ -16,6 +16,7 @@ rules come from the app's platform adapter (<app>/harness/platform_adapter.py, U
 select it with --platform <android|ios> (or HARNESS_PLATFORM from a parent gate).
 """
 
+import os
 import argparse
 import hashlib
 import json
@@ -25,12 +26,12 @@ import subprocess
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent / "lib"))
+sys.path.insert(0, str(Path(os.path.abspath(__file__)).parent / "lib"))
 import harness_platform  # noqa: E402  (harness/scripts/lib/harness_platform.py)
 import design_variants  # noqa: E402  (harness/scripts/lib/design_variants.py)
 import ui_report  # noqa: E402  (harness/scripts/lib/ui_report.py)
 import test_tags  # noqa: E402  (harness/scripts/lib/test_tags.py)
-sys.path.insert(0, str(Path(__file__).resolve().parent / "design_adapters"))
+sys.path.insert(0, str(Path(os.path.abspath(__file__)).parent / "design_adapters"))
 import claude_design_source as claude_design  # noqa: E402  (harness/scripts/design_adapters/claude_design_source.py)
 
 # Set from --platform in main(); the app's platform adapter and its UI_CONTRACT rules.

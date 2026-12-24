@@ -18,11 +18,12 @@ Exit codes: 0 pass (or nothing due), 1 a gate failed or is blocked, 2 usage erro
 
 from __future__ import annotations
 
+import os
 import argparse
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent / "lib"))
+sys.path.insert(0, str(Path(os.path.abspath(__file__)).parent / "lib"))
 import stage_gates as sg  # noqa: E402
 import stage_progress as sp  # noqa: E402
 import duplication  # noqa: E402

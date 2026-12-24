@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """A screen-frame design is a whole screen: a review capture of a padded component must be rejected."""
 
+import os
 import importlib.util
 import sys
 import tempfile
@@ -10,9 +11,9 @@ from pathlib import Path
 # Ported from the android app: exercises the common gates with --platform android.
 import os as _os  # noqa: E402
 _os.environ['HARNESS_PLATFORM'] = 'android'
-APP_ROOT = Path(__file__).resolve().parents[5] / 'android'
+APP_ROOT = Path(os.path.abspath(__file__)).parents[5].resolve() / 'android'
 
-ROOT = Path(__file__).resolve().parents[5]
+ROOT = Path(os.path.abspath(__file__)).parents[5].resolve()
 SCRIPTS = ROOT / "harness/scripts"
 sys.path.insert(0, str(SCRIPTS))
 SPEC = importlib.util.spec_from_file_location("check_ui_contract", SCRIPTS / "check-ui-contract.py")

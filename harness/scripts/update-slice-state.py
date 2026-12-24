@@ -16,6 +16,7 @@ It prints each edited file. The result is idempotent. Exit 0 ok, 1 precondition 
 """
 from __future__ import annotations
 
+import os
 import argparse
 import datetime
 import json
@@ -24,7 +25,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-HERE = Path(__file__).resolve().parent
+HERE = Path(os.path.abspath(__file__)).parent
 sys.path.insert(0, str(HERE / "lib"))
 from slice_commits import manifest_path  # noqa: E402
 

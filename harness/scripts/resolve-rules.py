@@ -18,12 +18,13 @@ The registry is parsed with a dependency-free reader for its documented subset o
 (block mappings, two-space indentation, scalar values, one-line [a, b] lists of names, # comments).
 """
 
+import os
 import argparse
 import re
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent / "lib"))
+sys.path.insert(0, str(Path(os.path.abspath(__file__)).parent / "lib"))
 import rule_triggers  # noqa: E402
 
 PLATFORMS = ("android", "ios")
@@ -256,7 +257,7 @@ def main():
     parser.add_argument("--platform", choices=PLATFORMS)
     parser.add_argument("--list", action="store_true", help="print every rule with its scope, load, and files")
     parser.add_argument("--check", action="store_true", help="validate the registry against the rule roots")
-    parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[2],
+    parser.add_argument("--root", type=Path, default=Path(os.path.abspath(__file__)).parents[2].resolve(),
                         help="common root (default: this script's repository)")
     args = parser.parse_args()
     common_root = args.root.resolve()

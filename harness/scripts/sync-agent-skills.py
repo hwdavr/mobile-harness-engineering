@@ -25,7 +25,7 @@ import os
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(os.path.abspath(__file__)).parents[2].resolve()
 APPS = ("android", "ios")
 
 

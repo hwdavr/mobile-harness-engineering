@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """compose-ui-comparison.py builds one design-versus-render image per state and never alters the originals."""
 
+import os
 import hashlib
 import subprocess
 import sys
@@ -13,7 +14,7 @@ try:
 except ImportError:  # the script itself needs Pillow; fail loudly rather than skip
     raise SystemExit("FAIL: ui-comparison-contract-test.py needs Pillow (python3 -m pip install pillow)")
 
-ROOT = Path(__file__).resolve().parents[3]
+ROOT = Path(os.path.abspath(__file__)).parents[3].resolve()
 SCRIPT = ROOT / "harness/scripts/compose-ui-comparison.py"
 HEADER = ("| Screen | State ID | Design source | Design node ID | Design node role | Design image | Viewport | "
           "Required regions | State controls | Reused components | Runtime fixture | Plan stage |")

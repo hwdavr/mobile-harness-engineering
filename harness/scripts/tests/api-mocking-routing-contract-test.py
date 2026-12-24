@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Prevent stale app snapshots from prescribing a rebuild during installed-app QA."""
 
+import os
 from pathlib import Path
 import unittest
 
 
-ROOT = Path(__file__).resolve().parents[3]
+ROOT = Path(os.path.abspath(__file__)).parents[3].resolve()
 GUIDE = ROOT / ".agents/skills/api-mocking/references/routing.md"
 
 

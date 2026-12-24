@@ -17,6 +17,7 @@ triggered is undecided, not Not applicable. Exit codes: 0 report printed, 2 usag
 
 from __future__ import annotations
 
+import os
 import argparse
 import importlib.util
 import json
@@ -24,8 +25,8 @@ import re
 import sys
 from pathlib import Path
 
-SCRIPTS = Path(__file__).resolve().parent
-COMMON_ROOT = SCRIPTS.parents[1]
+SCRIPTS = Path(os.path.abspath(__file__)).parent
+COMMON_ROOT = SCRIPTS.parents[1].resolve()
 sys.path.insert(0, str(SCRIPTS / "lib"))
 import rule_triggers as rt  # noqa: E402
 

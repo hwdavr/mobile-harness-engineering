@@ -16,7 +16,7 @@ import unittest
 from unittest.mock import patch
 
 
-SCRIPTS = Path(__file__).resolve().parents[1]
+SCRIPTS = Path(os.path.abspath(__file__)).parents[1]
 sys.path.insert(0, str(SCRIPTS / "lib"))
 import duplication
 

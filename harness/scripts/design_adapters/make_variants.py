@@ -28,13 +28,14 @@ Exit codes: 0 all variants PASS; 1 any FAIL; 2 usage or contract error.
 
 from __future__ import annotations
 
+import os
 import argparse
 import json
 import subprocess
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
+sys.path.insert(0, str(Path(os.path.abspath(__file__)).parents[1] / "lib"))
 import design_variants as dv  # noqa: E402
 
 GEOMETRY_TOLERANCE = 0.5

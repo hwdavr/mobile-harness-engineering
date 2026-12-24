@@ -22,7 +22,7 @@ import os
 import sys
 from pathlib import Path
 
-COMMON_ROOT = Path(__file__).resolve().parents[3]
+COMMON_ROOT = Path(os.path.abspath(__file__)).parents[3].resolve()
 PLATFORMS = ("android", "ios")
 
 # Every adapter must define these; a missing one fails loudly instead of skipping a check.

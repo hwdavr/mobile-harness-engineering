@@ -19,8 +19,12 @@ esac
 MAX_SECONDS="${HARNESS_CODEX_MAX_SECONDS:-7200}"
 HOOK_SOURCES=(.codex/hooks.json .codex/rules harness/scripts/claude_hooks.py harness/scripts/lib/stage_progress.py
               harness/scripts/lib/harness_platform.py)
+# In a project that uses the shared harness, the hooks live in its submodule: a moved or edited submodule counts too.
+if [ -e "$ROOT/harness-core" ]; then
+  HOOK_SOURCES=(.codex/hooks.json .codex/rules .gitmodules harness harness-core)
+fi
 
-if ! git -C "$ROOT" diff --quiet HEAD -- "${HOOK_SOURCES[@]}" ||
+if ! git -C "$ROOT" diff --quiet --ignore-submodules=none HEAD -- "${HOOK_SOURCES[@]}" ||
    [ -n "$(git -C "$ROOT" ls-files --others --exclude-standard -- "${HOOK_SOURCES[@]}")" ]; then
   echo "FAIL: harness hook sources differ from HEAD (${HOOK_SOURCES[*]})." >&2
   echo "      Commit the reviewed hooks, or run Codex interactively and trust them with /hooks." >&2

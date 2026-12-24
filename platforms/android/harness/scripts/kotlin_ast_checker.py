@@ -846,7 +846,7 @@ def parse_common_files(args: argparse.Namespace) -> tuple[Path, Path, list[Kotli
 
 
 def repository_root() -> Path:
-    script_path = Path(__file__).resolve()
+    script_path = Path(os.path.abspath(__file__))
     for candidate in (script_path.parent, *script_path.parents):
         if (candidate / "settings.gradle.kts").is_file() and (candidate / ".git").exists():
             return candidate
@@ -1165,7 +1165,7 @@ def product_docs_root(project_root: Path) -> Path:
     if (project_root / "docs" / "product").is_dir():
         return project_root
     override = os.environ.get("HARNESS_COMMON_ROOT")
-    common = Path(override) if override else Path(__file__).resolve().parents[3]
+    common = Path(override) if override else Path(os.path.abspath(__file__)).parents[3]
     return common if (common / "docs" / "product").is_dir() else project_root
 
 
@@ -1776,7 +1776,7 @@ def navigation_config(project_root: Path) -> dict:
     """The app's routes: the inspected project's harness/app.json, else the one beside this checker."""
     config = project_root / "harness" / "app.json"
     if not config.is_file():
-        config = Path(__file__).resolve().parents[1] / "app.json"
+        config = Path(os.path.abspath(__file__)).parents[1] / "app.json"
     return json.loads(config.read_text(encoding="utf-8"))["navigation"]
 
 

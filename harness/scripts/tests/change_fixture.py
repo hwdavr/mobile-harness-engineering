@@ -5,10 +5,11 @@ Usage: python3 change_fixture.py <workspace> [approver]
 Prints one row each for intent.md, a legacy design.md when present, and every specs/<capability>.md, with the current
 SHA-256 (as spec_change.artifact_hash computes it), so fixtures record a valid approval.
 """
+import os
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+sys.path.insert(0, str(Path(os.path.abspath(__file__)).parent.parent))
 import spec_change  # noqa: E402
 
 workspace = Path(sys.argv[1])

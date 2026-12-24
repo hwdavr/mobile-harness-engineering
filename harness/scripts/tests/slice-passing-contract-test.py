@@ -18,7 +18,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-SCRIPTS = Path(__file__).resolve().parents[1]
+SCRIPTS = Path(os.path.abspath(__file__)).parents[1]
 WS = ".scratch/2026-12-04-demo"
 CHECKERS = ("check-acceptance-test-traceability.sh", "check-platform-evidence.sh",
             "check-visual-evidence-contract.sh")

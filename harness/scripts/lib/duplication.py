@@ -11,6 +11,7 @@ Exit codes: 0 pass (or report written), 1 new clones found, 2 scanner or usage e
 Reports go to .scratch/jscpd/<platform>/ and .scratch/jscpd/compare/.
 """
 
+import os
 import argparse
 import hashlib
 import json
@@ -19,11 +20,11 @@ import re
 import subprocess
 import sys
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(os.path.abspath(__file__)).parent))
 import harness_platform  # noqa: E402
 
 
-ROOT = Path(__file__).resolve().parents[3]
+ROOT = Path(os.path.abspath(__file__)).parents[3].resolve()
 # Each app is its own git repository (a submodule), so a base ref is resolved inside it.
 APP_ROOTS = {"android": "android", "ios": "ios"}
 # Copies that only differ in names, literals, or annotations count as clones for the gate.

@@ -19,13 +19,14 @@ plan: `## Test Evidence — <platform>`):
 Result report is the JUnit XML path or the `.xcresult` bundle, relative to the app root. A workspace
 written before 2026-12-08 may instead keep acceptance-evidence[-<platform>].json.
 """
+import os
 import json
 import re
 import subprocess
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent / "lib"))
+sys.path.insert(0, str(Path(os.path.abspath(__file__)).parent / "lib"))
 import harness_platform  # noqa: E402  (harness/scripts/lib/harness_platform.py)
 import test_tags  # noqa: E402  (harness/scripts/lib/test_tags.py)
 

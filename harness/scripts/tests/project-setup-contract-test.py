@@ -8,22 +8,23 @@ import sys
 import tempfile
 import unittest
 
-ROOT = Path(__file__).resolve().parents[3]
+ROOT = Path(__file__).resolve().parents[3]  # the shared harness, also when run through a project's link
 INIT = ROOT / "harness/scripts/init-project.py"
-ANDROID = json.loads((ROOT / "android/harness/app.json").read_text(encoding="utf-8"))
-IOS = json.loads((ROOT / "ios/harness/app.json").read_text(encoding="utf-8"))
+ANDROID = json.loads((ROOT / "platforms/android/harness/app.json").read_text(encoding="utf-8"))
+IOS = json.loads((ROOT / "platforms/ios/harness/app.json").read_text(encoding="utf-8"))
 NAMES = (ANDROID["app_package"], ANDROID["app_package"].replace(".", "\\."), ANDROID["app_package"].replace(".", "/"),
          IOS["app_target"])
 
 
 def run(output, package="com.acme.tasks", target="AcmeTasks"):
     return subprocess.run([sys.executable, str(INIT), "--output", str(output), "--name", "Acme Tasks",
-                           "--android-package", package, "--ios-target", target], capture_output=True, text=True)
+                           "--android-package", package, "--ios-target", target,
+                           "--harness-url", "https://example.com/harness.git"], capture_output=True, text=True)
 
 
 def harness_files(repo):
     listed = subprocess.run(["git", "-C", str(repo), "ls-files", "-z", "--cached", "--others", "--exclude-standard",
-                             "--", "harness"], check=True, capture_output=True, text=True).stdout
+                             "--", "harness", "platforms/android/harness", "platforms/ios/harness"], check=True, capture_output=True, text=True).stdout
     return [name for name in listed.split("\0") if name and (repo / name).is_file()]
 
 
@@ -37,9 +38,10 @@ class ProjectSetup(unittest.TestCase):
         # Tests, their fixtures and eval records may use the example app; app.json is where its names belong.
         exempt = ("harness/scripts/tests/", "harness/scripts/fixtures/", "harness/ast-checker/Tests/", "harness/evals/",
                   "harness/app.json")
-        found = [f"{repo.name}/{name}: {app}" for repo in (ROOT, ROOT / "android", ROOT / "ios")
-                 for name in harness_files(repo) if not name.startswith(exempt)
-                 for app in NAMES if app in (repo / name).read_bytes().decode("utf-8", "ignore")]
+        found = [f"{name}: {app}" for name in harness_files(ROOT)
+                 if not name.split("/", 2)[-1 if name.startswith("platforms/") else 0].startswith(exempt)
+                 and not name.startswith(exempt)
+                 for app in NAMES if app in (ROOT / name).read_bytes().decode("utf-8", "ignore")]
         self.assertEqual(found, [])
 
     def test_new_project_uses_its_own_names_and_starts_empty(self):
@@ -48,7 +50,7 @@ class ProjectSetup(unittest.TestCase):
         self.assertEqual(json.loads((self.output / "android/harness/app.json").read_text())["app_package"], "com.acme.tasks")
         self.assertIn("AcmeTasks.xcodeproj", (self.output / "ios/AGENTS.md").read_text())
         self.assertEqual([p.name for p in (self.output / "docs/product/requirements").iterdir()], ["README.md"])
-        for example in ("docs/changes", "harness/evals/results", "UX/claude-design", "sharedContracts/test-scenarios"):
+        for example in ("docs/changes", "UX/claude-design", "sharedContracts/test-scenarios"):
             self.assertFalse((self.output / example).exists(), example)
         self.assertNotIn("{{PRODUCT}}", (self.output / "UX/design-system/README.md").read_text())
 
@@ -88,6 +90,31 @@ class ProjectSetup(unittest.TestCase):
         inside = ROOT / "new-project-must-not-exist"
         self.assertEqual(run(inside).returncode, 2)
         self.assertFalse(inside.exists())
+
+
+    def test_new_project_uses_the_shared_harness_through_links(self):
+        self.assertEqual(run(self.output).returncode, 0)
+        for name in ("harness", ".agents", "android/harness/scripts", "ios/harness/platform_adapter.py"):
+            self.assertTrue((self.output / name).is_symlink() and (self.output / name).exists(), name)
+        index = subprocess.run(["git", "ls-files", "-s", "harness-core"], cwd=self.output, capture_output=True, text=True)
+        self.assertTrue(index.stdout.startswith("160000 "), index.stdout)
+        root = "import harness_platform as h; print(h.COMMON_ROOT); print(h.load('ios').APP_TARGET)"
+        found = subprocess.run([sys.executable, "-B", "-c", f"import sys; sys.path.insert(0, 'harness/scripts/lib'); {root}"],
+                               cwd=self.output, capture_output=True, text=True)
+        self.assertEqual(found.stdout.split(), [str(self.output), "AcmeTasks"], found.stderr)
+
+    def test_linking_never_replaces_real_files(self):
+        self.assertEqual(run(self.output).returncode, 0)
+        (self.output / "harness").unlink()
+        (self.output / "harness").mkdir()
+        (self.output / "harness/mine.txt").write_text("mine")
+        (self.output / ".agents").unlink()
+        script = self.output / "harness-core/harness/scripts/link-project.py"
+        result = subprocess.run([sys.executable, str(script), "--project", str(self.output)], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("harness is a real folder", result.stderr)
+        self.assertEqual((self.output / "harness/mine.txt").read_text(), "mine")
+        self.assertFalse((self.output / ".agents").exists())
 
 
 if __name__ == "__main__":

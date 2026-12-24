@@ -50,7 +50,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-SCRIPT_DIR = Path(__file__).resolve().parent
+SCRIPT_DIR = Path(os.path.abspath(__file__)).parent
 ROOT = Path(os.environ.get("CLAUDE_PROJECT_DIR") or os.environ.get("HARNESS_PROJECT_DIR")
             or SCRIPT_DIR.parents[1]).resolve()
 sys.path.insert(0, str(SCRIPT_DIR / "lib"))
@@ -99,9 +99,15 @@ def to_rel(raw: str, event: dict) -> str | None:
     if not path.is_absolute():
         path = Path(event.get("cwd") or ROOT) / path
     try:
-        return path.resolve().relative_to(ROOT).as_posix()
+        rel = path.resolve().relative_to(ROOT).as_posix()
     except ValueError:
         return None  # outside this project: not ours to gate
+    return linked_path(rel)
+
+
+def linked_path(rel: str) -> str:
+    """The project path of a file in the shared harness submodule, so its edits meet the same rules."""
+    return re.sub(r"^harness-core/(?:platforms/(?=(?:android|ios)/))?", "", rel)
 
 
 def rel_paths(event: dict) -> list[str]:
@@ -462,7 +468,8 @@ def post_edit(event: dict) -> int:
 
 def dirty_paths() -> list[str]:
     paths = []
-    for repo, prefix in ((ROOT, ""), (ROOT / "android", "android/"), (ROOT / "ios", "ios/")):
+    for repo, prefix in ((ROOT, ""), (ROOT / "android", "android/"), (ROOT / "ios", "ios/"),
+                         (ROOT / "harness-core", "harness-core/")):
         if not (repo / ".git").exists():
             continue
         code, out = run(["git", "status", "--porcelain", "--ignore-submodules=all"], repo, timeout=20)

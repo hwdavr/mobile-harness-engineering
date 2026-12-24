@@ -22,7 +22,7 @@ except ImportError:  # pragma: no cover - environment check
     sys.exit(2)
 
 # The UI-contract parser is a common workflow gate (mobile-harness-engineering/harness/scripts).
-COMMON_SCRIPTS = Path(os.environ.get("HARNESS_COMMON_ROOT") or Path(__file__).resolve().parents[3]) / "harness" / "scripts"
+COMMON_SCRIPTS = Path(os.environ.get("HARNESS_COMMON_ROOT") or Path(os.path.abspath(__file__)).parents[3]) / "harness" / "scripts"
 SPEC = importlib.util.spec_from_file_location("check_ui_contract", COMMON_SCRIPTS / "check-ui-contract.py")
 CONTRACT = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(CONTRACT)

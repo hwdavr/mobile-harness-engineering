@@ -10,7 +10,7 @@ import tempfile
 import unittest
 
 
-HARNESS_ROOT = Path(__file__).resolve().parents[3]
+HARNESS_ROOT = Path(os.path.abspath(__file__)).parents[3].resolve()
 STAGE_GATE = HARNESS_ROOT / "harness/scripts/check-stage-artifacts.sh"
 COMMON_ROOT = Path(os.environ["HARNESS_COMMON_ROOT"]) if os.environ.get("HARNESS_COMMON_ROOT") else HARNESS_ROOT
 CONTEXT_READER = COMMON_ROOT / "harness/scripts/read-qa-bug-context.py"

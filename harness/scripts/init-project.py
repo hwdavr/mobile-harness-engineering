@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
-"""Create a new project from this harness, without this repository's example product.
+"""Create a new project that uses this harness as its `harness-core` submodule.
 
-Writes to a new folder and never changes this repository: the common harness, each app's platform harness with your
-names in it, and empty product, design-system and API starters. Only files tracked by Git are copied, so local
-secrets and build output stay behind.
+Writes to a new folder and never changes this repository: a Git repository with the submodule at this version, the
+links to it (link-project.py), your names, and empty product, design-system and API starters. Nothing is committed.
 
   python3 harness/scripts/init-project.py --output ../acme-tasks --name "Acme Tasks" \\
       --android-package com.acme.tasks --ios-target AcmeTasks
@@ -12,6 +11,7 @@ Exit codes: 0 created · 1 setup failed · 2 usage error
 """
 
 import argparse
+import importlib.util
 import json
 import re
 import shutil
@@ -19,24 +19,14 @@ import subprocess
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[2]  # the shared harness itself, also when reached through a project's link
 PLATFORMS = ("android", "ios")
 STARTERS = "harness/templates/project"
-COMMON = ("AGENTS.md", "CLAUDE.md", ".gitignore", ".agents/", ".claude/", ".codex/", ".github/", "harness/",
-          "docs/knowledge/", "docs/product/requirements/README.md",
-          "UX/design-system/assets/reference_components/", ".scratch/.gitkeep")
-PLATFORM = ("AGENTS.md", "CLAUDE.md", ".gitignore", ".editorconfig", "detekt.yml", ".swiftlint.yml",
-            ".agents/", ".claude/", "harness/", "docs/harness/")
-# Harness files that belong to the example product: run records, and tests or tools that read its screens.
-EXAMPLE_ONLY = (
-    "harness/evals/results/",
-    "docs/knowledge/pitfalls/jscpd-accepted-clones.md",
-    "harness/scripts/tests/journey-impact-contract-test.py",
-    "harness/scripts/tests/design-variants-contract-test.py",
-    "harness/scripts/tests/api-contract-contract-test.py",
-    "harness/scripts/tests/fixtures/api-contract/",
-    "android/harness/scripts/make-formula-spacer-fonts.py",
-)
+# Files a project owns; everything else it reaches through the links.
+COMMON = ("AGENTS.md", "CLAUDE.md", ".gitignore", ".claude/settings.json", ".codex/hooks.json", ".codex/rules/",
+          "docs/knowledge/", "docs/product/requirements/README.md", "UX/design-system/assets/reference_components/")
+PLATFORM = ("AGENTS.md", "CLAUDE.md", ".editorconfig", "detekt.yml", ".swiftlint.yml", "docs/harness/")
+EXAMPLE_ONLY = ("docs/knowledge/pitfalls/jscpd-accepted-clones.md",)
 DESIGN_SOURCES = {"pen.dev": "UX/App.pen", "openpencil": "UX/App.fig", "claude-design": "UX/claude-design"}
 
 
@@ -57,10 +47,31 @@ def tracked(repo):
 
 
 def app_config(platform):
-    path = ROOT / platform / "harness/app.json"
-    if not path.is_file():
-        raise SetupError(f"{path} not found; run git submodule update --init first")
-    return json.loads(path.read_text(encoding="utf-8"))
+    return json.loads((ROOT / "platforms" / platform / "harness/app.json").read_text(encoding="utf-8"))
+
+
+def git(*args, cwd=ROOT):
+    result = subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True)
+    if result.returncode:
+        raise SetupError(f"git {' '.join(args)}: {result.stderr.strip()}")
+    return result.stdout.strip()
+
+
+def add_harness(output, url):
+    """Add this repository, at its current commit, as the project's submodule. Works before that commit is pushed."""
+    git("init", "-q", "-b", "main", str(output))
+    git("clone", "-q", "--no-hardlinks", str(ROOT), str(output / "harness-core"))
+    git("remote", "set-url", "origin", url, cwd=output / "harness-core")
+    (output / ".gitmodules").write_text(f'[submodule "harness-core"]\n\tpath = harness-core\n\turl = {url}\n')
+    git("add", ".gitmodules", "harness-core", cwd=output)
+    git("submodule", "-q", "init", cwd=output)
+    git("submodule", "absorbgitdirs", cwd=output)
+    spec = importlib.util.spec_from_file_location("link_project", ROOT / "harness/scripts/link-project.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    _, blocked = module.link(output)
+    if blocked:
+        raise SetupError("; ".join(blocked))
 
 
 def name_forms(package, target):
@@ -108,11 +119,15 @@ def create(args):
         text = text.replace("Production notes app for Android and iOS.", f"{args.name} for Android and iOS.")
         return re.sub(r"/Users/[^/\s'\"]+/[^\s'\"]*/HarnessLens", "HarnessLens", text)
 
-    for prefix, repo, wanted in (("", ROOT, COMMON), *((f"{p}/", ROOT / p, PLATFORM) for p in PLATFORMS)):
-        for name in tracked(repo):
-            if under(name, wanted) and not under(prefix + name, EXAMPLE_ONLY) and (
-                    (repo / name).is_file() or (repo / name).is_symlink()):
-                copy(repo / name, output / rename(prefix + name, table), convert)
+    output.mkdir(parents=True, exist_ok=True)
+    add_harness(output, args.harness_url or git("remote", "get-url", "origin"))
+    for prefix, source, wanted in (("", "", COMMON), *((f"{p}/", f"platforms/{p}/", PLATFORM) for p in PLATFORMS)):
+        for name in tracked(ROOT):
+            inner = name[len(source):]
+            if name.startswith(source) and under(inner, wanted) and inner not in EXAMPLE_ONLY and (ROOT / name).is_file():
+                copy(ROOT / name, output / prefix / inner, convert)
+    for platform in PLATFORMS:
+        copy(ROOT / f"platforms/{platform}/gitignore.template", output / platform / ".gitignore", convert)
 
     starters = ROOT / STARTERS
     for source in sorted(p for p in starters.rglob("*") if p.is_file()):
@@ -134,11 +149,17 @@ def create(args):
 def verify(output, args):
     """Problems that would leave the new project tied to the example app or unable to load its harness."""
     android, ios = app_config("android"), app_config("ios")
+    synced = subprocess.run([sys.executable, "-B", "harness/scripts/sync-agent-skills.py"], cwd=output,
+                            capture_output=True, text=True)
+    if synced.returncode:
+        return [f"sync-agent-skills.py: {(synced.stderr or synced.stdout).strip()}"]
     new = name_forms(args.android_package, args.ios_target)
     # A new name may itself contain the old one (the old one plus a suffix), so remove the new names first.
     names = [old for old, chosen in zip(name_forms(android["app_package"], ios["app_target"]), new) if old != chosen]
     problems = []
     for path in sorted(output.rglob("*")):
+        if path.relative_to(output).parts[0] in (".git", "harness-core"):
+            continue
         if path.is_symlink():
             if not path.exists():
                 problems.append(f"{path.relative_to(output)}: broken link")
@@ -167,6 +188,7 @@ def parse(argv):
     parser.add_argument("--ios-target", required=True, help="Xcode app target, project and scheme name")
     parser.add_argument("--ios-simulator", default="iPhone 16e", help="default: %(default)s (390 pt wide)")
     parser.add_argument("--design-tool", choices=DESIGN_SOURCES, default="pen.dev", help="default: %(default)s")
+    parser.add_argument("--harness-url", help="submodule URL; default: this repository's origin")
     args = parser.parse_args(argv)
     args.output = args.output.expanduser().resolve()
     if not re.fullmatch(r"[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)+", args.android_package):

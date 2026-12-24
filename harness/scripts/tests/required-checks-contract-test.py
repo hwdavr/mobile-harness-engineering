@@ -6,6 +6,7 @@ as missing (not run), and a rule without a trigger is undecided, never Not appli
 The fixtures use the real registry and the real app adapters on throwaway git repos.
 """
 
+import os
 import json
 import shutil
 import subprocess
@@ -14,7 +15,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-COMMON = Path(__file__).resolve().parents[3]
+COMMON = Path(os.path.abspath(__file__)).parents[3].resolve()
 SCRIPT = COMMON / "harness/scripts/required-checks.py"
 KT = "app/src/main/java/com/example/notesapp/"
 SW = "NotesTakingAppiOS/"

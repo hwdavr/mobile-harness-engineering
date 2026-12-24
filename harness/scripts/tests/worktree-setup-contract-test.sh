@@ -17,8 +17,8 @@ export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
 
 # App repos carry their real platform rules so resolve-rules.py can prove them.
 for app in android ios; do
-  mkdir -p "$T/src/$app"
-  cp -R "$PROJECT_ROOT/$app/.agents" "$T/src/$app/.agents"
+  mkdir -p "$T/src/$app/.agents"
+  cp -R "$PROJECT_ROOT/$app/.agents/." "$T/src/$app/.agents/"   # `/.`: these may be links into harness-core
   git -C "$T/src/$app" init -q -b main
   git -C "$T/src/$app" add -A
   git -C "$T/src/$app" commit -qm "$app app"
@@ -26,8 +26,8 @@ done
 
 # Superproject: the common harness with both apps as submodules.
 S="$T/super"
-mkdir -p "$S/.agents" "$S/docs/product"
-cp -R "$PROJECT_ROOT/harness" "$S/harness"
+mkdir -p "$S/.agents" "$S/docs/product" "$S/harness"
+cp -R "$PROJECT_ROOT/harness/." "$S/harness/"
 rm -rf "$S/harness/scripts/__pycache__" "$S/harness/scripts/lib/__pycache__"
 cp "$PROJECT_ROOT/.agents/project-rules.yml" "$S/.agents/"
 cp -R "$PROJECT_ROOT/.agents/rules" "$S/.agents/rules"

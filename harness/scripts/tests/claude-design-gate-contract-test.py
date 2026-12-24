@@ -4,6 +4,7 @@
 Needs no browser: the layout is written by hand, as claude_design_layout.py would write it.
 """
 
+import os
 import hashlib
 import json
 import struct
@@ -13,7 +14,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-SCRIPTS = Path(__file__).resolve().parents[1]
+SCRIPTS = Path(os.path.abspath(__file__)).parents[1]
 SCREEN = """<!doctype html>
 <html lang="en"><head><script src="./support.js"></script><link rel="stylesheet" href="tokens.css"></head><body>
 <x-dc><helmet><style>body{{margin:0}}</style></helmet>

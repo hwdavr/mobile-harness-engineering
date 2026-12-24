@@ -22,7 +22,7 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(os.path.abspath(__file__)).parent))
 from claude_design_source import (MANIFEST, RUNTIME, RUNTIME_CANVAS_PATH, SCREEN_SUFFIX, DesignError,  # noqa: E402
                                   load_manifest, sha256, used_files)
 

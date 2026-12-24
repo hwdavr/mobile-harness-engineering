@@ -10,7 +10,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-lib = Path(__file__).resolve().parents[1] / "lib"
+lib = Path(os.path.abspath(__file__)).parents[1] / "lib"
 simulator = json.loads((lib.parents[2] / "ios/harness/app.json").read_text(encoding="utf-8"))["simulator"]
 program = """
 import sys
