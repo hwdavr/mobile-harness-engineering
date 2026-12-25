@@ -24,7 +24,7 @@ def run(output, package="com.acme.tasks", target="AcmeTasks"):
 
 def harness_files(repo):
     listed = subprocess.run(["git", "-C", str(repo), "ls-files", "-z", "--cached", "--others", "--exclude-standard",
-                             "--", "harness", "platforms/android/harness", "platforms/ios/harness"], check=True, capture_output=True, text=True).stdout
+                             "--", "harness", ".agents", "platforms/*/harness/*", "platforms/*/.agents/*"], check=True, capture_output=True, text=True).stdout
     return [name for name in listed.split("\0") if name and (repo / name).is_file()]
 
 

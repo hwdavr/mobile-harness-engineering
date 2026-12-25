@@ -8,6 +8,7 @@ facts for them (test targets, `xcodebuild` selectors, the Swift source checker) 
 `harness/platform_adapter.py`. The other common checks (spec/plan consistency, lifecycle, evidence
 receipts, instruction contracts) are in the common `.agents/gates/ci-checks.md`. App scripts that need the
 shared product docs find them through `harness/scripts/harness-common.sh`.
+`<App>` below is this app's Xcode target: `app_target` in `harness/app.json`.
 
 ---
 
@@ -16,15 +17,15 @@ shared product docs find them through `harness/scripts/harness-common.sh`.
 ### 1. Build and tests
 ```bash
 python3 harness/scripts/check-test-simulator.py 'platform=iOS Simulator,name=iPhone 16e'   # fails unless the simulator is 390 x 844 pt
-xcodebuild -project NotesTakingAppiOS.xcodeproj -scheme NotesTakingAppiOS -destination 'platform=iOS Simulator,name=iPhone 16e' build
-xcodebuild -project NotesTakingAppiOS.xcodeproj -scheme NotesTakingAppiOS -destination 'platform=iOS Simulator,name=iPhone 16e' -derivedDataPath Build test
+xcodebuild -project <App>.xcodeproj -scheme <App> -destination 'platform=iOS Simulator,name=iPhone 16e' build
+xcodebuild -project <App>.xcodeproj -scheme <App> -destination 'platform=iOS Simulator,name=iPhone 16e' -derivedDataPath Build test
 ```
 **Must pass.** A failing build or test is a hard blocker; a skipped required test is not a pass.
 
 ### 2. Coverage
 Measured from the unit-test target only; views, design system, previews and UI-test support are excluded by the checker.
 ```bash
-xcodebuild -project NotesTakingAppiOS.xcodeproj -scheme NotesTakingAppiOS -destination 'platform=iOS Simulator,name=iPhone 16e' -derivedDataPath Build test -only-testing:NotesTakingAppiOSTests -enableCodeCoverage YES
+xcodebuild -project <App>.xcodeproj -scheme <App> -destination 'platform=iOS Simulator,name=iPhone 16e' -derivedDataPath Build test -only-testing:<App>Tests -enableCodeCoverage YES
 bash harness/scripts/check-coverage.sh "$(find Build/Logs/Test -maxdepth 1 -name '*.xcresult' -print -quit)"
 bash harness/scripts/tests/coverage-contract-test.sh
 ```
@@ -66,7 +67,7 @@ bash harness/scripts/check-acceptance-test-traceability.sh --platform ios "$FEAT
 bash harness/scripts/tests/platform/ios/acceptance-test-traceability-contract-test.sh
 ```
 **Must pass** before a slice is marked tested or evaluated. Each acceptance Test ID maps to one declared
-XCTest / Swift Testing method under `NotesTakingAppiOSTests/` or `NotesTakingAppiOSUITests/`, an
+XCTest / Swift Testing method under `<App>Tests/` or `<App>UITests/`, an
 `xcodebuild test -only-testing:<Target>/<Class>[/<method>]` selector, its declared shared scenario(s), and
 successful evidence. Bug fixes (`summary.md` `## Tests`) are checked by `check-single-lane-traceability.py`, which reads
 passing evidence from the `.xcresult` (or a JUnit report converted from it).
@@ -95,7 +96,7 @@ bash harness/scripts/tests/gate-failure-stop-contract-test.sh
 bash harness/scripts/check-platform-evidence.sh --platform ios "$FEATURE_DIR" --evaluate
 bash harness/scripts/tests/platform/ios/platform-evidence-contract-test.sh
 ```
-**Must pass.** Real boundary tests are XCUITests run with `xcodebuild test -only-testing:NotesTakingAppiOSUITests/<Class>`;
+**Must pass.** Real boundary tests are XCUITests run with `xcodebuild test -only-testing:<App>UITests/<Class>`;
 fake-only tests and pending/skipped environments fail loudly.
 
 ### 10. UI conformance review (when the change has UI scope)
@@ -131,10 +132,10 @@ change record in `$CHANGE_DIR` lives in the common harness.
 ### UI tests (when UI or navigation changed)
 ```bash
 python3 harness/scripts/check-test-simulator.py 'platform=iOS Simulator,name=iPhone 16e'   # fails unless the simulator is 390 x 844 pt
-xcodebuild test -project NotesTakingAppiOS.xcodeproj -scheme NotesTakingAppiOS -destination 'platform=iOS Simulator,name=iPhone 16e' -only-testing:NotesTakingAppiOSUITests/<TestClass>
+xcodebuild test -project <App>.xcodeproj -scheme <App> -destination 'platform=iOS Simulator,name=iPhone 16e' -only-testing:<App>UITests/<TestClass>
 ```
 Run the classes for the changed screens and the affected journeys. Run a full UI suite only when there is a need, and only after the user approves that run.
-The full run selects `-only-testing:NotesTakingAppiOSUITests`, or `check-journey-registry.sh --platform ios --run-all`
+The full run selects `-only-testing:<App>UITests`, or `check-journey-registry.sh --platform ios --run-all`
 for every journey.
 
 ### Visual runtime preflight (when a feature uses a visual target)
