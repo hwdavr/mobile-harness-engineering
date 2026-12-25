@@ -270,7 +270,7 @@ also checks the focused input/required tags and the IME visible region. No separ
 ### 13a. IME State and Production Boundary Contract
 
 ```bash
-bash harness/scripts/tests/platform/android/ime-state-boundary-contract-test.sh
+python3 harness/scripts/tests/platform/android/ime-state-boundary-contract-test.py
 ```
 
 **Must pass for harness changes.** The UI/bug-fixing gates require an editable-input inventory,
