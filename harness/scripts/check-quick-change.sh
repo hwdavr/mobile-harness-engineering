@@ -66,6 +66,8 @@ NO_AC_KINDS = ("refactor", "test-only", "appearance", "config")  # Acceptance Cr
 # QUICK_CHANGE.CONFIG_FILES only; each changed line must match the file's allowed-line patterns and the
 # keys (dependency coordinates, plugin ids, config keys) must be the same before and after.
 CONFIG_FILES = getattr(QC, "CONFIG_FILES", None)
+# Every kind but config: the project file that must list each test file (iOS), checked by QC.test_registration_error.
+TEST_PROJECT_FILE = getattr(QC, "TEST_PROJECT_FILE", None)
 COMMENT_LINE = re.compile(r"^\s*(?://|#\s|#$)")
 SPEC_KINDS = ("behavior", "screen")      # one specs/ delta, Decisions, Rule Applicability
 VISUAL_KINDS = ("appearance", "screen")  # design source, ui_verification.json at close
@@ -548,6 +550,12 @@ for path in sorted(changed):
             config_changed.append(path)
             continue
     if any(p.search(path) for p in EXTRA_ALLOWED.get(kind, [])):
+        continue
+    if TEST_PROJECT_FILE is not None and TEST_PROJECT_FILE.search(path) and on_base(path):
+        project = app_root / path
+        error = QC.test_registration_error(git("show", f"{mb}:{path}").stdout, project.read_text() if project.is_file() else "")
+        if error:
+            fail(f"{path}: {error}; a quick change only registers test files there")
         continue
     if kind == "screen" and path == "docs/product/journey-registry.yaml":
         continue  # single-repo layout: the screen registers its journey

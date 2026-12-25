@@ -426,6 +426,41 @@ class QUICK_CHANGE:
         (re.compile(rf"^{APP_TARGET}\.xcodeproj/project\.pbxproj$"), [_PBXPROJ_VERSION_LINE]),
         (re.compile(r"^Config/(?!Secrets)[^/]+\.xcconfig$"), [_XCCONFIG_LINE]),
     ]
+    # Every kind but config: a new or removed test file has to be registered in the Xcode project.
+    TEST_PROJECT_FILE = re.compile(rf"^{APP_TARGET}\.xcodeproj/project\.pbxproj$")
+    _PBX_ENTRY = re.compile(r"\b([0-9A-Za-z]{24})\b(?:\s*/\*[^*]*\*/)?\s*=\s*\{([^{}]*)\}\s*;")
+    _TEST_SOURCE_PATH = re.compile(rf"\bpath\s*=\s*\"?{APP_TARGET}(?:UI)?Tests/[^\";]+\.swift\"?\s*;")
+
+    @staticmethod
+    def _without_test_files(project, other):
+        """(project text without the test files that `other` does not register, their PBXBuildFile IDs)."""
+        entries = QUICK_CHANGE._PBX_ENTRY.findall(project)
+        files = {key for key, body in entries if "isa = PBXFileReference" in body
+                 and QUICK_CHANGE._TEST_SOURCE_PATH.search(body) and key not in other}
+        builds = {key for key, body in entries if "isa = PBXBuildFile" in body
+                  and any(re.search(rf"\bfileRef\s*=\s*{name}\b", body) for name in files) and key not in other}
+        text = QUICK_CHANGE._PBX_ENTRY.sub(lambda m: "" if m.group(1) in files | builds else m.group(0), project)
+        for key in files | builds:
+            text = re.sub(rf"\b{key}\b(?:\s*/\*[^*]*\*/)?\s*,?", "", text)
+        return re.sub(r"[\s,]+", "", text), builds
+
+    @staticmethod
+    def test_registration_error(before, after):
+        """Why a project.pbxproj edit is more than registering or removing test files, or None."""
+        old, _ = QUICK_CHANGE._without_test_files(before, after)
+        new, builds = QUICK_CHANGE._without_test_files(after, before)
+        if old != new:
+            return "changes more than test file registration"
+        entries = QUICK_CHANGE._PBX_ENTRY.findall(after)
+        for key, body in entries:
+            if "isa = PBXSourcesBuildPhase" not in body or not any(name in body for name in builds):
+                continue
+            owners = [re.search(r"\bname\s*=\s*\"?([^\";]+)", target).group(1).strip() for _, target in entries
+                      if "isa = PBXNativeTarget" in target and key in target]
+            if not owners or any(owner not in (UNIT_TEST_TARGET, UI_TEST_TARGET) for owner in owners):
+                return "compiles a test file outside the test targets"
+        return None
+
     # screen kind (a low-risk new screen): an existing NavigationStack may gain one destination; the change may
     # not add a stack or split view or handle URLs (counted against the base); the app entry and root view stay out.
     SCREEN_NAV_CODE = re.compile(r"\bNavigationStack\s*[({]|\.navigationDestination\s*\(")

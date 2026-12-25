@@ -138,6 +138,55 @@ class SwiftTest:
         return "\n".join(texts)
 
 
+def function_ranges(code: str) -> dict[str, list[tuple[int, int]]]:
+    """Function name -> body ranges in comment- and string-blanked Swift source."""
+    found: dict[str, list[tuple[int, int]]] = {}
+    for match in re.finditer(r"\bfunc\s+(\w+)\s*\([^{]*\{", code):
+        depth, start = 0, match.end() - 1
+        for index in range(start, len(code)):
+            depth += {"{": 1, "}": -1}.get(code[index], 0)
+            if depth == 0:
+                found.setdefault(match.group(1), []).append((start + 1, index))
+                break
+    return found
+
+
+def inherited_helpers(test: SwiftTest) -> tuple[str, str]:
+    """(blanked, raw) text of the base-class helpers the test method reaches, for base classes in other files.
+
+    Follows the superclass chain through the test's own directory. A helper the test never reaches is left out,
+    so an unused launch in a base class proves nothing.
+    """
+    sources = {path: path.read_text(encoding="utf-8") for path in sorted(test.path.parent.glob("*.swift"))}
+    codes = {path: strip_comments_and_strings(raw) for path, raw in sources.items()}
+    declared = list(re.finditer(r"\bclass\s+(\w+)\s*:\s*(\w+)", test.code[:test.body_offset]))
+    functions: dict[str, list[tuple[str, str]]] = {}
+    parent, seen = declared[-1].group(2) if declared else None, set()
+    while parent and parent not in seen:
+        seen.add(parent)
+        next_parent = None
+        for path, code in codes.items():
+            declaration = re.search(rf"\bclass\s+{re.escape(parent)}\s*:\s*(\w+)", code)
+            if declaration:
+                next_parent = declaration.group(1)
+            if path.resolve() == test.path or not (declaration or re.search(rf"\bextension\s+{re.escape(parent)}\b", code)):
+                continue
+            for name, ranges in function_ranges(code).items():
+                functions.setdefault(name, []).extend((code[a:b], sources[path][a:b]) for a, b in ranges)
+        parent = next_parent
+    blanked, raw, queue, visited = [], [], [test.helpers_text()], set()
+    while queue:
+        for name in re.findall(r"\b([a-z]\w*)\s*\(", queue.pop()):
+            if name in visited:
+                continue
+            visited.add(name)
+            for code_text, raw_text in functions.get(name, []):
+                blanked.append(code_text)
+                raw.append(raw_text)
+                queue.append(code_text)
+    return "\n".join(blanked), "\n".join(raw)
+
+
 def load_test(root: Path, test_file: str, method: str, result: Result, require_ui_target: bool):
     path = Path(test_file)
     path = (path if path.is_absolute() else root / path).resolve()
@@ -173,7 +222,8 @@ RETURNS = (r"navigationBars\b[^\n]*\.buttons\b[^\n]*\.(?:tap|firstMatch)|\bbackB
            r"buttons\s*\[\s*\"Back\"\s*\]|\bpopToRoot|\bdismiss\s*\(")
 FINDERS = (r"\b(?:buttons|staticTexts|otherElements|textFields|textViews|cells|images|navigationBars|"
            r"switches|sheets|alerts|descendants|collectionViews|tables|scrollViews)\s*[\[(.]")
-ASSERTIONS = r"\bXCTAssert\w*\s*\(|#expect\s*\(|#require\s*\(|\bXCTFail\s*\(|\bwaitForExistence\s*\("
+ASSERTIONS = (r"\bXCTAssert\w*\s*\(|#expect\s*\(|#require\s*\(|\bXCTFail\s*\(|\bwaitForExistence\s*\(|"
+              r"\.appears\s*\(\s*within\s*:")
 ISOLATED_HOST = re.compile(r"launch(?:Arguments|Environment)\b[^\n]*(?:host|preview|isolated|fixtureScreen|screenUnderTest)",
                            re.IGNORECASE)
 
@@ -185,12 +235,13 @@ def run_journey(args) -> int:
     test = load_test(root, args.test_file, args.test_method, result, require_ui_target=True)
     if test is not None:
         body = test.helpers_text()
+        inherited, inherited_raw = inherited_helpers(test)
         rel = Path(args.test_file).as_posix()
-        if not re.search(LAUNCH, body) and not re.search(LAUNCH, test.code):
+        if not any(re.search(LAUNCH, text) for text in (body, test.code, inherited)):
             result.add(rel, test.line, "journey must launch the shipped app with XCUIApplication().launch()")
         # XCUITest always starts the shipped @main entry; the iOS equivalent of replacing production
         # content is a launch argument/environment that boots an isolated screen host or preview.
-        if ISOLATED_HOST.search(test.raw):
+        if ISOLATED_HOST.search(test.raw) or ISOLATED_HOST.search(inherited_raw):
             result.add(rel, test.line, "journey must not replace the production entry with an isolated screen host "
                                        "(launch argument/environment selecting a host, preview, or isolated screen)")
         gesture = first_index(test.body, GESTURES)
@@ -244,15 +295,17 @@ def run_ime_boundary(args) -> int:
     if test is not None:
         rel = Path(args.test_file).as_posix()
         proof = test.helpers_text()
+        inherited, inherited_raw = inherited_helpers(test)
 
         def reject(message):
             result.add(rel, test.line, message)
 
-        if not re.search(LAUNCH, proof) and not re.search(LAUNCH, test.code):
+        if not any(re.search(LAUNCH, text) for text in (proof, test.code, inherited)):
             reject("IME boundary must launch the shipped app with XCUIApplication().launch()")
-        if ISOLATED_HOST.search(test.raw):
+        if ISOLATED_HOST.search(test.raw) or ISOLATED_HOST.search(inherited_raw):
             reject("IME boundary must not replace production content with an isolated screen host")
-        if re.search(r"\bXCTSkip\b|\bthrow\s+XCTSkip|\.disabled\s*\(|@Test\s*\([^)]*\.disabled", test.code):
+        if re.search(r"\bXCTSkip\b|\bthrow\s+XCTSkip|\.disabled\s*\(|@Test\s*\([^)]*\.disabled",
+                     test.code + "\n" + inherited):
             reject("IME boundary cannot skip the declared runtime")
         if not re.search(r"\bkeyboards\b", proof):
             reject("IME boundary must observe the real software keyboard (app.keyboards)")
