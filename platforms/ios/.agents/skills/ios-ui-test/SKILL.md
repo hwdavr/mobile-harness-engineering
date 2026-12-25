@@ -20,13 +20,17 @@ Write UI tests using XCUITest for SwiftUI screens, user gestures, and navigation
 - **Scope**: Gestures, navigation flows, critical multi-screen paths, visual verification on simulator.
 - **Framework**: `XCUIApplication()`, launch with UI test arguments.
 - **Identifiers**: Locate elements via `.accessibilityIdentifier` — **never by static text**.
-- **Timing**: Use `waitForExistence(timeout:)` and expectations — **never `sleep()`**.
+- **Choose the layer first**: Check layout and stored-content variations in process where the `ui-verification` skill allows it. Keep one XCUITest for the real path.
+- **Launches**: Each one costs about 5 s. Combine layout checks of the same open screen into one test with named steps (`XCTContext.runActivity`). Keep separate journeys separate.
+- **Timing**: Follow rule `RUNTIME-EVIDENCE` § Runtime Selection and Execution — **never a fixed `sleep()`**.
+- **Keyboard**: Wait until it has settled before a long press, paste or frame check.
+- **Replacing a test**: First break each covered state on purpose; the new test must fail too. Move its tags.
 - **Visual Verification**: When required, capture screen via `XCUIScreen.main.screenshot()` and save under `visual_evidence/`.
 
 ---
 
 ## Done When
 - All interactive elements have `accessibilityIdentifier`
-- No `sleep()` calls — proper expectations used
+- No fixed `sleep()` calls — waits are on conditions
 - One main business scenario per test
 - Tests pass on simulator

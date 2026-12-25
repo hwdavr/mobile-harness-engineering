@@ -120,9 +120,10 @@ the keyboard.
 Run each state's structural test (unit test for view-model-driven structure, or a runtime layout test),
 tagged `state:<State ID>`, with its `.xcresult` in `$FEATURE_DIR/evidence/test-results/ios/`. For runtime
 layout, use an in-process hosted test for a state that needs no keyboard, typing, gesture or navigation,
-if it draws the same view the app shows in that state. Otherwise use XCUITest. The test asserts presence,
-order, visibility, clipping/overlap, and frames against the contract tolerance for every critical element,
-using stable `accessibilityIdentifier`s. A failure returns to implementation.
+if it draws the same view the app shows in that state. Otherwise use XCUITest. In-process tests do not show
+whether controls behind a sheet or dialog are hidden from assistive technology; keep an XCUITest for that.
+The test asserts presence, order, visibility, clipping/overlap, and frames against the contract tolerance for
+every critical element, using stable `accessibilityIdentifier`s. A failure returns to implementation.
 
 ### 4. Side-by-side comparison
 

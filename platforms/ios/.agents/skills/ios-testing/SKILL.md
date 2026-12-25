@@ -75,6 +75,15 @@ Run changed cases while iterating and isolate a timed-out case with a method sel
 its suite. Reuse one build per source and build configuration. Run the approved test and regression
 sets on the final revision.
 
+Choose the regression set by what the change can affect:
+
+1. **Every change**: the unit tests and the UI test classes of the changed screens.
+2. **Shared code** (a shared test or screen base, navigation, design system, saving): also the main journeys.
+3. **Before a release or a large merge**: the full UI suite, with the approval the iOS `AGENTS.md` requires, and the
+   Reduce Motion tests on a simulator with that setting on.
+
+A test left out of a run stays in the project and in the full suite. Report it as not run, never as passed.
+
 ```bash
 set -euo pipefail
 destination="platform=iOS Simulator,id=${SIMULATOR_UDID:?Set the simulator UDID}"

@@ -131,13 +131,13 @@ For each Android UI test, create the equivalent XCUITest following these rules:
   locale-stable; prefer identifier-based queries.
 - **Map actions.** `performClick()` → `.tap()`, `performScrollTo()` → `swipeUp()` /
   `scrollViews.firstMatch.swipeUp()`, `performTextInput()` → `.typeText()`.
-- **Map assertions.** `assertIsDisplayed()` → `XCTAssertTrue(element.exists)` +
-  `waitForExistence(timeout:)`, `assertTextEquals()` → `XCTAssertEqual(element.label, …)`,
+- **Map assertions.** `assertIsDisplayed()` → `XCTAssertTrue(…)` on a wait from the iOS
+  rule `RUNTIME-EVIDENCE`, `assertTextEquals()` → `XCTAssertEqual(element.label, …)`,
   `assertIsEnabled()` / `assertIsNotEnabled()` → `XCTAssertTrue/False(element.isEnabled)`.
 - **Map state-driven tests.** Android tests that inject ViewModel state via Hilt/test modules →
   iOS tests that use launch arguments or environment variables to trigger fixture data.
 - **One main scenario per test.** Do not bundle multiple Android test methods into one XCUITest.
-- **No `sleep()`.** Use `waitForExistence(timeout:)` or XCTest expectations.
+- **No fixed `sleep()`.** Wait as the iOS rule `RUNTIME-EVIDENCE` says.
 - **Cover every mapped state.** Initial loading, populated content, empty state, error state,
   refresh with cached content, selection/editing, navigation handoff, and action controls
   (sheet, menu, dialog) as identified in the Android test inventory.
