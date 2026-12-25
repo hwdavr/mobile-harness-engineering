@@ -12,7 +12,8 @@ hardware/device capabilities, models, locales, permissions, the software keyboar
 
 - Use the iOS Simulator (`iPhone 16e`) for XCUITest flows; use a physical device only when no
   simulator runtime is available.
-- Use `XCUIApplication` with stable `accessibilityIdentifier`s for all interactive and structural elements.
+- Use `XCUIApplication` with stable `accessibilityIdentifier`s for all interactive and structural elements,
+  except in the in-process hosted structural tests that the `ui-verification` skill allows.
 - Do not use `sleep()` — use `waitForExistence(timeout:)`, `waitForNonExistence(timeout:)`, or expectations.
 - Do not call a real production backend; use deterministic local mocked endpoints.
 - When a UI-test loopback server supplies the mocked endpoint, it must start before app launch, pass a
