@@ -117,11 +117,12 @@ the keyboard.
 
 ### 3. Structural checks
 
-Run each state's structural test (unit test for view-model-driven structure, or XCUITest for runtime
-layout), tagged `state:<State ID>`, with its `.xcresult` in
-`$FEATURE_DIR/evidence/test-results/ios/`. It asserts presence, order, visibility, clipping/overlap, and frames against the contract
-tolerance for every critical element, using stable `accessibilityIdentifier`s. A failure returns to
-implementation.
+Run each state's structural test (unit test for view-model-driven structure, or a runtime layout test),
+tagged `state:<State ID>`, with its `.xcresult` in `$FEATURE_DIR/evidence/test-results/ios/`. For runtime
+layout, use an in-process hosted test for a state that needs no keyboard, typing, gesture or navigation,
+if it draws the same view the app shows in that state. Otherwise use XCUITest. The test asserts presence,
+order, visibility, clipping/overlap, and frames against the contract tolerance for every critical element,
+using stable `accessibilityIdentifier`s. A failure returns to implementation.
 
 ### 4. Side-by-side comparison
 
