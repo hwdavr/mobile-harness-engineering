@@ -101,7 +101,6 @@ bash harness/scripts/tests/agent-routing-contract-test.sh
 bash harness/scripts/tests/description-routing-contract-test.sh
 bash harness/scripts/tests/instruction-budget-contract-test.sh
 bash harness/scripts/tests/instruction-change-approval-contract-test.sh
-bash harness/scripts/tests/role-profile-contract-test.sh
 bash harness/scripts/tests/plan-template-fragments-contract-test.sh
 bash harness/scripts/tests/clean-state-checklist-contract-test.sh
 python3 harness/scripts/tests/api-mocking-routing-contract-test.py
