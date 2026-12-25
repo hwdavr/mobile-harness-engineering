@@ -28,7 +28,7 @@ Ensure all criteria are binary (either they PASS or they FAIL, with no room for 
 Ensure that every AC maps exactly to a numbered verification standard in the Verification Plan.
 *   **Specify Exact Test Layers**: State exactly where the test resides (Unit, Integration with Shared JSON Scenarios, or On-device UI) and on which platform(s).
 *   **Identify Files & Classes**: Reference specific classes (e.g., `CommentMapperTest`, `DiscussionSheetUiTest`).
-*   **Provide Executable Commands**: Ensure the exact platform commands are listed to execute only the targeted tests (e.g., Android `./gradlew testDebugUnitTest --tests "<package>.<Feature>RepositoryTest"`; iOS `xcodebuild test … -only-testing:NotesTakingAppiOSTests/<Feature>RepositoryTests`).
+*   **Provide Executable Commands**: Ensure the exact platform commands are listed to execute only the targeted tests (e.g., Android `./gradlew testDebugUnitTest --tests "<package>.<Feature>RepositoryTest"`; iOS `xcodebuild test … -only-testing:<App>Tests/<Feature>RepositoryTests`).
 
 ### 4. Maintain the Planning Audit Trail
 *   Update the plans in the dated workspace `$FEATURE_DIR` with the revised content.

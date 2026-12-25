@@ -23,8 +23,10 @@ Text("Save")
 
 All strings are defined in:
 ```
-NotesTakingAppiOS/Localizable.xcstrings
+<App>/Localizable.xcstrings
 ```
+
+`<App>` above is this app's Xcode target: `app_target` in `harness/app.json`.
 
 This is the Xcode String Catalog format, which supports automatic extraction and management.
 

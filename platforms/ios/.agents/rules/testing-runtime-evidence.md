@@ -1,6 +1,6 @@
 # Runtime Testing Evidence Rules — iOS
 
-iOS mechanics for split rule `RUNTIME-EVIDENCE` (`.agents/project-rules.yml`, mobile-harness-engineering root): its common file owns the contract. The gates named here run from this app's root.
+iOS mechanics for split rule `RUNTIME-EVIDENCE` (`.agents/project-rules.yml`, mobile-harness-engineering root): its common file owns the contract. The gates named here run from this app's root. `<App>` below is this app's Xcode target: `app_target` in `harness/app.json`.
 
 ## When to Load
 
@@ -24,8 +24,8 @@ hardware/device capabilities, models, locales, permissions, the software keyboar
 
 ## Platform-Bound Evidence
 
-A platform-bound feature requires a real XCUITest boundary test under `NotesTakingAppiOSUITests/`, run
-with `xcodebuild test -only-testing:NotesTakingAppiOSUITests/<Class>`, in addition to deterministic
+A platform-bound feature requires a real XCUITest boundary test under `<App>UITests/`, run
+with `xcodebuild test -only-testing:<App>UITests/<Class>`, in addition to deterministic
 unit/integration tests. The test must exercise the shipped adapter against the declared iOS API or
 resource and assert an observable platform result (`check-platform-evidence.sh`). Fake adapters, fake
 callbacks, and seam instantiation are supplemental. If a required runtime, simulator, model, locale,

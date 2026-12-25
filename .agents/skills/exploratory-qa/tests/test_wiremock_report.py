@@ -6,7 +6,9 @@ from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'scripts'))
-HARNESSLENS_ROOT = Path(os.environ.get('HARNESSLENS_ROOT', '/Users/hwdavr/Projects/2026_harness_environment/HarnessLens'))
+if not os.environ.get('HARNESSLENS_ROOT'):
+    raise unittest.SkipTest('set HARNESSLENS_ROOT to the pinned HarnessLens checkout')
+HARNESSLENS_ROOT = Path(os.environ['HARNESSLENS_ROOT'])
 sys.path.insert(0, str(HARNESSLENS_ROOT / 'cli'))
 import report
 from harnesslens.wiremock import Admin, WireMockError

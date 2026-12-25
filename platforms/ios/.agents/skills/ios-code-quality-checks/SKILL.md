@@ -7,6 +7,7 @@ description: Run SwiftLint, build validation, and repository source rule checks.
 
 ## Purpose
 Run all automated quality checks before handing off to code review.
+`<App>` below is this app's Xcode target: `app_target` in `harness/app.json`.
 
 ---
 
@@ -20,7 +21,7 @@ Run all automated quality checks before handing off to code review.
 ### 1. Build Check
 ```bash
 python3 harness/scripts/check-test-simulator.py 'platform=iOS Simulator,name=iPhone 16e'   # fails unless the simulator is 390 x 844 pt
-xcodebuild -project NotesTakingAppiOS.xcodeproj -scheme NotesTakingAppiOS -destination 'platform=iOS Simulator,name=iPhone 16e' build
+xcodebuild -project <App>.xcodeproj -scheme <App> -destination 'platform=iOS Simulator,name=iPhone 16e' build
 ```
 Must pass — failing build is a hard blocker.
 
@@ -78,7 +79,7 @@ harness\scripts\check-full-source-rules.cmd
 
 ### 8. No Dummy Code
 ```bash
-grep -rn "fatalError.*TODO\|#warning.*stub\|// dummy\|// placeholder\|// stub" NotesTakingAppiOS/ sharedContracts/
+grep -rn "fatalError.*TODO\|#warning.*stub\|// dummy\|// placeholder\|// stub" <App>/ sharedContracts/
 ```
 Must return zero matches.
 

@@ -10,6 +10,7 @@ description: Review iOS code for architecture, correctness, SwiftUI patterns, an
 Independently review implementation correctness, architecture, security, maintainability, and
 static quality after Test Review. The canonical report structure and per-rule checklist live in the
 `# Code Review` part of `harness/templates/review-template.md`; do not reproduce them in this skill.
+`<App>` below is this app's Xcode target: `app_target` in `harness/app.json`.
 
 ## Load
 
@@ -50,10 +51,10 @@ unavailable required evidence remains failed or blocked.
 ### 3. Run mechanical gates
 
 ```bash
-xcodebuild -project NotesTakingAppiOS.xcodeproj -scheme NotesTakingAppiOS -destination 'platform=iOS Simulator,name=iPhone 16e' build
+xcodebuild -project <App>.xcodeproj -scheme <App> -destination 'platform=iOS Simulator,name=iPhone 16e' build
 swiftlint
 bash harness/scripts/check-full-source-rules.sh
-xcodebuild -project NotesTakingAppiOS.xcodeproj -scheme NotesTakingAppiOS -destination 'platform=iOS Simulator,name=iPhone 16e' -derivedDataPath Build test -enableCodeCoverage YES
+xcodebuild -project <App>.xcodeproj -scheme <App> -destination 'platform=iOS Simulator,name=iPhone 16e' -derivedDataPath Build test -enableCodeCoverage YES
 bash harness/scripts/check-coverage.sh "$(find Build/Logs/Test -maxdepth 1 -type d -name '*.xcresult' -print -quit)"
 ```
 

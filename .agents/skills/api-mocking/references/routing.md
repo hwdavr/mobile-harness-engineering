@@ -35,10 +35,11 @@ repository snapshot or the example below as proof of the installed build's capab
 | `app_request_receipt` | Mapping name/hash and app-originated method/path hit correlated with the triggering UI action; pending until the action actually runs. |
 | `restore` | Original app target, proxy/trust/header and ADB reverse state, owned changes, cleanup commands and verified restoration result. |
 
-## NotesTakingApp debug routing example
+## Debug routing example from one Android app
 
-The current source provides the following route. Verify it in the selected installed
-artifact before using it; these source facts are not device evidence:
+This shows what a complete route looks like. Your app's names, files and controls will differ:
+read its source, then verify the route in the selected installed artifact before using it.
+Source facts are not device evidence:
 
 - `app/build.gradle.kts` configures `BuildConfig.API_BASE_URL` from local.properties, then
   environment, then the default URL. `AppModule.kt` installs

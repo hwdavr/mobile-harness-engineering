@@ -15,7 +15,9 @@ All code generated for this project must be the actual implementation of the req
 | Platform | Production sources | Exempt test sources |
 |----------|--------------------|---------------------|
 | Android | `app/src/main/` and any module's `main` source set | `src/test/`, `src/androidTest/`, `src/commonTest/` |
-| iOS | `NotesTakingAppiOS/` and any module's main sources | `NotesTakingAppiOSTests/`, `NotesTakingAppiOSUITests/` |
+| iOS | `<App>/` and any module's main sources | `<App>Tests/`, `<App>UITests/` |
+
+`<App>` is the iOS app target: `app_target` in `ios/harness/app.json`.
 
 Fakes, mocks, and stubs used as test doubles are permitted and expected in test sources.
 

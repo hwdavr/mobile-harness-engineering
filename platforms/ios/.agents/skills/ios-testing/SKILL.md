@@ -13,6 +13,8 @@ Feature and enhancement workflows implement approved behavior before invoking th
 RED reproduction belongs to the common bug-fixing skill's Bug Reproduction stage; this skill only
 completes and verifies the planned tests GREEN.
 
+`<App>` below is this app's Xcode target: `app_target` in `harness/app.json`.
+
 ---
 
 ## Load
@@ -54,17 +56,17 @@ actions, return boundary, and visible post-return assertion. Map every `Required
 to a test, static check, or explicit review evidence. Preserve the rationale for
 non-applicable/exception rows; do not invent analytics or logging tests without a trigger.
 
-### 2. Unit tests (`NotesTakingAppiOSTests/`)
+### 2. Unit tests (`<App>Tests/`)
 Write unit tests for all new or modified use cases, ViewModels, mappers, and formatters.
 Follow `skills/ios-unit-test/SKILL.md` for framework, naming, and coverage rules.
 
-### 3. Integration tests (`NotesTakingAppiOSTests/` or `NotesTakingAppiOSUITests/` loopback boundary)
+### 3. Integration tests (`<App>Tests/` or `<App>UITests/` loopback boundary)
 Write integration tests if an API is involved. Test success, 4xx, 5xx, malformed payload, timeout, and unknown enum fallback per endpoint.
 Follow `skills/ios-integration-test/SKILL.md` — use shared JSON scenarios, do not inline mock data. When the test
 target owns a loopback server, start it before `XCUIApplication.launch()`, drive the shipped `URLSession` client,
 assert redacted request receipts and decoded results, and fail if the listener or endpoint setup is unavailable.
 
-### 4. UI tests (`NotesTakingAppiOSUITests/`)
+### 4. UI tests (`<App>UITests/`)
 Write UI tests only when simulator runtime or real UI rendering is required.
 Follow `skills/ios-ui-test/SKILL.md` — use `accessibilityIdentifier`, not static text; no `sleep()`.
 
@@ -76,7 +78,7 @@ sets on the final revision.
 ```bash
 set -euo pipefail
 destination="platform=iOS Simulator,id=${SIMULATOR_UDID:?Set the simulator UDID}"
-test_args=(-project NotesTakingAppiOS.xcodeproj -scheme NotesTakingAppiOS -destination "$destination" -derivedDataPath Build)
+test_args=(-project <App>.xcodeproj -scheme <App> -destination "$destination" -derivedDataPath Build)
 python3 harness/scripts/check-test-simulator.py "$destination"
 xcodebuild build-for-testing "${test_args[@]}"
 xcodebuild test-without-building "${test_args[@]}" \
@@ -84,7 +86,7 @@ xcodebuild test-without-building "${test_args[@]}" \
   -test-timeouts-enabled YES -default-test-execution-time-allowance 180 \
   -maximum-test-execution-time-allowance 180 -resultBundlePath "${UI_RESULT_BUNDLE:?Set a unique result path}"
 
-xcodebuild test "${test_args[@]}" -only-testing:NotesTakingAppiOSTests \
+xcodebuild test "${test_args[@]}" -only-testing:<App>Tests \
   -enableCodeCoverage YES -resultBundlePath "${UNIT_RESULT_BUNDLE:?Set a unique result path}"
 bash harness/scripts/check-coverage.sh "$UNIT_RESULT_BUNDLE"
 ```

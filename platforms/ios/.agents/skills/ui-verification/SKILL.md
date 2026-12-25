@@ -10,6 +10,7 @@ description: iOS mechanics for the UI conformance review — Swiftshot review ca
 The common `ui-verification` skill (`.agents/skills/ui-verification/SKILL.md` in the common harness)
 owns the conformance-review process: pre-review, severity table, user review, and output. This skill
 gives the iOS mechanics for each step. Run every command from this app's root.
+`<App>` below is this app's Xcode target: `app_target` in `harness/app.json`.
 
 A design-tool export and a native render never match pixel for pixel, so appearance is approved by
 people and structure is checked by tests:
@@ -48,7 +49,7 @@ opens a design file.
 ### 1. Build and static readiness
 
 ```bash
-xcodebuild -project NotesTakingAppiOS.xcodeproj -scheme NotesTakingAppiOS -destination 'platform=iOS Simulator,name=iPhone 16e' build
+xcodebuild -project <App>.xcodeproj -scheme <App> -destination 'platform=iOS Simulator,name=iPhone 16e' build
 swiftlint
 bash harness/scripts/check-swiftui-rules.sh
 ```
@@ -66,7 +67,7 @@ never PASS. Never run `swiftshot list`: it creates and boots a simulator.
 ### 2. Render review captures
 
 **Swiftshot capture (every state except keyboard-open).** Each state's review capture is a named preview
-in `NotesTakingAppiOS/ReviewPreviews/<Feature>ReviewPreviews.swift`, named after the state ID:
+in `<App>/ReviewPreviews/<Feature>ReviewPreviews.swift`, named after the state ID:
 
 ```swift
 #if DEBUG
@@ -86,7 +87,7 @@ in `NotesTakingAppiOS/ReviewPreviews/<Feature>ReviewPreviews.swift`, named after
 Render it on the device whose pt size equals the Viewport (e.g. iPhone 16e = 390x844 pt):
 
 ```bash
-swiftshot run --project NotesTakingAppiOS.xcodeproj --scheme NotesTakingAppiOS \
+swiftshot run --project <App>.xcodeproj --scheme <App> \
   --devices "<device>" --previews "<state-id>" \
   [--appearances dark] [--languages <locale>] [--text-sizes <size>] --output Build/ui-review
 ```
@@ -95,15 +96,15 @@ The PNG is `Build/ui-review/<locale>/<device>-<state-id>.png`. Never run `swifts
 or `accept`, and never commit a `screenshots-baseline/`: those are screenshot goldens.
 
 **XCUITest capture (keyboard-open states only).** A method in
-`NotesTakingAppiOSUITests/<Feature>ReviewCaptureTests.swift` launches the shipped app with
+`<App>UITests/<Feature>ReviewCaptureTests.swift` launches the shipped app with
 `XCUIApplication().launch()` (launch arguments may select deterministic fixture data), focuses the input,
 waits for `app.keyboards`, takes `XCUIScreen.main.screenshot()`, and keeps it as an `XCTAttachment` with
 `lifetime = .keepAlways`. Tag it `state:<State ID>`. Run it on the simulator whose pt size equals the Viewport and export it:
 
 ```bash
-xcodebuild test -project NotesTakingAppiOS.xcodeproj -scheme NotesTakingAppiOS \
+xcodebuild test -project <App>.xcodeproj -scheme <App> \
   -destination 'platform=iOS Simulator,name=<device>' -resultBundlePath Build/ui-review.xcresult \
-  -only-testing:NotesTakingAppiOSUITests/<Feature>ReviewCaptureTests
+  -only-testing:<App>UITests/<Feature>ReviewCaptureTests
 xcrun xcresulttool export attachments --path Build/ui-review.xcresult --output-path Build/ui-review-attachments
 ```
 
