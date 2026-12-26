@@ -82,6 +82,9 @@ Choose the regression set by what the change can affect:
 3. **Before a release or a large merge**: the full UI suite, with the approval the iOS `AGENTS.md` requires, and the
    Reduce Motion tests on a simulator with that setting on.
 
+Review capture tests (`*ReviewCaptureTests`) run when that screen's design changes and before a release. Other full runs
+may skip them; report them as not run. The iOS `AGENTS.md` has the command.
+
 A test left out of a run stays in the project and in the full suite. Report it as not run, never as passed.
 
 ```bash
