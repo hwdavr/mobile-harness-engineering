@@ -373,6 +373,9 @@ case "\$*" in
   *"pm path ${APP_PACKAGE}.test") echo 'package:/data/app/test/base.apk' ;;
   *"pm path ${APP_PACKAGE}") echo 'package:/data/app/main/base.apk' ;;
   *"install -r"*) echo Success ;;
+  # The runner turns the device's animations off for the run and restores them afterwards.
+  *"shell settings get global "*_scale) echo 1.0 ;;
+  *"shell settings put global "*_scale" "*) ;;
   *) echo "unexpected adb invocation: \$*" >&2; exit 2 ;;
 esac
 EOF
