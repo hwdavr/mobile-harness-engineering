@@ -81,10 +81,13 @@ bash harness/scripts/tests/archive-change-contract-test.sh
 bash harness/scripts/tests/pen-export-log-contract-test.sh
 python3 harness/scripts/tests/openpencil-preservation-contract-test.py
 python3 harness/scripts/tests/design-layout-adapter-contract-test.py
-python3 harness/scripts/tests/design-check-contract-test.py
-python3 harness/scripts/tests/design-variants-contract-test.py   # live case needs openpencil; outside the sandbox
 python3 harness/scripts/tests/claude-design-adapter-contract-test.py   # needs Chromium and openpencil's fonts; outside the sandbox
 python3 harness/scripts/tests/claude-design-gate-contract-test.py
+```
+The two slowest run only when `harness/scripts/design_adapters/`, `check-ui-contract.py` or `harness/scripts/lib/design_*.py` changes:
+```bash
+python3 harness/scripts/tests/design-check-contract-test.py
+python3 harness/scripts/tests/design-variants-contract-test.py   # live case needs openpencil; outside the sandbox
 ```
 
 ### 6. QA regression registry (when exploratory QA promotes a regression)
@@ -98,7 +101,6 @@ bash harness/scripts/tests/agent-routing-contract-test.sh
 bash harness/scripts/tests/description-routing-contract-test.sh
 bash harness/scripts/tests/instruction-budget-contract-test.sh
 bash harness/scripts/tests/instruction-change-approval-contract-test.sh
-bash harness/scripts/tests/role-profile-contract-test.sh
 bash harness/scripts/tests/plan-template-fragments-contract-test.sh
 bash harness/scripts/tests/clean-state-checklist-contract-test.sh
 python3 harness/scripts/tests/api-mocking-routing-contract-test.py

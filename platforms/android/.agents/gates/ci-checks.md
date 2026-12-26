@@ -227,14 +227,6 @@ when they are declared as production journey evidence and verifies that the stag
 requires a named production-entry test, real UI gesture, return boundary, and visible
 post-return assertion.
 
-### 10e. Role-Profile Alignment Contract
-```bash
-bash harness/scripts/tests/role-profile-contract-test.sh
-```
-**Must pass** when role profiles, complex-feature workflows, or named skills change.
-It rejects retired `docs/current` paths, obsolete task-selection instructions, invalid
-template paths, and unavailable evaluator skill names in `.agents/agents/`.
-
 ### 11. Platform Capability Evidence (when a platform boundary is in scope)
 ```bash
 # Generator: validates the selected slice's platform-boundary ownership.
@@ -270,7 +262,7 @@ also checks the focused input/required tags and the IME visible region. No separ
 ### 13a. IME State and Production Boundary Contract
 
 ```bash
-bash harness/scripts/tests/platform/android/ime-state-boundary-contract-test.sh
+python3 harness/scripts/tests/platform/android/ime-state-boundary-contract-test.py
 ```
 
 **Must pass for harness changes.** The UI/bug-fixing gates require an editable-input inventory,

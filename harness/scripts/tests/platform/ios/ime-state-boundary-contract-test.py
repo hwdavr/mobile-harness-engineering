@@ -236,6 +236,48 @@ final class SearchImeTest: XCTestCase {
         source.write_text(source.read_text().replace("        let app = XCUIApplication()\n", "        let app = hostedApp\n").replace("        app.launch()\n", ""))
         self.rejected(self.check("--test-plan", str(self.plan), "--runtime", "--project-root", str(self.root)), "must launch the shipped app")
 
+    def move_launch_to_base_class(self, arguments="", called=True):
+        """The launch helper moves to a base class in another file, as shared journey base classes do."""
+        source = self.root / self.test_file
+        text = source.read_text()
+        start, end = text.index("    private func launch()"), text.index("    private func openKeyboard")
+        text = text[:start] + text[end:]
+        text = text.replace("SearchImeTest: XCTestCase", "SearchImeTest: SearchTestCase")
+        if not called:
+            text = text.replace("let app = launch()", "let app = runningApp")
+        source.write_text(text)
+        (source.parent / "SearchTestCase.swift").write_text(f'''import XCTest
+
+class SearchTestCase: XCTestCase {{
+    func launch() -> XCUIApplication {{
+        let app = XCUIApplication()
+        {arguments}
+        app.launch()
+        return app
+    }}
+}}
+''')
+
+    def test_launch_helper_in_a_base_class_file_passes(self):
+        self.move_launch_to_base_class()
+        result = self.check("--test-plan", str(self.plan), "--runtime", "--project-root", str(self.root))
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_base_class_launch_the_test_never_calls_rejected(self):
+        self.move_launch_to_base_class(called=False)
+        self.rejected(self.check("--test-plan", str(self.plan), "--runtime", "--project-root", str(self.root)),
+                      "must launch the shipped app")
+
+    def test_isolated_host_in_a_base_class_rejected(self):
+        self.move_launch_to_base_class(arguments='app.launchArguments += ["-uiTestHost", "SearchContent"]')
+        self.rejected(self.check("--test-plan", str(self.plan), "--runtime", "--project-root", str(self.root)),
+                      "must not replace production content with an isolated screen host")
+
+    def test_skip_in_a_base_class_launch_rejected(self):
+        self.move_launch_to_base_class(arguments='XCTSkip("no keyboard")')
+        self.rejected(self.check("--test-plan", str(self.plan), "--runtime", "--project-root", str(self.root)),
+                      "cannot skip the declared runtime")
+
     def test_unused_visibility_wait_cannot_supply_proof(self):
         source = self.root / self.test_file
         source.write_text(source.read_text().replace(

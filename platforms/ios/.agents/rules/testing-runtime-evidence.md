@@ -14,7 +14,10 @@ hardware/device capabilities, models, locales, permissions, the software keyboar
   simulator runtime is available.
 - Use `XCUIApplication` with stable `accessibilityIdentifier`s for all interactive and structural elements,
   except in the in-process hosted structural tests that the `ui-verification` skill allows.
-- Do not use `sleep()` — use `waitForExistence(timeout:)`, `waitForNonExistence(timeout:)`, or expectations.
+- Do not use a fixed `sleep()`. Wait on a condition with a timeout; a helper may pause briefly between checks.
+- `waitForExistence(timeout:)` takes about a second even when the element is already there. For ordinary waits, use a
+  helper such as `appears(within:)` that checks `exists` at once, then every 0.1 s until the timeout. Keep
+  `waitForExistence` for the keyboard and in animation and review-capture tests.
 - Do not call a real production backend; use deterministic local mocked endpoints.
 - When a UI-test loopback server supplies the mocked endpoint, it must start before app launch, pass a
   validated loopback URL through the composition boundary, record redacted method/path/status receipts,

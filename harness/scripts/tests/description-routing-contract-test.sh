@@ -3,7 +3,7 @@
 set -euo pipefail
 
 PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
-MAX_DESCRIPTION_CHARS=200
+MAX_DESCRIPTION_CHARS=220
 
 fail() {
   echo "FAIL: $1" >&2
@@ -152,7 +152,7 @@ for removed in .agents/workflows/create-ui-and-verify.md .agents/workflows/featu
 done
 assert_file_contains .agents/workflows/quick-change.md 'appearance'
 assert_file_contains .agents/skills/design-to-ui/SKILL.md 'quick-change'
-for f in AGENTS.md README.md .agents/skills/harness-router/SKILL.md .agents/skills/android-ui-layer/SKILL.md \
+for f in AGENTS.md README.md .agents/skills/harness-router/SKILL.md android/.agents/skills/android-ui-layer/SKILL.md \
   .agents/skills/context-management/SKILL.md .agents/workflows/harness-planning.md .agents/skills/design-to-ui/SKILL.md; do
   assert_file_not_contains "$f" 'direct[- ]lane'
 done

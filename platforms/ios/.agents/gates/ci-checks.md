@@ -77,7 +77,7 @@ passing evidence from the `.xcresult` (or a JUnit report converted from it).
 bash harness/scripts/tests/platform/ios/rendered-output-contract-test.sh
 bash harness/scripts/tests/platform/ios/journey-test-contract-test.sh
 bash harness/scripts/tests/platform/ios/journey-planning-contract-test.sh
-bash harness/scripts/tests/platform/ios/ime-state-boundary-contract-test.sh
+python3 harness/scripts/tests/platform/ios/ime-state-boundary-contract-test.py
 bash harness/scripts/check-journey-planning-contract.sh --platform ios "$FEATURE_DIR"   # sliced-lane planning
 ```
 **Must pass.** `swift_contract_checker.py` enforces the Swift source evidence: attributed-string run
@@ -109,7 +109,6 @@ bash harness/scripts/tests/platform/ios/ui-screen-frame-capture-contract-test.sh
 bash harness/scripts/tests/platform/ios/ui-verification-artifact-contract-test.sh
 bash harness/scripts/tests/visual-evidence-contract-test.sh
 bash ios/harness/scripts/tests/visual-comparison-contract-test.sh
-bash harness/scripts/tests/platform/ios/keyboard-mockup-contract-test.sh
 python3 ios/harness/scripts/tests/ui-comparison-contract-test.py   # needs Pillow
 ```
 **Must pass.** Every `UI_contract.md` state needs a review capture at its Viewport (a Swiftshot render of

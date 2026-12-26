@@ -491,4 +491,60 @@ expect_pass "$C" --base main
 write_intent "$C" "Requested by user — 2026-12-06" config "drawing.md#AC-004" "[x]"
 expect_fail "None — config" "$C" --base main
 
+# 12. registering a new test file in the Xcode project passes; a build setting, an app file, a test file compiled
+#     into the app target, and registration in a config change fail
+R="$(new_repo registration)"; C="$R/.scratch/2026-11-15-qc-1"
+PBX="$R/${APP_TARGET}.xcodeproj/project.pbxproj"
+# write_project <swift version> <extra file path or ""> <target that compiles it: app|unit>
+write_project() {
+  local ref="" build="" app="" unit=""
+  if [ -n "$2" ]; then
+    ref="		BBBBBBBBBBBBBBBBBBBBBB02 /* New.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = \"$2\"; sourceTree = \"<group>\"; };"
+    build="		BBBBBBBBBBBBBBBBBBBBBB01 /* New.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBBBBBBBBBBBBBBBBBBBB02 /* New.swift */; };"
+    if [ "$3" = app ]; then app=", BBBBBBBBBBBBBBBBBBBBBB01 /* New.swift in Sources */"; else unit=", BBBBBBBBBBBBBBBBBBBBBB01 /* New.swift in Sources */"; fi
+  fi
+  mkdir -p "$(dirname "$PBX")"
+  cat > "$PBX" <<PROJECT
+{
+	objects = {
+		AAAAAAAAAAAAAAAAAAAAAA01 /* Old.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAAAAAAAAAAAAAAAAAAAAA02 /* Old.swift */; };
+$build
+		AAAAAAAAAAAAAAAAAAAAAA02 /* Old.swift */ = {isa = PBXFileReference; path = Old.swift; sourceTree = "<group>"; };
+$ref
+		AAAAAAAAAAAAAAAAAAAAAA03 = {isa = PBXGroup; children = (AAAAAAAAAAAAAAAAAAAAAA02 /* Old.swift */${ref:+, BBBBBBBBBBBBBBBBBBBBBB02 /* New.swift */}); };
+		AAAAAAAAAAAAAAAAAAAAAA04 /* ${APP_TARGET} */ = {isa = PBXNativeTarget; buildPhases = (AAAAAAAAAAAAAAAAAAAAAA06); name = ${APP_TARGET}; };
+		AAAAAAAAAAAAAAAAAAAAAA05 /* ${UNIT_TEST_TARGET} */ = {isa = PBXNativeTarget; buildPhases = (AAAAAAAAAAAAAAAAAAAAAA07); name = ${UNIT_TEST_TARGET}; };
+		AAAAAAAAAAAAAAAAAAAAAA06 = {isa = PBXSourcesBuildPhase; files = (AAAAAAAAAAAAAAAAAAAAAA01 /* Old.swift in Sources */$app); };
+		AAAAAAAAAAAAAAAAAAAAAA07 = {isa = PBXSourcesBuildPhase; files = (AAAAAAAAAAAAAAAAAAAAAA08$unit); };
+		AAAAAAAAAAAAAAAAAAAAAA09 = {isa = XCBuildConfiguration; buildSettings = {SWIFT_VERSION = $1; }; name = Debug; };
+	};
+}
+PROJECT
+}
+git -C "$R" checkout -q main
+write_project 5.0 "" unit
+git -C "$R" add -A; git -C "$R" commit -qm project; git -C "$R" checkout -q work; git -C "$R" reset -q --hard main
+echo "final class NewTests" > "$R/${UNIT_TEST_TARGET}/New.swift"
+write_intent "$C" "$OK" test-only "None — test-only" "[x]"
+write_project 5.0 "${UNIT_TEST_TARGET}/New.swift" unit
+expect_pass "$C" --base main
+write_project 6.0 "${UNIT_TEST_TARGET}/New.swift" unit
+expect_fail "changes more than test file registration" "$C" --base main
+write_project 5.0 "${APP_TARGET}/New.swift" unit
+expect_fail "changes more than test file registration" "$C" --base main
+write_project 5.0 "${UNIT_TEST_TARGET}/New.swift" app
+expect_fail "outside the test targets" "$C" --base main
+write_project 5.0 "${UNIT_TEST_TARGET}/New.swift" unit
+write_intent "$C" "$OK" refactor "None — refactor" "[x]"
+expect_pass "$C" --base main
+write_intent "$C" "$OK" bug-fix "drawing.md#AC-004" "[x]" "$RED_GREEN"
+echo "final class EditorViewModel { let fixed = 1 }" > "$R/${APP_TARGET}/ViewModels/EditorViewModel.swift"
+expect_pass "$C" --base main
+write_project 6.0 "${UNIT_TEST_TARGET}/New.swift" unit
+expect_fail "changes more than test file registration" "$C" --base main
+git -C "$R" checkout -q -- "${APP_TARGET}/ViewModels/EditorViewModel.swift"
+write_project 5.0 "${UNIT_TEST_TARGET}/New.swift" unit
+write_intent "$C" "Requested by user — 2026-12-25" config "None — config" "[x]"
+expect_fail "is not a version or existing-value change" "$C" --base main
+
 echo "PASS: quick-change contract (refactor, behavior incl. existing-screen UI, low-risk new screen, appearance, bug-fix, test-only, config, and data-logic changes accepted; no changed-file cap; record, scope, contract-code, delta, scenario-count, Rule Applicability, Decisions, AC-to-Verification mapping, legacy headings, design-source, Differences, logic-file, theme-approval, ui_verification, central-spec merge, structural-test, RED/GREEN, test-only, and config (new dependency/key, non-version line, new file, production code) violations rejected)."

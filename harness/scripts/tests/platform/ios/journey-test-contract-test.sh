@@ -62,6 +62,77 @@ final class FixtureJourneyTests: XCTestCase {
 SWIFT
 check FixtureJourneyTests testPickerSelectionReturnsToEditor
 
+# The faster wait helper, `appears(within:)`, is an assertion of the visible result like waitForExistence.
+cat > "$fixture_root/${UI_TEST_TARGET}/FasterWaitJourneyTests.swift" <<'SWIFT'
+import XCTest
+
+final class FasterWaitJourneyTests: XCTestCase {
+    func testPickerSelectionReturnsToEditor() {
+        let app = XCUIApplication()
+        app.launch()
+        app.buttons["editor_link_action"].tap()
+        app.buttons["note_link_picker_note_target"].tap()
+        verify(app.staticTexts["editor_note_link_link-1"].appears(within: 5))
+    }
+
+    func testSelectionWithoutAWait() {
+        let app = XCUIApplication()
+        app.launch()
+        app.buttons["editor_link_action"].tap()
+        app.buttons["note_link_picker_note_target"].tap()
+        verify(app.staticTexts["editor_note_link_link-1"].exists)
+    }
+}
+SWIFT
+check FasterWaitJourneyTests testPickerSelectionReturnsToEditor
+expect_failure "must assert the visible result after returning" check FasterWaitJourneyTests testSelectionWithoutAWait
+
+# A launch helper in a base class counts only when the test reaches it, and never with an isolated host.
+cat > "$fixture_root/${UI_TEST_TARGET}/JourneyBaseCase.swift" <<'SWIFT'
+import XCTest
+
+class JourneyBaseCase: XCTestCase {
+    let app = SharedApp.shared
+
+    func openShippedApp() {
+        app.launch()
+    }
+
+    func openHost() {
+        app.launchArguments += ["-uiTestHost", "NoteLinkPickerScreen"]
+        app.launch()
+    }
+}
+SWIFT
+cat > "$fixture_root/${UI_TEST_TARGET}/InheritedLaunchJourneyTests.swift" <<'SWIFT'
+import XCTest
+
+final class InheritedLaunchJourneyTests: JourneyBaseCase {
+    func testBaseClassLaunch() {
+        openShippedApp()
+        app.buttons["editor_link_action"].tap()
+        app.buttons["note_link_picker_note_target"].tap()
+        XCTAssertTrue(app.staticTexts["editor_note_link_link-1"].appears(within: 5))
+    }
+
+    func testNeverLaunches() {
+        app.buttons["editor_link_action"].tap()
+        app.buttons["note_link_picker_note_target"].tap()
+        XCTAssertTrue(app.staticTexts["editor_note_link_link-1"].appears(within: 5))
+    }
+
+    func testBaseClassHost() {
+        openHost()
+        app.buttons["editor_link_action"].tap()
+        app.buttons["note_link_picker_note_target"].tap()
+        XCTAssertTrue(app.staticTexts["editor_note_link_link-1"].appears(within: 5))
+    }
+}
+SWIFT
+check InheritedLaunchJourneyTests testBaseClassLaunch
+expect_failure "must launch the shipped app" check InheritedLaunchJourneyTests testNeverLaunches
+expect_failure "must not replace the production entry with an isolated screen host" check InheritedLaunchJourneyTests testBaseClassHost
+
 # System back from the navigation bar is an explicit return boundary (Swift Testing style).
 cat > "$fixture_root/${UI_TEST_TARGET}/BackNavigationJourneyTests.swift" <<'SWIFT'
 import Testing
