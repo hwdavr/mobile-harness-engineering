@@ -144,7 +144,8 @@ def check_tagged_acs(acceptance, spec_files, project_root):
         wanted += [f"{p.stem}#{ac}" for ac in sorted(set(AC_ID.findall(delta)))]
     if not wanted:
         return
-    tests, ran = test_tags.scan(ADAPTER, project_root), []
+    with test_tags.recorded_sources(ADAPTER, change_dir, project_root) as sources:
+        tests, ran = test_tags.scan(ADAPTER, sources), []
     for tag in dict.fromkeys(wanted):
         found = test_tags.find(tests, tag)
         if not found:
