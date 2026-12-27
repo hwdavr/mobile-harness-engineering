@@ -116,6 +116,31 @@ class ScreenFrameCaptureTest(unittest.TestCase):
                     helpers=SCRIM_FRAME)
         self.run_check(controls="Share bottom sheet; results")
 
+    def dimming(self, capture_shade, design_shade, review_shade_only=False):
+        from PIL import Image
+        images = []
+        for name, shade in (("capture.png", capture_shade), ("design.png", design_shade)):
+            images.append(self.root / name)
+            Image.new("L", (390, 844), shade).save(images[-1])
+        self.review("        render { ShareFrame(state) }\n        captureScreenRoboImage(\"share-open.png\")",
+                    helpers=CHROME_FRAME)
+        CHECK.validate_screen_frame_capture(self.root, f"{REVIEW}#padded", "share-open", "Share bottom sheet", images)
+
+    def test_capture_dimmed_like_its_design_passes_without_scrim_code(self):
+        self.dimming(170, 172)
+
+    def test_undimmed_capture_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "dim scrim"):
+            self.dimming(245, 170)
+
+    def test_capture_unlike_its_design_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "dim scrim"):
+            self.dimming(100, 170)
+
+    def test_dark_screen_cannot_be_judged_by_its_image(self):
+        with self.assertRaisesRegex(ValueError, "dim scrim"):
+            self.dimming(13, 13)
+
     def device(self, activity="MainActivity", shot="uiAutomation.takeScreenshot()", extra=""):
         """A device capture whose activity rule sits in a base class in another file."""
         folder = self.root / "app/src/androidTest/java/example/roborazzi"

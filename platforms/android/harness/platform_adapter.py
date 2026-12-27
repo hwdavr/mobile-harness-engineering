@@ -612,6 +612,31 @@ class UI_CONTRACT:
                 bodies.setdefault(name, body)
         return bodies
 
+    # The common gate passes the capture and design images to an adapter that reads them.
+    READS_CAPTURE_IMAGE = True
+
+    @staticmethod
+    def _shows_design_dimming(capture, design):
+        """True when the captured screen is dimmed behind its sheet or dialog, as the design frame is.
+
+        Reads the top-left corner, above any sheet. A light screen there is near white when undimmed, so only a
+        mid grey that matches the design counts. A dark screen cannot be judged this way and fails.
+        """
+        try:
+            from PIL import Image
+        except ImportError:
+            return False
+
+        def corner(path):
+            with Image.open(path) as image:
+                grey = image.convert("L")
+                return grey.getpixel((grey.width // 100, grey.height // 100))
+
+        if not (capture.is_file() and design.is_file()):
+            return False
+        shade = corner(capture)
+        return 64 <= shade <= 204 and abs(shade - corner(design)) <= 12
+
     _LAUNCHED_ACTIVITY = re.compile(r"(?:createAndroidComposeRule<\s*|ActivityScenario\.launch\(\s*)([A-Z][A-Za-z0-9_]*)")
     _SUPERCLASS = re.compile(r"\bclass\s+[A-Za-z_][A-Za-z0-9_]*[^:{\n]*:\s*([A-Z][A-Za-z0-9_]*)\s*\(")
 
@@ -655,7 +680,7 @@ class UI_CONTRACT:
         return False
 
     @staticmethod
-    def screen_frame_capture_error(project_root, review_target, state_id, state_controls):
+    def screen_frame_capture_error(project_root, review_target, state_id, state_controls, images=None):
         """A screen-frame design is a whole screen: its capture must render a production screen.
 
         An on-device capture (app/src/androidTest) may instead launch a shipped activity and screenshot the whole
@@ -699,7 +724,8 @@ class UI_CONTRACT:
         if not UI_CONTRACT._STATUS_BAR_CHROME.search(text):
             return (f"UI state {state_id} review capture draws no status bar; a design frame includes the system "
                     "status bar, so the capture frame must render review-only status bar chrome")
-        if UI_CONTRACT._SCRIM_STATE.search(state_controls) and not UI_CONTRACT._SCRIM_CHROME.search(text):
+        if (UI_CONTRACT._SCRIM_STATE.search(state_controls) and not UI_CONTRACT._SCRIM_CHROME.search(text)
+                and not (images and UI_CONTRACT._shows_design_dimming(*images))):
             return (f"UI state {state_id} shows a dialog or sheet, so its review capture frame must draw the dim "
                     "scrim behind it (Robolectric does not render window dimming)")
         return None

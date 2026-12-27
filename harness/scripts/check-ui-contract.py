@@ -673,11 +673,12 @@ def use_platform(platform=None):
     UI = ADAPTER.UI_CONTRACT
 
 
-def validate_screen_frame_capture(project_root, review_target, state_id, state_controls):
+def validate_screen_frame_capture(project_root, review_target, state_id, state_controls, images=None):
     """A screen-frame design is a whole screen; the platform adapter owns what its capture must show."""
     if UI is None:
         use_platform()
-    check(UI.screen_frame_capture_error(project_root, review_target, state_id, state_controls))
+    extra = {"images": images} if images and getattr(UI, "READS_CAPTURE_IMAGE", False) else {}
+    check(UI.screen_frame_capture_error(project_root, review_target, state_id, state_controls, **extra))
 
 
 def validate_report(report, rows, targets, runtime, project_root, evidence_root="evidence/ui", workspace=None):
@@ -746,7 +747,8 @@ def validate_report(report, rows, targets, runtime, project_root, evidence_root=
         if runtime and workspace:
             check(test_tags.result_error(ADAPTER, workspace, PLATFORM, targets[stage]["tests"]))
             if row["Design node role"] == "screen-frame":
-                validate_screen_frame_capture(project_root, targets[stage]["review"], key[1], row["State controls"])
+                validate_screen_frame_capture(project_root, targets[stage]["review"], key[1], row["State controls"],
+                                              (capture, report.parent / row["Design image"]))
         elif runtime:
             for target in (targets[stage]["review"], targets[stage]["structural"]):
                 if not (project_root / target.split("#")[0]).is_file():
