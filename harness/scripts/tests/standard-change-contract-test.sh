@@ -267,6 +267,35 @@ python3 "$ARCHIVE" "$C" --project-root "$R" >/dev/null 2>&1 || { python3 "$ARCHI
 for PLATFORM in android ios; do expect_pass "$C" --complete; done
 PLATFORM=android
 
+# --- a committed record is judged by the app commit it was recorded with ------------------------
+R="$(new_repo recorded)"; C="$R/.scratch/2026-12-20-std-1"; APP="$R/android"
+git init -q -b main "$APP"; git -C "$APP" config user.email t@t; git -C "$APP" config user.name t
+mkdir -p "$APP/app/src/test/java/a"
+tagged_test() { # <class> <tags>
+  printf 'package a\n\nclass %s {\n    // %s\n    @Test\n    fun works() {}\n}\n' "$1" "$2" > "$APP/app/src/test/java/a/$1.kt"
+}
+commit_app() { git -C "$APP" add -A; git -C "$APP" commit -qm "$1"; }
+ln -s ../../../../outside.json "$APP/app/src/test/java/shared.json"  # apps link shared fixtures
+tagged_test PinTest "notes#AC-010 notes#AC-011"; commit_app pin
+write_std "$C" "$OK"
+sed -i.bak -e 's/^- \*\*Code\*\*:.*/- **Code**: android: notes list and its view model; ios: notes list and its view model/' \
+  -e '/^| AC \/ Rule |/s/.*/| AC \/ Rule | What is checked | Level |/' -e '/^|---|---|---|---|$/s/.*/|---|---|---|/' \
+  -e 's/^| AC-010 |.*/| AC-010 | a note is pinned | unit |/' -e 's/^| AC-011 |.*/| AC-011 | pinned notes come first | unit |/' \
+  -e 's/^| SUI | Required | list row |/| SUI | Not applicable — no view change | |/' \
+  -e 's/^<filled before close>$/- Review: self-review — 0 blocking\n- Self-check: pass/' "$C/intent.md"
+rm "$C/intent.md.bak"
+mkdir -p "$C/evidence/test-results/android"
+printf '<testsuite><testcase classname="a.PinTest" name="works"/></testsuite>' > "$C/evidence/test-results/android/TEST-a.PinTest.xml"
+python3 "$ARCHIVE" "$C" --project-root "$R" >/dev/null 2>&1 || fail "archive-change.py failed for the tagged record"
+PLATFORM=android HARNESS_PROJECT_ROOT="$APP" expect_pass "$C" --complete
+printf 'test-results/\n' > "$R/.gitignore"  # as in the real repos, results are not tracked
+git -C "$R" add -A 2>/dev/null; git -C "$R" commit -qm "close std-1"
+tagged_test LaterTest "notes#AC-010"; commit_app later
+PLATFORM=android HARNESS_PROJECT_ROOT="$APP" expect_pass "$C" --complete
+# Reopening the record judges it against the current tests again.
+echo >> "$C/intent.md"
+PLATFORM=android HARNESS_PROJECT_ROOT="$APP" expect_fail "tagged test did not run" "$C" --complete
+
 # --- lifecycle: a Complete standard row needs an Archived intent.md; several rows may be In Progress
 L="$TMP/lifecycle"; mkdir -p "$L/docs/product" "$L/.scratch/2026-12-05-a" "$L/.scratch/2026-12-05-b"
 cp "$COMMON_ROOT/harness/scripts/check-feature-lifecycle.sh" "$L/check.sh"

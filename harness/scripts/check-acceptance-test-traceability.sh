@@ -156,7 +156,7 @@ $seen_key"
 
   suite=$(basename "$test_file"); suite="${suite%.*}"
   command=$(printf '%s' "$command" | sed "s/^$BACKTICK//; s/$BACKTICK$//")
-  harness_platform call acceptance_command_error "$test_id" "$test_file" "$test_method" "$command" || exit 1
+  harness_platform call acceptance_command_error "$test_id" "$test_file" "$test_method" "$command" "$PROJECT_ROOT" || exit 1
 
   scenario_paths=$(printf '%s' "$scenarios" | grep -oE 'sharedContracts/test-scenarios/[A-Za-z0-9_.-]+\.json' || true)
   if [ -z "$scenario_paths" ]; then
@@ -213,7 +213,7 @@ EOF
     evidence_targets_suite=0
     while IFS= read -r evidence_command; do
       [ -n "$evidence_command" ] || continue
-      if harness_platform call acceptance_evidence_matches "$test_file" "$test_method" "$evidence_command"; then
+      if harness_platform call acceptance_evidence_matches "$test_file" "$test_method" "$evidence_command" "$PROJECT_ROOT"; then
         evidence_targets_suite=1
       fi
     done <<EOF

@@ -116,6 +116,62 @@ class ScreenFrameCaptureTest(unittest.TestCase):
                     helpers=SCRIM_FRAME)
         self.run_check(controls="Share bottom sheet; results")
 
+    def dimming(self, capture_shade, design_shade, review_shade_only=False):
+        from PIL import Image
+        images = []
+        for name, shade in (("capture.png", capture_shade), ("design.png", design_shade)):
+            images.append(self.root / name)
+            Image.new("L", (390, 844), shade).save(images[-1])
+        self.review("        render { ShareFrame(state) }\n        captureScreenRoboImage(\"share-open.png\")",
+                    helpers=CHROME_FRAME)
+        CHECK.validate_screen_frame_capture(self.root, f"{REVIEW}#padded", "share-open", "Share bottom sheet", images)
+
+    def test_capture_dimmed_like_its_design_passes_without_scrim_code(self):
+        self.dimming(170, 172)
+
+    def test_undimmed_capture_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "dim scrim"):
+            self.dimming(245, 170)
+
+    def test_capture_unlike_its_design_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "dim scrim"):
+            self.dimming(100, 170)
+
+    def test_dark_screen_cannot_be_judged_by_its_image(self):
+        with self.assertRaisesRegex(ValueError, "dim scrim"):
+            self.dimming(13, 13)
+
+    def device(self, activity="MainActivity", shot="uiAutomation.takeScreenshot()", extra=""):
+        """A device capture whose activity rule sits in a base class in another file."""
+        folder = self.root / "app/src/androidTest/java/example/roborazzi"
+        folder.mkdir(parents=True)
+        (self.root / "app/src/main/AndroidManifest.xml").write_text(
+            '<manifest><application><activity android:exported="true" android:name=".MainActivity"/>'
+            '</application></manifest>\n')
+        (folder.parent / "SheetScreens.kt").write_text(
+            f"open class SheetScreens {{\n    val compose = createAndroidComposeRule<{activity}>()\n{extra}}}\n")
+        (folder / "ShareReviewCaptureTest.kt").write_text(
+            "class ShareReviewCaptureTest : SheetScreens() {\n    @Test\n    fun keyboard() {\n        keep()\n    }\n"
+            f"    private fun keep() {{\n        instrumentation.{shot}\n    }}\n}}\n")
+        return CHECK.validate_screen_frame_capture(
+            self.root, "app/src/androidTest/java/example/roborazzi/ShareReviewCaptureTest.kt#keyboard",
+            "share-keyboard", "Share bottom sheet; keyboard")
+
+    def test_device_capture_of_the_launched_app_passes(self):
+        self.device()
+
+    def test_device_capture_of_a_test_activity_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "renders no production screen"):
+            self.device(activity="ComponentActivity")
+
+    def test_device_capture_that_replaces_the_app_content_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "renders no production screen"):
+            self.device(extra="    fun show() { compose.setContent { Chip() } }\n")
+
+    def test_device_capture_of_one_node_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "renders no production screen"):
+            self.device(shot="onRoot().captureToImage()")
+
     def test_placeholder_file_without_the_method_keeps_existing_behavior(self):
         (self.root / REVIEW).write_text("class ShareReviewCaptureTest\n")
         self.run_check()

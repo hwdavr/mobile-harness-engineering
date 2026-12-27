@@ -56,9 +56,54 @@ def asset_candidates(relative_path):
     return candidates + [f"{APP_TARGET}/Resources/Mermaid/{Path(relative_path).name}"]
 
 
-def _only_testing(test_file, method):
-    bundle, suite = test_file.split("/", 1)[0], Path(test_file).stem
-    return rf"-only-testing:{re.escape(bundle)}/{re.escape(suite)}(?:/{re.escape(method)}(?:\(\))?)?(?:[\s\"'`]|$)"
+def _selections(root, test_file, method):
+    """(suite, name) pairs that select a test method, read from its source; name is None if unwritten."""
+    import swift_test_source
+    path = Path(root) / test_file
+    code = swift_test_source.mask(path.read_text(encoding="utf-8")) if path.is_file() else ""
+    found = [(suite, name) for suite, name, _line in swift_test_source.declarations(code, method)]
+    return found or [(suite, None) for suite in swift_test_source.suites_for_new_method(code, Path(test_file).stem)]
+
+
+def _suites(root, test_file, method):
+    return list(dict.fromkeys(suite for suite, _name in _selections(root, test_file, method)))
+
+
+def _scope(root, test_file, method):
+    """`<Target>/<Suite>` as messages name it, with the exact identifier a Swift Testing method needs."""
+    bundle = test_file.split("/", 1)[0]
+    scopes = []
+    for suite, name in _selections(root, test_file, method):
+        scope = f"{bundle}/{suite}" if suite else f"{bundle}/{name}"
+        if suite and name and name != method:
+            scope += f" or {bundle}/{suite}/{name}"
+        scopes.append(scope)
+    return " or ".join(dict.fromkeys(scopes))
+
+
+def _only_testing(root, test_file, method):
+    bundle = test_file.split("/", 1)[0]
+    choices = []
+    for suite, name in _selections(root, test_file, method):
+        if name is None:
+            identifier = rf"{re.escape(method)}(?:\([^\s()]*\))?"
+        elif name == method:  # XCTest
+            identifier = rf"{re.escape(method)}(?:\(\))?"
+        else:  # Swift Testing: without its parentheses xcodebuild runs nothing and still exits 0
+            identifier = re.escape(name)
+        choices.append(rf"{re.escape(suite)}(?:/{identifier})?" if suite else identifier)
+    return rf"-only-testing:{re.escape(bundle)}/(?:{'|'.join(choices)})(?:[\s\"'`]|$)"
+
+
+def _case_matches(identifier, suites, method):
+    """An xcresult identifier (`Suite/method()`, `method(_:)` for a free function) names this test."""
+    parts = re.sub(r"\([^()]*\)$", "", identifier).split("/")
+    return parts[-1] == method and (parts[-2] if len(parts) > 1 else None) in suites
+
+
+def _junit_matches(case, suites, method):
+    return (re.sub(r"\([^()]*\)$", "", case.get("name", "")) == method
+            and case.get("classname", "").split(".")[-1] in suites)
 
 
 def _xcresult_cases(bundle):
@@ -94,22 +139,21 @@ def acceptance_target_error(test_id, test_file):
     return None
 
 
-def acceptance_command_error(test_id, test_file, test_method, command):
-    bundle, suite = test_file.split("/", 1)[0], Path(test_file).stem
+def acceptance_command_error(test_id, test_file, test_method, command, root):
     if not re.search(r"(?:^|\s)xcodebuild\s", command):
         return f"{test_id} exact command must run xcodebuild"
     if not re.search(r"\stest(?:\s|$)", command):
         return f"{test_id} exact command must run the xcodebuild test action"
-    if not re.search(_only_testing(test_file, test_method), command):
-        return f"{test_id} exact command must select -only-testing:{bundle}/{suite}"
+    if not re.search(_only_testing(root, test_file, test_method), command):
+        return f"{test_id} exact command must select -only-testing:{_scope(root, test_file, test_method)}"
     if _GOLDEN.search(command):
         return (f"{test_id} records a screenshot golden; visual approval is the ui-verification "
                 "conformance review, not a pixel gate")
     return None
 
 
-def acceptance_evidence_matches(test_file, test_method, command):
-    return re.search(_only_testing(test_file, test_method), command) is not None
+def acceptance_evidence_matches(test_file, test_method, command, root):
+    return re.search(_only_testing(root, test_file, test_method), command) is not None
 
 
 def _method_line(lines, method):
@@ -158,11 +202,11 @@ def single_lane_target(test_id, filename, method):
     return None
 
 
-def single_lane_command_error(test_id, filename, method, command):
-    target, suite = filename.split("/", 1)[0], Path(filename).stem
+def single_lane_command_error(test_id, filename, method, command, root):
     if not re.search(r"(?:^|\s)xcodebuild\s", command) or not re.search(r"\stest(?:\s|$)", command) \
-            or not re.search(_only_testing(filename, method), command):
-        return f"{test_id} must use an xcodebuild test command scoped with -only-testing:{target}/{suite}"
+            or not re.search(_only_testing(root, filename, method), command):
+        return (f"{test_id} must use an xcodebuild test command scoped with "
+                f"-only-testing:{_scope(root, filename, method)}")
     if _GOLDEN.search(command):
         return f"{test_id} records a screenshot golden"
     return None
@@ -182,17 +226,17 @@ def single_lane_method_body(root, test_id, filename, method):
     return None, body
 
 
-def single_lane_evidence_scoped(test_id, filename, method, executed):
-    target, suite = filename.split("/", 1)[0], Path(filename).stem
-    if not re.search(_only_testing(filename, method), executed):
-        return f"{test_id} evidence command is not scoped to {target}/{suite}"
+def single_lane_evidence_scoped(test_id, filename, method, executed, root):
+    if not re.search(_only_testing(root, filename, method), executed):
+        return f"{test_id} evidence command is not scoped to {_scope(root, filename, method)}"
     return None
 
 
 def single_lane_result_error(root, test_id, filename, method, entry):
     """Passing evidence from an .xcresult bundle, or a JUnit report converted from one."""
-    target, suite = filename.split("/", 1)[0], Path(filename).stem
     root = Path(root)
+    target, suites = filename.split("/", 1)[0], _suites(root, filename, method)
+    suite = " or ".join(str(item) for item in suites)
     if entry.get("xcresult"):
         bundle = Path(entry["xcresult"])
         if bundle.is_absolute() or ".." in bundle.parts:
@@ -201,8 +245,7 @@ def single_lane_result_error(root, test_id, filename, method, entry):
             found = _xcresult_cases(root / bundle)
         except (OSError, ValueError) as exc:
             return f"cannot read xcresult {bundle}: {exc}"
-        wanted = (f"{suite}/{method}()", f"{suite}/{method}")
-        cases = [result for tgt, ident, result in found if tgt == target and ident.endswith(wanted)]
+        cases = [result for tgt, ident, result in found if tgt == target and _case_matches(ident, suites, method)]
         if len(cases) != 1 or cases[0] != "Passed":
             return f"{test_id} has no passing {target}/{suite}/{method} test case in {bundle}"
         return None
@@ -211,9 +254,7 @@ def single_lane_result_error(root, test_id, filename, method, entry):
         return f"{test_id} needs an xcresult or junit_xml evidence path"
     try:
         tree = ET.parse(root / report)
-        cases = [case for case in tree.iter("testcase")
-                 if case.get("name", "").removesuffix("()") == method
-                 and case.get("classname", "").split(".")[-1] == suite]
+        cases = [case for case in tree.iter("testcase") if _junit_matches(case, suites, method)]
     except (OSError, ET.ParseError, ValueError):
         return f"{test_id} JUnit report is missing or invalid"
     if len(cases) != 1 or any(cases[0].find(name) is not None for name in ("failure", "error", "skipped")):
@@ -368,10 +409,20 @@ class TEST_TAGS:
         return f"{test.cls}#{test.method}"
 
     @staticmethod
+    def selector(lines, index, method):
+        """The method's -only-testing name, read where it is declared (`lines[index]`)."""
+        import swift_test_source
+        code = swift_test_source.mask("\n".join(lines))
+        return next((name for _suite, name, line in swift_test_source.declarations(code, method)
+                     if line == index + 1), method)
+
+    @staticmethod
     def command(test):
         bundle = test.path.split("/", 1)[0]
-        return (f"xcodebuild test -project {XCODE_PROJECT} -scheme {XCODE_SCHEME} "
-                f"-only-testing:{bundle}/{test.cls}/{test.method}")
+        selected = f"-only-testing:{bundle}/{test.cls}/{test.selector or test.method}"
+        if "(" in selected:  # the shell would read unquoted parentheses
+            selected = f"'{selected}'"
+        return f"xcodebuild test -project {XCODE_PROJECT} -scheme {XCODE_SCHEME} {selected}"
 
     @staticmethod
     def results(folder):
@@ -568,11 +619,11 @@ def api_client_model(app_root):
 # ---------------------------------------------------------------------------------------------
 # UI contract (check-ui-contract.py)
 # ---------------------------------------------------------------------------------------------
-def _xcodebuild_selects(command, target):
+def _xcodebuild_selects(command, target, root):
     """True when an xcodebuild test command selects <Target>/<Class>[/<method>] for a Swift test#method."""
     file, _, method = target.partition("#")
     return re.search(r"(?:^|\s)xcodebuild\s", command) is not None and \
-        re.search(_only_testing(file, method), command) is not None
+        re.search(_only_testing(root, file, method), command) is not None
 
 
 class UI_CONTRACT:
@@ -597,9 +648,9 @@ class UI_CONTRACT:
     IME_MISSING_RESULT = "missing IME result: {ref}; runtime is Blocked"
 
     @staticmethod
-    def ime_command_error(item):
+    def ime_command_error(item, root):
         for column in ("Open test", "Dismiss test"):
-            if not _xcodebuild_selects(item["Command"], item[column]):
+            if not _xcodebuild_selects(item["Command"], item[column], root):
                 return f"IME Command must run xcodebuild test -only-testing:{UI_TEST_TARGET}/<Class>/<method> for {item[column]}"
         return None
 
@@ -610,27 +661,26 @@ class UI_CONTRACT:
     @staticmethod
     def ime_result_error(project_root, item, result_path):
         """Each Open/Dismiss test passed in the .xcresult bundle (or a JUnit report converted from one)."""
-        root = None
+        report = None
         if result_path.suffix != ".xcresult":
             try:
-                root = ET.parse(result_path).getroot()
+                report = ET.parse(result_path).getroot()
             except ET.ParseError as error:
                 return f"invalid IME result XML: {error}"
         for column in ("Open test", "Dismiss test"):
             file, method = item[column].split("#")
-            class_name = Path(file).stem
-            if root is None:
-                wanted = (f"{class_name}/{method}()", f"{class_name}/{method}")
+            suites = _suites(project_root, file, method)
+            class_name = " or ".join(str(item) for item in suites)
+            if report is None:
                 try:
                     found = _xcresult_cases(result_path)
                 except ValueError as error:
                     return str(error)
-                cases = [result for bundle, ident, result in found if bundle == UI_TEST_TARGET and ident.endswith(wanted)]
+                cases = [result for bundle, ident, result in found if bundle == UI_TEST_TARGET
+                         and _case_matches(ident, suites, method)]
                 passed = len(cases) == 1 and cases[0] == "Passed"
             else:
-                cases = [case for case in root.iter("testcase")
-                         if case.get("name", "").removesuffix("()") == method
-                         and case.get("classname", "").split(".")[-1] == class_name]
+                cases = [case for case in report.iter("testcase") if _junit_matches(case, suites, method)]
                 passed = bool(cases) and not any(any(case.find(tag) is not None for tag in ("failure", "error", "skipped"))
                                                  for case in cases)
             if not passed:
@@ -665,14 +715,14 @@ class UI_CONTRACT:
         return None
 
     @staticmethod
-    def target_command_error(stage, target, command):
+    def target_command_error(stage, target, command, root):
         if UI_CONTRACT.PREVIEW_TARGET.fullmatch(target):
             preview = target.partition("#")[2]
             if not UI_CONTRACT._swiftshot_selects(command.replace("`", " "), preview):
                 return (f"UI state {stage} command must run swiftshot run --devices <device> "
                         f"--previews \"{preview}\" for {target}")
             return None
-        if not _xcodebuild_selects(command.replace("`", ""), target):
+        if not _xcodebuild_selects(command.replace("`", ""), target, root):
             return f"UI state {stage} command must run xcodebuild test -only-testing for {target}"
         return None
 

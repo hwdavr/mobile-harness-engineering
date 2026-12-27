@@ -154,7 +154,7 @@ def main(argv):
                                  else filename in journey.group(1) and method in journey.group(1))
             if not owned:
                 fail(f"{test_id} route claim is not owned by the production journey")
-        check(adapter.single_lane_command_error(test_id, filename, method, command))
+        check(adapter.single_lane_command_error(test_id, filename, method, command, root))
         paths = re.findall(r"sharedContracts/test-scenarios/[\w.-]+\.json", scenarios)
         if not paths and scenarios != "N/A — no API":
             fail(f"{test_id} has invalid shared scenarios")
@@ -179,7 +179,7 @@ def main(argv):
             entry = evidence.get(test_id, {})
             if entry.get("exit_status") != 0 or not isinstance(entry.get("test_count"), int) or entry["test_count"] < 1:
                 fail(f"{test_id} has no successful nonempty test evidence")
-            check(adapter.single_lane_evidence_scoped(test_id, filename, method, entry.get("executed_command", "")))
+            check(adapter.single_lane_evidence_scoped(test_id, filename, method, entry.get("executed_command", ""), root))
             check(adapter.single_lane_result_error(root, test_id, filename, method, entry))
     print(f"PASS: {len(rows)} single-lane acceptance test row(s) have valid traceability in {mode} mode.")
 
