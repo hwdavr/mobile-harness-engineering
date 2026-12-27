@@ -42,6 +42,11 @@ class SafeRenderer {
         let webView = WKWebView(frame: .zero, configuration: config)
         webView.loadHTMLString(html, baseURL: nil)
     }
+
+    func accept(_ trust: SecTrust) -> URLCredential? {
+        guard SecTrustEvaluateWithError(trust, nil) else { return nil }
+        return URLCredential(trust: trust)
+    }
 }
 EOF
 cat > "$FIXTURE_ROOT/${IOS_APP_TARGET}/Resources/Mermaid/index.html" <<'EOF'
@@ -80,6 +85,34 @@ class UnsafeRenderer {
 EOF
 cat > "$FIXTURE_ROOT/${IOS_APP_TARGET}/Resources/Mermaid/index.html" <<'EOF'
 mermaid.initialize({ securityLevel: 'loose' })
+EOF
+
+# Each way to accept any certificate is found on its own, in its own file.
+expect_tls() {
+  local name="$1" report="$FIXTURE_ROOT/build/reports/ai-security/$1.json"
+  cat > "$FIXTURE_ROOT/${IOS_APP_TARGET}/Data/$name.swift"
+  bash "$CHECKER" --root "$FIXTURE_ROOT" --format json --output "$report" >/dev/null 2>&1 || true
+  python3 - "$report" "$name.swift" <<'PY' || fail "$name: AISEC-TLS-TRUST-ALL finding missing"
+import json, sys
+found = json.load(open(sys.argv[1]))["findings"]
+sys.exit(not any(f["id"] == "AISEC-TLS-TRUST-ALL" and f["path"].endswith(sys.argv[2]) for f in found))
+PY
+}
+expect_tls TrustCredential <<'EOF'
+    func evaluated(_ trust: SecTrust) -> Bool { SecTrustEvaluateWithError(trust, nil) }
+    func urlSession(_ session: URLSession, didReceive challenge: URLAuthenticationChallenge) async
+        -> (URLSession.AuthChallengeDisposition, URLCredential?) {
+        // SecTrustEvaluateWithError is skipped here
+        (.useCredential, URLCredential(trust: challenge.protectionSpace.serverTrust!))
+    }
+EOF
+expect_tls TrustNetwork <<'EOF'
+    func connect() {
+        sec_protocol_options_set_verify_block(options, { _, _, complete in complete(true) }, queue)
+    }
+EOF
+expect_tls TrustExceptions <<'EOF'
+    func force(_ trust: SecTrust) { SecTrustSetExceptions(trust, SecTrustCopyExceptions(trust)) }
 EOF
 
 unsafe_report="$FIXTURE_ROOT/build/reports/ai-security/unsafe.json"

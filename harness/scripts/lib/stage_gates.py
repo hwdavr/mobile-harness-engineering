@@ -16,6 +16,9 @@ hook in `claude_hooks.py` right after the stage before them is recorded:
     when the app source is unchanged since the last complete Test and Code Quality Fix receipts
     for that platform (same `source_sha256`), because those runs already proved the same code green.
 
+A change to one of the app's release files since the slice started (adapter `RELEASE_FILES`) adds the
+release settings check (`check-release-config.py`) to Implement and Code Quality Fix.
+
 Either gate is skipped when its own last complete receipt for that scope and platform has the
 current `source_sha256`. A gate passes only when every command exits 0; all commands run even when
 one fails, so the log shows every failure. A pass appends a `complete` receipt; a failed baseline or
@@ -42,6 +45,7 @@ GATED = (CODE_QUALITY, BASELINE, IMPLEMENT)
 BLOCKING = {BASELINE: "baseline broken before the slice", IMPLEMENT: "quality checks failed before Test"}
 HARNESS_RUN = "run by harness"
 CLONE_CHECK = "../harness/scripts/lib/duplication.py"  # from the app root
+RELEASE_CHECK = "../harness/scripts/check-release-config.py"  # from the app root
 CLONES_MISSING = "jscpd gate: missing (not run)"
 BASELINE_AFTER = "Setup"
 REUSE_FROM = (("Test", "Testing"), (CODE_QUALITY,))  # every group needs a complete receipt at the same source
@@ -117,6 +121,26 @@ def clone_command(ws: Path, scope: str, platform: str, exceptions: str | None) -
     command = ["python3", CLONE_CHECK, "--platform", platform, "--new-since", base]
     app = ws.parent.parent / platform
     return command + (["--exceptions", os.path.relpath(Path(exceptions).resolve(), app)] if exceptions else [])
+
+
+def release_command(ws: Path, scope: str, platform: str) -> list[str] | None:
+    """The release settings check from the app root, or None when no release file changed. The scope is compared
+    with its baseline commit, or with the workspace's first receipt; without either, every file counts as changed."""
+    import harness_platform  # noqa: E402  (lib/ on sys.path)
+    app = ws.parent.parent / platform
+    base = baseline_app_commit(ws, scope, platform) or next(
+        (r["app_commit"] for r in sp.read_receipts(ws) if r.get("platform") == platform and r.get("app_commit")), None)
+    listings = [["ls-files", "-o", "--exclude-standard"], ["diff", "--name-only", "--no-renames", base] if base else ["ls-files"]]
+    changed: list[str] = []
+    for listing in listings:
+        done = subprocess.run(["git", "-C", str(app), *listing], capture_output=True, text=True)
+        if done.returncode:
+            raise sp.ProgressError(f"cannot list the files changed in {platform}/: {done.stderr.strip()}")
+        changed += done.stdout.splitlines()
+    pattern = harness_platform.load(platform).RELEASE_FILES
+    if not any(re.search(pattern, path) for path in changed):
+        return None
+    return ["python3", RELEASE_CHECK, "--platform", platform]
 
 
 def gate_env(platform: str, common_root: Path) -> dict[str, str]:
@@ -276,6 +300,8 @@ def run_gate(ws: Path, stage: str, scope: str, platform: str, *, record: bool = 
         clones = clone_command(ws, scope, platform, exceptions)
         commands += [clones] if clones else []
         note = "" if clones else CLONES_MISSING
+    release = release_command(ws, scope, platform) if stage in (IMPLEMENT, CODE_QUALITY) else None
+    commands += [release] if release else []
     log_rel = f"evidence/stage-gates/{_slug(scope)}-{_slug(stage)}-{platform}.log"
     log = ws / log_rel
     log.parent.mkdir(parents=True, exist_ok=True)

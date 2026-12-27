@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Dependency-free source policy evaluator for AI and WebView boundaries."""
+"""Dependency-free source policy evaluator for AI, WebView and TLS boundaries."""
 
 from __future__ import annotations
 
@@ -36,6 +36,34 @@ def scan_file(path: Path, patterns: list[tuple[str, str, str]]) -> list[dict[str
         for line_number, line in enumerate(lines, start=1):
             if compiled.search(line):
                 findings.append(finding(rule_id, path, line_number, message))
+    return findings
+
+
+def accepts_any_server(path: Path) -> list[dict[str, object]]:
+    """Functions that accept a certificate or hostname without checking it."""
+    try:
+        content = path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        return []
+    # Comments become blanks so that line numbers stay right and a comment never counts as a check.
+    code = re.sub(r"//[^\n]*|/\*.*?\*/", lambda m: re.sub(r"[^\n]", " ", m.group()), content, flags=re.DOTALL)
+    findings: list[dict[str, object]] = []
+
+    def add(rule_id: str, position: int, message: str) -> None:
+        findings.append(finding(rule_id, path, code.count("\n", 0, position) + 1, message))
+
+    # A function's source runs to the next function; a nested call to the platform's own check is a check.
+    for match in re.finditer(r"\bfun\s+(\w+)((?:(?!\bfun\s).)*)", code, re.DOTALL):
+        name, body = match.groups()
+        if name == "checkServerTrusted" and not re.search(r"\bcheckServerTrusted\s*\(|\bthrow\b", body):
+            add("AISEC-TLS-TRUST-ALL", match.start(), "A trust manager must not accept every certificate.")
+        if name == "onReceivedSslError" and re.search(r"\bproceed\s*\(", body):
+            add("AISEC-TLS-WEBVIEW-ERROR", match.start(), "A WebView must not continue after a certificate error.")
+        if name == "verify" and re.match(r"[^)]*SSLSession\??\s*\)\s*(?::\s*Boolean\s*)?(?:=\s*true\b|\{\s*return\s+true\s*\})", body):
+            add("AISEC-TLS-ANY-HOST", match.start(), "A hostname verifier must not accept every hostname.")
+    for match in re.finditer(r"HostnameVerifier\s*(?:\(\s*)?\{\s*(?:\w+\s*,\s*\w+\s*->\s*)?true\s*\}"
+                             r"|ALLOW_ALL_HOSTNAME_VERIFIER|AllowAllHostnameVerifier|NoopHostnameVerifier", code, re.IGNORECASE):
+        add("AISEC-TLS-ANY-HOST", match.start(), "A hostname verifier must not accept every hostname.")
     return findings
 
 
@@ -102,6 +130,7 @@ def collect_findings(root: Path) -> list[dict[str, object]]:
     if main_root.exists():
         for path in sorted(main_root.rglob("*.kt")):
             findings.extend(scan_file(path, kotlin_patterns))
+            findings.extend(accepts_any_server(path))
 
     asset_patterns = [
         (

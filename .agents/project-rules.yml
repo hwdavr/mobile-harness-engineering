@@ -120,7 +120,7 @@ rules:
     scope: platform
     load: conditional
     triggers: [authentication_change, credential_storage_change, webview_change, permission_change, exported_component_change, transport_security_change, ai_model_change]
-    enforcement: [ai-webview-static-check, security-tests, security-review]
+    enforcement: [ai-webview-static-check, release-config-check, security-tests, security-review]
     android: android-security.md
     ios: ios-security.md
   TEST-PRACTICES:
@@ -185,9 +185,13 @@ checks:
     kind: review
     skill: analytics-event-validator
   ai-webview-static-check:
-    title: AI, WebView, and cleartext source rules (does not cover authentication or storage)
+    title: AI, WebView, cleartext and TLS trust source rules (does not cover authentication or storage)
     kind: command
     script: check-ai-security-rules.sh
+  release-config-check:
+    title: Release settings match the list the user approved
+    kind: command
+    script: check-release-config.py
   security-tests:
     title: Tests of the changed security boundary
     kind: test

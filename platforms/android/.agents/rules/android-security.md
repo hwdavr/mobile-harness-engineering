@@ -128,6 +128,10 @@ For a change marked `SEC: Required`:
    test. The evaluator mechanically rejects app-wide cleartext, unsafe WebView or
    Mermaid settings, AI-input logging, and direct untrusted HTML sinks; it does not
    replace human review of storage, IPC, permissions, SDKs, or release settings.
+   It also rejects code that accepts any certificate or hostname, and after a change to
+   a manifest, Gradle, backup or network rule file run
+   `python3 ../harness/scripts/check-release-config.py --platform android`, which blocks any release
+   setting that differs from the list the user approved in `harness/release-config.json`.
 5. Also run Android Lint, Detekt, Ktlint, and the applicable contract/gate checks.
    Do not suppress a finding, add a baseline, or broaden an exclusion to make a
    security check pass. Fix the root cause or document an explicitly approved

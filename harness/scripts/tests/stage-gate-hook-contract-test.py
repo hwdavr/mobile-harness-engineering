@@ -7,7 +7,8 @@ exits 0 on the current app source, or — for Verify Baseline — when the app s
 to the source a complete Test and Code Quality Fix already proved. A gate runs only when the stage
 before it is recorded, never twice on unchanged source, and a failing or missing command is never a
 pass. In the sliced lane, Implement stays complete only when the build, lint, source rules, and
-new-clone check passed, so those findings are fixed before any device test.
+new-clone check passed, so those findings are fixed before any device test. A change to a release file
+since the slice's baseline adds the release settings check to both exit gates.
 
 The fixture app is a git checkout with stub `gradlew`, `check-full-source-rules.sh`, and
 `check-coverage.sh` scripts that
@@ -270,6 +271,33 @@ class StageGateHookTest(unittest.TestCase):
         self.assertEqual(code, 1, out)
         self.assertIn("FAIL, not recorded", out)
         self.assertEqual((self.ws / "evidence/stage-receipts.jsonl").read_text(), before)
+
+    def test_release_settings_are_checked_only_when_a_release_file_changed(self):
+        clone_call = self.implement_fixture()
+        check = self.root / "harness/scripts/check-release-config.py"
+        check.write_text("import os, sys\n"
+                         "open(os.environ['STUB_LOG'], 'a').write('check-release-config.py ' + ' '.join(sys.argv[1:]) + '\\n')\n"
+                         "sys.exit(1 if 'release' in os.environ['STUB_FAIL'] else 0)\n")
+        release_call = "check-release-config.py --platform android"
+        app = self.root / "android"
+        (app / "Main.kt").write_text("fun main() = println()\n")
+        self.assertEqual(self.implement()[0], 0)
+        self.assertEqual(self.calls(), [*IMPLEMENT_CALLS, clone_call])
+
+        manifest = app / "app/src/main/AndroidManifest.xml"
+        manifest.parent.mkdir(parents=True)
+        manifest.write_text("<manifest />")  # new and untracked
+        code, out = self.implement(STUB_FAIL="release")
+        self.assertEqual(code, 1, out)
+        self.assertEqual(self.receipts("Implement")[-1]["status"], "blocked", "a changed setting blocks before device tests")
+        self.calls()
+        subprocess.run(["git", "-C", str(app), "add", "-A"], check=True)
+        subprocess.run(["git", "-C", str(app), "-c", "user.name=t", "-c", "user.email=t@example.invalid",
+                        "-c", "commit.gpgsign=false", "commit", "-qm", "slice"], check=True)
+        self.assertEqual(self.implement()[0], 0)
+        self.assertEqual(self.calls(), [*IMPLEMENT_CALLS, clone_call, release_call], "a committed change still counts")
+        self.assertEqual(self.record("Test")[0], 0)
+        self.assertEqual(self.calls(), [*CODE_QUALITY_CALLS, release_call])
 
     def test_implement_passes_approved_clone_exceptions(self):
         clone_call = self.implement_fixture()
