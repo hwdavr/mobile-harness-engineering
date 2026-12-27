@@ -281,8 +281,9 @@ validate_acceptance_evidence
 bash "$SCRIPT_DIR/check-acceptance-test-traceability.sh" "$DOCS_DIR" --evaluate
 
 if [ "$MODE" = "--evaluation" ]; then
+  python3 "$SCRIPT_DIR/check-review-audits.py" "$DOCS_DIR" "$CODE_REVIEW" || fail "$CODE_LABEL audits are incomplete"
   validate_review_verdict
-  echo "PASS: evaluation verdict, blocking-finding routing, acceptance evidence, and evidence consistency are valid."
+  echo "PASS: evaluation verdict, review audits, blocking-finding routing, acceptance evidence, and evidence consistency are valid."
 else
   [ "$TRACKER_STATUS" = "To be human reviewed" ] \
     || fail "fix completion must route the tracker to 'To be human reviewed' (found '$TRACKER_STATUS')"

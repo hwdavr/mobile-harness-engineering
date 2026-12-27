@@ -352,4 +352,25 @@ PY
 expect_failure "review.md has no '# Test Review' part" \
   bash "$VALIDATOR" .scratch/2026-08-29-fixture --evaluation
 
+# From 2026-12-28 an evaluation needs answered audits (cases: review-audits-contract-test.py).
+FEATURE_DIR="$FIXTURE_ROOT/.scratch/2026-12-28-fixture"
+write_tracker "To be human reviewed"
+sed 's/2026-08-29-fixture/2026-12-28-fixture/g' "$FIXTURE_ROOT/docs/product/product.md" > "$FIXTURE_ROOT/product.tmp"
+mv "$FIXTURE_ROOT/product.tmp" "$FIXTURE_ROOT/docs/product/product.md"
+write_feature
+write_valid_evaluator_rubric
+write_clean_review_reports
+write_review_md
+printf '# Intent\n\n## Invariants\n\nNone — fixture\n' > "$FEATURE_DIR/intent.md"
+expect_failure "Runtime Hazard Audit has no row for" \
+  bash "$VALIDATOR" .scratch/2026-12-28-fixture --evaluation
+python3 - "$TEMPLATE" "$FEATURE_DIR/review.md" <<'PY'
+import re, sys
+audit = re.search(r"(?ms)^## Runtime Hazard Audit\n.*?(?=^## )", open(sys.argv[1]).read()).group()
+audit = re.sub(r"(?m)^\| ([^|]+) \|(?: \|){3}.*$", r"| \1 | No — fixture | | | N/A |", audit)
+p = sys.argv[2]; s = open(p).read()
+open(p, "w").write(s.replace("## Required Findings", audit + "## Required Findings", 1))
+PY
+HARNESS_PROJECT_ROOT="$FIXTURE_ROOT" bash "$VALIDATOR" .scratch/2026-12-28-fixture --evaluation
+
 echo "PASS: review lifecycle routes by blocking findings and hard gates, rejects contradictory evidence and a fix pass without Fix Pass evidence, in separate files or one review.md."

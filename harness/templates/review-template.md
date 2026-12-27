@@ -147,15 +147,18 @@ path, or `N/A — <reason>`; missing evidence is **REVISION REQUIRED**.
 Rigorous: always. Other independent reviews: when async work, stored data, lifecycle, or build
 settings change. Missing evidence is **REVISION REQUIRED**.
 
+`Applies?` is `Yes` or `No — <reason>`; `No` makes the Result `N/A`. In both audits, a numbered Required
+Finding names each failed row by its `INV-#` or hazard text; `check-review-audits.py` enforces this.
+
 | Hazard | Applies? | Code path checked | Test or evidence | Result |
 |---|---|---|---|---|
 | Overlapping calls, late responses, token refresh | | | | PASS / REVISION REQUIRED / N/A |
-| Retry after an unknown outcome | | | | |
-| Process death, background, resume | | | | |
-| Permission revoked during use | | | | |
-| Cancellation, leaks, main-thread work | | | | |
-| Upgrade with existing data | | | | |
-| Build, dependency, or native library change | | | | |
+| Retry after an unknown outcome | | | | PASS / REVISION REQUIRED / N/A |
+| Process death, background, resume | | | | PASS / REVISION REQUIRED / N/A |
+| Permission revoked during use | | | | PASS / REVISION REQUIRED / N/A |
+| Cancellation, leaks, main-thread work | | | | PASS / REVISION REQUIRED / N/A |
+| Upgrade with existing data | | | | PASS / REVISION REQUIRED / N/A |
+| Build, dependency, or native library change | | | | PASS / REVISION REQUIRED / N/A |
 
 ## Build & Test Results
 
