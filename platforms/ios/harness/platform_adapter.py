@@ -10,10 +10,12 @@ Messages are part of the contract: the common contract tests assert them.
 
 import json
 import os
+import plistlib
 import re
 import subprocess
 import xml.etree.ElementTree as ET
 from pathlib import Path
+from xml.parsers.expat import ExpatError
 
 # The app's own names: the one file to change for another app.
 APP_CONFIG = json.loads(Path(__file__).with_name("app.json").read_text(encoding="utf-8"))
@@ -188,6 +190,94 @@ def test_method_source(root, test_file, test_method):
             break
         body.append(line)
     return "\n".join(body)
+
+
+# ---------------------------------------------------------------------------------------------
+# Release settings compared with the approved list (check-release-config.py)
+# ---------------------------------------------------------------------------------------------
+RELEASE_FILES = r"\.pbxproj$|\.xcconfig$|\.entitlements$|(^|/)Info\.plist$|^harness/release-config\.json$"
+
+
+def _flat(value, path=""):
+    """`key/key=value` lines of a nested property list value."""
+    if isinstance(value, dict):
+        return [line for key in sorted(value) for line in _flat(value[key], f"{path}/{key}" if path else key)]
+    if isinstance(value, list):
+        return [line for item in value for line in _flat(item, path)]
+    return [f"{path}={str(value).lower() if isinstance(value, bool) else value}"]
+
+
+def _property_list(root, path):
+    try:
+        return plistlib.loads((root / re.sub(r"^\$[({]?(?:SRCROOT|PROJECT_DIR)[)}]?/", "", path)).read_bytes())
+    except (OSError, ValueError, ExpatError) as error:
+        raise ValueError(f"cannot read {path}: {error}") from error
+
+
+def _release_build_settings(root, objects, project, target):
+    """Release settings of a target from tracked files, the most specific last. An `#include` is not followed:
+    it names the untracked Secrets.xcconfig, whose values are private."""
+    parents = {child: item for item in objects.values() for child in item.get("children", [])}
+    settings = {}
+    for owner in (project, target):
+        names = objects[owner["buildConfigurationList"]]["buildConfigurations"]
+        config = next((objects[name] for name in names if objects[name].get("name") == "Release"), None)
+        if config is None:
+            raise ValueError(f"{owner.get('name', 'the project')} has no Release configuration")
+        reference = config.get("baseConfigurationReference")
+        if reference:
+            path, item = Path(objects[reference]["path"]), parents.get(reference)
+            while item:
+                path = Path(item.get("path", "")) / path
+                item = parents.get(next(key for key, value in objects.items() if value is item))
+            for line in (root / path).read_text(encoding="utf-8").splitlines():
+                assigned = re.match(r"\s*(\w+(?:\[[^\]]*\])*)\s*=(.*)", line.split("//")[0])
+                if assigned:
+                    settings[assigned.group(1)] = assigned.group(2).strip()
+        settings.update(config.get("buildSettings", {}))
+        # `KEY[sdk=iphoneos*]` sorts after KEY and wins: a device build uses it.
+        settings = {key.split("[")[0]: settings[key] for key in sorted(settings)}
+    return settings
+
+
+def release_settings(root, env):
+    """{setting: value or list} of the shipped targets. Raises ValueError when a file cannot be read."""
+    project_file = f"{XCODE_PROJECT}/project.pbxproj"
+    done = subprocess.run(["plutil", "-convert", "json", "-o", "-", str(root / project_file)], env=env,
+                          capture_output=True, text=True)
+    if done.returncode:
+        raise ValueError(f"cannot read {project_file}")
+    data = json.loads(done.stdout)
+    objects = data["objects"]
+    project = objects[data["rootObject"]]
+    shipped = [objects[key] for key in project["targets"]
+               if "test" not in objects[key].get("productType", "").rsplit(".", 1)[-1]]
+    lists = {name: [] for name in ("privacy_permissions", "entitlements", "network_exceptions", "url_schemes",
+                                   "queried_schemes", "background_modes", "file_sharing", "signing")}
+    testable = []
+    for target in shipped:
+        settings = _release_build_settings(root, objects, project, target)
+        info = {key.removeprefix("INFOPLIST_KEY_"): value for key, value in settings.items() if key.startswith("INFOPLIST_KEY_")}
+        info.update(_property_list(root, settings["INFOPLIST_FILE"]) if settings.get("INFOPLIST_FILE") else {})
+        entitlements = settings.get("CODE_SIGN_ENTITLEMENTS")
+        found = {
+            "privacy_permissions": [key for key in info if re.fullmatch(r"NS\w+UsageDescription", key)],
+            "entitlements": _flat(_property_list(root, entitlements)) if entitlements else [],
+            "network_exceptions": _flat(info.get("NSAppTransportSecurity", {})),
+            "url_schemes": [scheme for item in info.get("CFBundleURLTypes", []) for scheme in item.get("CFBundleURLSchemes", [])],
+            "queried_schemes": info.get("LSApplicationQueriesSchemes", []),
+            "background_modes": info.get("UIBackgroundModes", []),
+            "file_sharing": [key for key in ("UIFileSharingEnabled", "LSSupportsOpeningDocumentsInPlace")
+                             if str(info.get(key, "")).lower() in ("true", "yes", "1")],
+            "signing": [f"style: {settings.get('CODE_SIGN_STYLE', 'not set')}",
+                        f"team: {'set' if settings.get('DEVELOPMENT_TEAM') else 'not set'}"],
+        }
+        prefix = "" if target["name"] == APP_TARGET else f"{target['name']}: "
+        for name, values in found.items():
+            values = values.split() if isinstance(values, str) else values  # an INFOPLIST_KEY_ list is one string
+            lists[name] += [prefix + value for value in (values if name == "signing" else sorted(values))]
+        testable.append(settings.get("ENABLE_TESTABILITY", "NO") == "YES")
+    return {"shipped_targets": [target["name"] for target in shipped], **lists, "testability": "on" if any(testable) else "off"}
 
 
 # ---------------------------------------------------------------------------------------------

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Dependency-free source policy evaluator for AI and WebView boundaries (iOS)."""
+"""Dependency-free source policy evaluator for AI, WebView and TLS boundaries (iOS)."""
 
 from __future__ import annotations
 
@@ -60,6 +60,32 @@ def scan_file_multiline(path: Path, patterns: list[tuple[str, str, str]]) -> lis
         for match in compiled.finditer(content):
             line_number = content[:match.start()].count("\n") + 1
             findings.append(finding(rule_id, path, line_number, message))
+    return findings
+
+
+def accepts_any_server(path: Path) -> list[dict[str, object]]:
+    """Functions that accept a certificate or hostname without checking it."""
+    try:
+        content = path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        return []
+    # Comments become blanks so that line numbers stay right and a comment never counts as a check.
+    code = re.sub(r"//[^\n]*|/\*.*?\*/", lambda m: re.sub(r"[^\n]", " ", m.group()), content, flags=re.DOTALL)
+    lines = content.splitlines()
+    findings: list[dict[str, object]] = []
+
+    def add(position: int, message: str) -> None:
+        line = code.count("\n", 0, position) + 1
+        if not SUPPRESS_COMMENT.search(lines[line - 1]):
+            findings.append(finding("AISEC-TLS-TRUST-ALL", path, line, message))
+
+    # A function's source runs to the next function.
+    for part in re.finditer(r"\bfunc\s(?:(?!\bfunc\s).)*", code, re.DOTALL):
+        accepted = re.search(r"URLCredential\(\s*trust\s*:|\bsec_protocol_options_set_verify_block\b", part.group())
+        if accepted and "SecTrustEvaluateWithError" not in part.group():
+            add(part.start() + accepted.start(), "A server certificate must be evaluated before it is accepted.")
+    for match in re.finditer(r"\bSecTrustSetExceptions\b|\bkCFStreamSSLValidatesCertificateChain\b", code):
+        add(match.start(), "Certificate failures must not be overridden.")
     return findings
 
 
@@ -132,6 +158,7 @@ def collect_findings(root: Path) -> list[dict[str, object]]:
         if should_skip(path):
             continue
         findings.extend(scan_file(path, source_patterns))
+        findings.extend(accepts_any_server(path))
 
     # 3. Asset and diagram security level patterns
     asset_patterns = [

@@ -124,6 +124,10 @@ For a change marked `SEC: Required`:
    test. The evaluator mechanically rejects ATS cleartext, unsafe `WKWebView` or
    Mermaid settings, AI-input logging, and direct untrusted HTML sinks; it does not
    replace human review of storage, IPC, permissions, or release settings.
+   It also rejects code that accepts any certificate or hostname, and after a change to
+   the Xcode project, an xcconfig, Info.plist or entitlements file run
+   `python3 ../harness/scripts/check-release-config.py --platform ios`, which blocks any release
+   setting that differs from the list the user approved in `harness/release-config.json`.
 5. Also run `swiftlint`, build validation, and applicable contract/gate checks.
    Do not suppress a finding, add a broad exclusion, or disable rules to make a
    security check pass. Fix the root cause or document an explicitly approved

@@ -10,6 +10,7 @@ Messages are part of the contract: the common contract tests assert them.
 
 import json
 import re
+import subprocess
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -121,6 +122,105 @@ def test_method_source(root, test_file, test_method):
             break
         body.append(line)
     return "\n".join(body)
+
+
+# ---------------------------------------------------------------------------------------------
+# Release settings compared with the approved list (check-release-config.py)
+# ---------------------------------------------------------------------------------------------
+RELEASE_FILES = (r"(^|/)AndroidManifest\.xml$|\.gradle(\.kts)?$|(^|/)libs\.versions\.toml$|(^|/)gradle\.properties$"
+                 r"|^app/src/[^/]+/res/xml/|^harness/release-config\.json$")
+_MERGED_MANIFEST = "app/build/intermediates/merged_manifests/release/processReleaseManifest/AndroidManifest.xml"
+_NS = "{http://schemas.android.com/apk/res/android}"
+
+
+def _xml_entries(element, path=""):
+    """One line per element that sets something: `cloud-backup/exclude domain=file path=voice-notes`."""
+    for child in element:
+        name = f"{path}{child.tag}"
+        values = [f"{key}={value}" for key, value in sorted(child.attrib.items())]
+        values += [child.text.strip()] if (child.text or "").strip() else []
+        if values:
+            yield " ".join([name, *values])
+        yield from _xml_entries(child, f"{name}/")
+
+
+def _xml_resource(root, reference):
+    name = reference.rsplit("/", 1)[-1]
+    for source_set in ("release", "main"):
+        path = root / f"app/src/{source_set}/res/xml/{name}.xml"
+        if path.is_file():
+            return [f"{name}: {entry}" for entry in _xml_entries(ET.parse(path).getroot())]
+    return [f"{name}: not in the app's own resources"]
+
+
+def _exported(kind, component):
+    """An exported component and what can open it. Link hosts and custom schemes may be private: only named."""
+    opens = []
+    for intent in component.findall("intent-filter"):
+        opens += [action.get(_NS + "name").rsplit(".", 1)[-1] for action in intent.findall("action")]
+        for data in intent.findall("data"):
+            scheme = data.get(_NS + "scheme")
+            opens += [f"{scheme if scheme in ('http', 'https') else 'custom'} link"] if scheme else []
+            opens += [f"link {key.replace(_NS, '')}" for key in sorted(data.attrib) if key != _NS + "scheme"]
+    return (f"{kind} {component.get(_NS + 'name')} (permission: {component.get(_NS + 'permission') or 'none'}; "
+            f"opened by: {', '.join(dict.fromkeys(opens)) or 'explicit intents'})")
+
+
+def _gradle_block(text, name):
+    """Body of `name {` or `getByName("name") {` in Gradle Kotlin source without comments; '' when absent."""
+    start = re.search(rf"(?:\b{name}\b|\(\s*\"{name}\"\s*\))\s*\{{", text)
+    if not start:
+        return ""
+    depth = 1
+    for index in range(start.end(), len(text)):
+        depth += {"{": 1, "}": -1}.get(text[index], 0)
+        if depth == 0:
+            return text[start.end():index]
+    raise ValueError(f"app/build.gradle.kts has an unclosed {name} block")
+
+
+def release_settings(root, env):
+    """{setting: value or list} of the release build. Raises ValueError when the build cannot be read."""
+    done = subprocess.run(["./gradlew", "-q", ":app:processReleaseManifest"], cwd=root, env=env,
+                          capture_output=True, text=True)
+    if done.returncode:
+        raise ValueError(f"cannot build the merged release manifest (./gradlew :app:processReleaseManifest, "
+                         f"exit {done.returncode}); run it to see why")
+    manifest = ET.parse(root / _MERGED_MANIFEST).getroot()
+    app = manifest.find("application")
+
+    def flag(name):
+        return app.get(_NS + name) == "true"
+
+    permissions = []
+    for item in manifest:
+        if item.tag.startswith("uses-permission"):
+            limit = item.get(_NS + "maxSdkVersion")
+            permissions.append(item.get(_NS + "name") + (f" (up to API {limit})" if limit else ""))
+    components = [(kind, item) for kind in ("activity", "activity-alias", "service", "receiver", "provider")
+                  for item in app.findall(kind)]
+    backup = ["allowed" if app.get(_NS + "allowBackup", "true") == "true" else "not allowed"]
+    network = ["cleartext allowed" if flag("usesCleartextTraffic") else "cleartext blocked"]
+    for name, target in (("fullBackupContent", backup), ("dataExtractionRules", backup), ("networkSecurityConfig", network)):
+        reference = app.get(_NS + name, "")
+        target += _xml_resource(root, reference) if reference.startswith("@") else []
+    source = re.sub(r"//[^\n]*|/\*.*?\*/", "", (root / "app/build.gradle.kts").read_text(encoding="utf-8"), flags=re.S)
+    release = _gradle_block(_gradle_block(source, "buildTypes"), "release")
+    signing = re.search(r"signingConfig\s*=\s*signingConfigs\W+(?:getByName\W+)?(\w+)", release)
+    return {
+        "permissions": sorted(set(permissions)),
+        "declared_permissions": sorted(f"{item.get(_NS + 'name')} ({item.get(_NS + 'protectionLevel') or 'normal'})"
+                                       for item in manifest.findall("permission")),
+        "exported_components": sorted(_exported(kind, item) for kind, item in components
+                                      if item.get(_NS + "exported") == "true"),
+        "file_sharing_providers": sorted(item.get(_NS + "name") for kind, item in components
+                                         if kind == "provider" and item.get(_NS + "grantUriPermissions") == "true"),
+        "backup": backup,
+        "network": network,
+        "debuggable": "yes" if flag("debuggable") else "no",
+        "code_shrinking": "on" if re.search(r"(?:isMinifyEnabled|minifyEnabled)\s*=?\s*true", release) else "off",
+        "signing": signing.group(1) if signing else "not set",
+    }
 
 
 # ---------------------------------------------------------------------------------------------

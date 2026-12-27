@@ -30,6 +30,24 @@ cat > "$FIXTURE_ROOT/app/src/main/java/com/example/notesapp/Safe.kt" <<'EOF'
 class Safe {
     fun prompt(note: String): String = "<untrusted_note_content>${note.take(2000)}</untrusted_note_content>"
 }
+class SafeTrust(private val system: X509TrustManager) : X509TrustManager {
+    override fun checkServerTrusted(chain: Array<X509Certificate>, authType: String) {
+        system.checkServerTrusted(chain, authType)
+    }
+}
+class SafeHost : HostnameVerifier {
+    override fun verify(hostname: String, session: SSLSession): Boolean {
+        if (hostname == EXPECTED_HOST) return true
+        return false
+    }
+}
+val safeVerifier = HostnameVerifier { host, session -> OkHostnameVerifier.verify(host, session) }
+class SafeClient : WebViewClient() {
+    override fun onReceivedSslError(view: WebView, handler: SslErrorHandler, error: SslError) {
+        handler.cancel()
+    }
+    fun next() { step.proceed() }
+}
 EOF
 cat > "$FIXTURE_ROOT/app/src/main/assets/mermaid/index.html" <<'EOF'
 mermaid.initialize({ securityLevel: 'strict' })
@@ -59,6 +77,44 @@ class Unsafe {
 EOF
 cat > "$FIXTURE_ROOT/app/src/main/assets/mermaid/index.html" <<'EOF'
 mermaid.initialize({ securityLevel: 'loose' })
+EOF
+
+# Each way to accept any certificate or hostname is found on its own, in its own file.
+expect_tls() {
+  local rule="$1" name="$2" report="$FIXTURE_ROOT/app/build/reports/ai-security/$2.json"
+  cat > "$FIXTURE_ROOT/app/src/main/java/com/example/notesapp/$name.kt"
+  bash "$CHECKER" --root "$FIXTURE_ROOT" --format json --output "$report" >/dev/null 2>&1 || true
+  python3 - "$report" "$rule" "$name.kt" <<'PY' || fail "$name: $rule finding missing"
+import json, sys
+found = json.load(open(sys.argv[1]))["findings"]
+sys.exit(not any(f["id"] == sys.argv[2] and f["path"].endswith(sys.argv[3]) for f in found))
+PY
+}
+expect_tls AISEC-TLS-TRUST-ALL TrustEmpty <<'EOF'
+    override fun checkServerTrusted(chain: Array<X509Certificate>, authType: String) {
+        // accept everything
+    }
+EOF
+expect_tls AISEC-TLS-TRUST-ALL TrustUnit <<'EOF'
+    override fun checkServerTrusted(chain: Array<X509Certificate>, authType: String) = Unit
+EOF
+expect_tls AISEC-TLS-TRUST-ALL TrustLogged <<'EOF'
+    override fun checkServerTrusted(chain: Array<X509Certificate>, authType: String) {
+        if (chain.isEmpty()) { Timber.d("empty") }
+    }
+EOF
+expect_tls AISEC-TLS-ANY-HOST HostLambda <<'EOF'
+    val client = OkHttpClient.Builder().hostnameVerifier { _, _ -> true }.build()
+EOF
+expect_tls AISEC-TLS-ANY-HOST HostObject <<'EOF'
+    override fun verify(hostname: String, session: SSLSession): Boolean {
+        return true
+    }
+EOF
+expect_tls AISEC-TLS-WEBVIEW-ERROR WebViewProceed <<'EOF'
+    override fun onReceivedSslError(view: WebView, handler: SslErrorHandler, error: SslError) {
+        handler.proceed()
+    }
 EOF
 
 unsafe_report="$FIXTURE_ROOT/app/build/reports/ai-security/unsafe.json"
