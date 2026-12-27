@@ -2,6 +2,10 @@
 # Verifies that each acceptance Test ID maps to a concrete test method, an executable
 # suite-scoped test command, and (where declared) a shared JSON scenario. Test paths, commands,
 # and test-method rules come from the app's platform adapter (<app>/harness/platform_adapter.py).
+#
+# --evaluate also requires successful evidence for every test, and lists every test without it.
+# Naming slices checks those slices against the app's current source. Without a slice ID, a finished
+# sliced feature is checked against the app commit its slices recorded (lib/slice_plan.py finished_commit).
 
 set -e
 
@@ -15,7 +19,7 @@ PROJECT_ROOT="${HARNESS_PROJECT_ROOT:-$HARNESS_APP_ROOT}"
 WORKSPACE_ROOT="${HARNESS_PROJECT_ROOT:-$HARNESS_COMMON_ROOT}"
 FEATURE_DIR_INPUT="${1:-}"
 MODE="${2:---evaluate}"
-SLICE_ID="${3:-}"
+SLICE_IDS="${*:3}"
 BACKTICK=$(printf '\140')
 
 fail() {
@@ -24,7 +28,7 @@ fail() {
 }
 
 usage() {
-  echo "Usage: bash harness/scripts/check-acceptance-test-traceability.sh --platform <android|ios> <feature-directory> [--planning|--test|--evaluate] [US-N]" >&2
+  echo "Usage: bash harness/scripts/check-acceptance-test-traceability.sh --platform <android|ios> <feature-directory> [--planning|--test|--evaluate] [US-N ...]" >&2
   exit 2
 }
 
@@ -65,7 +69,17 @@ if [ -f "$FEATURE_DIR/implementation-plan.md" ] && grep -Eq '^\*\*Lane\*\*:[[:sp
 fi
 # Sliced lane: tests are written per slice in summary.md (a legacy workspace keeps test-plan.md and
 # feature_list.json); --planning has nothing to trace until a slice has a Tests table.
-sliced_plan_views "$FEATURE_DIR" --tested-only || exit 1
+if [ "$MODE" = "--evaluate" ] && [ -z "$SLICE_IDS" ]; then
+  RECORDED_TESTS=$(mktemp -d "${TMPDIR:-/tmp}/recorded-tests.XXXXXX")
+  trap 'rm -rf "$RECORDED_TESTS"' EXIT
+  recorded_commit=$(HARNESS_PROJECT_ROOT="$PROJECT_ROOT" python3 "$SCRIPT_DIR/lib/slice_plan.py" \
+    recorded-tests "$FEATURE_DIR" --output "$RECORDED_TESTS") || exit 1
+  if [ -n "$recorded_commit" ]; then
+    echo "Finished feature: checking the tests of its recorded $HARNESS_PLATFORM commit ${recorded_commit:0:7}."
+    PROJECT_ROOT="$RECORDED_TESTS"
+  fi
+fi
+HARNESS_PROJECT_ROOT="$PROJECT_ROOT" sliced_plan_views "$FEATURE_DIR" --tested-only || exit 1
 [ -f "$CONTRACT" ] || fail "missing $CONTRACT"
 [ -f "$FEATURE_JSON" ] || fail "missing $FEATURE_JSON"
 if [ "$SLICED_PLAN_LEGACY" -eq 0 ] && [ "$(jq '.features | length' "$FEATURE_JSON")" -eq 0 ]; then
@@ -85,10 +99,10 @@ HEADER='| Test ID | Covers AC | Test layer | Test file and method | Shared scena
 grep -Fq "$HEADER" <<< "$acceptance_section" \
   || fail "test-plan.md must use the acceptance table with Test file and method, Shared scenario(s), and Exact command columns"
 
-if [ -n "$SLICE_ID" ]; then
-  jq -e --arg id "$SLICE_ID" 'any(.features[]?; .id == $id)' "$FEATURE_JSON" >/dev/null 2>&1 \
-    || fail "slice $SLICE_ID has no tests (summary.md '## Slice $SLICE_ID' needs a '### Tests' table; legacy: feature_list.json)"
-fi
+for slice_id in $SLICE_IDS; do
+  jq -e --arg id "$slice_id" 'any(.features[]?; .id == $id)' "$FEATURE_JSON" >/dev/null 2>&1 \
+    || fail "slice $slice_id has no tests (summary.md '## Slice $slice_id' needs a '### Tests' table; legacy: feature_list.json)"
+done
 
 # Fields are split on a unit separator: tabs would collapse empty cells and shift the columns.
 rows=$(
@@ -117,14 +131,17 @@ TAGGED=0
 python3 "$SCRIPT_DIR/lib/test_tags.py" tagged "$FEATURE_DIR" && TAGGED=1
 seen_ids=""
 checked=0
+checked_slices=""
+missing_evidence=0
 while IFS=$'\037' read -r test_id covers_ac test_layer test_target scenarios setup assertions command; do
   [ -n "$test_id" ] || continue
 
   owner=$(printf '%s' "$test_id" | sed -n 's/^TC-\(US-[0-9][0-9]*\)-.*/\1/p')
   [ -n "$owner" ] || fail "$test_id must use the TC-US-N-* naming convention"
-  if [ -n "$SLICE_ID" ] && [ "$owner" != "$SLICE_ID" ]; then
-    continue
-  fi
+  case " ${SLICE_IDS:-$owner} " in
+    *" $owner "*) ;;
+    *) continue ;;
+  esac
 
   [ "$TAGGED" -eq 0 ] || [ -n "$test_target" ] \
     || fail "$test_id: no test is tagged $covers_ac in its layer (add the criterion tag in a comment above the test)"
@@ -209,7 +226,6 @@ EOF
       | select(type == "object" and .test_id == $test_id and .exit_status == 0)
       | .executed_command // empty
     ' "$FEATURE_JSON")
-    [ -n "$evidence_commands" ] || fail "$test_id has no successful evidence in feature_list.json"
     evidence_targets_suite=0
     while IFS= read -r evidence_command; do
       [ -n "$evidence_command" ] || continue
@@ -219,14 +235,28 @@ EOF
     done <<EOF
 $evidence_commands
 EOF
-    [ "$evidence_targets_suite" -eq 1 ] \
-      || fail "$test_id has no successful evidence command scoped to $suite"
+    if [ "$evidence_targets_suite" -eq 0 ]; then
+      missing_evidence=$((missing_evidence + 1))
+      if [ -n "$evidence_commands" ]; then
+        echo "FAIL: $test_id has no successful evidence command scoped to $suite ($test_method)" >&2
+      else
+        echo "FAIL: $test_id has no successful evidence ($suite $test_method)" >&2
+      fi
+    fi
   fi
 
   checked=$((checked + 1))
+  checked_slices="$checked_slices $owner"
 done <<EOF
 $rows
 EOF
 
 [ "$checked" -gt 0 ] || fail "no acceptance Test ID rows match the requested scope"
+for slice_id in $SLICE_IDS; do
+  case "$checked_slices " in
+    *" $slice_id "*) ;;
+    *) fail "no acceptance Test ID rows match the requested scope: $slice_id" ;;
+  esac
+done
+[ "$missing_evidence" -eq 0 ] || fail "$missing_evidence acceptance test row(s) have no successful evidence"
 echo "PASS: $checked acceptance test row(s) have valid traceability in $MODE mode."

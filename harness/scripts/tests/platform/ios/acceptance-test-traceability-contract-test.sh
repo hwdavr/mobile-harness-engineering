@@ -111,6 +111,32 @@ mv "$FEATURE_DIR/feature_list.tmp" "$FEATURE_DIR/feature_list.json"
 expect_failure "has no successful evidence command scoped to FixtureIntegrationTest" \
   bash "$VALIDATOR" .scratch/2026-09-01-fixture --evaluate
 
+# A later slice checks the earlier slices again, and one run lists every test without evidence.
+write_two_slices() {
+  local row
+  write_fixture
+  jq '.features += [.features[0] | .id = "US-2" | .acceptance_test_ids = ["TC-US-2-01"] | .evidence[0].test_id = "TC-US-2-01"]' \
+    "$FEATURE_DIR/feature_list.json" > "$FEATURE_DIR/feature_list.tmp"
+  mv "$FEATURE_DIR/feature_list.tmp" "$FEATURE_DIR/feature_list.json"
+  row=$(grep '^| TC-US-1-01' "$FEATURE_DIR/test-plan.md")
+  printf '%s\n' "${row//US-1-01/US-2-01}" >> "$FEATURE_DIR/test-plan.md"
+}
+drop_evidence() {
+  jq --arg id "$1" '(.features[] | select(.id == $id) | .evidence) = []' "$FEATURE_DIR/feature_list.json" \
+    > "$FEATURE_DIR/feature_list.tmp"
+  mv "$FEATURE_DIR/feature_list.tmp" "$FEATURE_DIR/feature_list.json"
+}
+write_two_slices
+HARNESS_PROJECT_ROOT="$FIXTURE_ROOT" bash "$VALIDATOR" .scratch/2026-09-01-fixture --evaluate US-2 US-1
+expect_failure "slice US-3 has no tests" bash "$VALIDATOR" .scratch/2026-09-01-fixture --evaluate US-2 US-3
+drop_evidence US-1
+HARNESS_PROJECT_ROOT="$FIXTURE_ROOT" bash "$VALIDATOR" .scratch/2026-09-01-fixture --evaluate US-2
+expect_failure "TC-US-1-01 has no successful evidence" bash "$VALIDATOR" .scratch/2026-09-01-fixture --evaluate US-2 US-1
+drop_evidence US-2
+for missing in TC-US-1-01 TC-US-2-01 "2 acceptance test row(s) have no successful evidence"; do
+  expect_failure "$missing" bash "$VALIDATOR" .scratch/2026-09-01-fixture --evaluate
+done
+
 # Rendered rich-text evidence regression: a state-only mark assertion must not
 # satisfy an acceptance row that claims visible text styling.
 write_rendered_fixture() {

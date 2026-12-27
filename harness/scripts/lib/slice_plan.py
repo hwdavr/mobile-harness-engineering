@@ -29,7 +29,10 @@ rendered. Views are generated: edit the owning file named above, never the view.
   slice_plan.py test-plan <workspace> [--tested-only]
   slice_plan.py status    <workspace>
   slice_plan.py check     <workspace> [--planning]
+  slice_plan.py recorded-tests <workspace> --output <dir>
 
+recorded-tests writes the test sources a finished feature is checked against into <dir> and prints
+their app commit; it prints nothing when the current source applies (see finished_commit).
 --tested-only limits a view to slices whose summary section already has a Tests table.
 """
 
@@ -39,6 +42,7 @@ import argparse
 import json
 import os
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -48,6 +52,7 @@ import harness_platform  # noqa: E402
 import stage_progress as sp  # noqa: E402
 import test_tags  # noqa: E402
 import spec_change  # noqa: E402
+from slice_commits import manifest_path  # noqa: E402
 
 PLATFORMS = ("android", "ios")
 SLICE_COLUMNS = ["Slice", "Title", "Priority", "Depends on", "Independent test", "Affects UI",
@@ -265,6 +270,36 @@ def status(ws: Path, sid: str) -> str:
     if "" in done or platforms <= done:
         return "passing"
     return "in_progress"
+
+
+def finished_commit(ws: Path, plat: str, app_root) -> str | None:
+    """The app commit a finished feature's evidence is about: its newest slice commit on the platform.
+
+    Later features add and move tests, and those are not this feature's evidence. None, so the current
+    source is checked, while work is open (a slice is not passing, or a slice stage or a fix pass was
+    recorded after the last slice closed) and when the slice commits are not one line of the
+    checkout's history.
+    """
+    if is_legacy(ws) or any(status(ws, _strip(r["Slice"])) != "passing" for r in slices(ws)):
+        return None
+    receipts = sp.read_receipts(ws)
+    closed = max(i for i, r in enumerate(receipts) if r["stage"] == "Update State")
+    if any(r.get("scope") == sp.FIX_SCOPE for r in receipts) or any(
+            STORY.match(r.get("scope") or "") and r["stage"] not in ("Clean Exit", "Install App To Device")
+            for r in receipts[closed + 1:]):
+        return None
+
+    def contains(newer: str, older: str) -> bool:
+        return subprocess.run(["git", "-C", str(app_root), "merge-base", "--is-ancestor", older, newer],
+                              capture_output=True).returncode == 0
+
+    commits = []
+    for row in slices(ws):
+        record = manifest_path(ws, _strip(row["Slice"]))
+        entry = json.loads(record.read_text(encoding="utf-8")).get(plat) if record.is_file() else None
+        if entry and entry.get("commit"):
+            commits.append(entry["commit"])
+    return next((c for c in commits if contains("HEAD", c) and all(contains(c, other) for other in commits)), None)
 
 
 # --- views ----------------------------------------------------------------------------
@@ -597,10 +632,11 @@ def check(ws: Path, planning: bool = False) -> list[str]:
 
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("view", choices=("features", "test-plan", "status", "check", "matrix"))
+    ap.add_argument("view", choices=("features", "test-plan", "status", "check", "matrix", "recorded-tests"))
     ap.add_argument("workspace")
     ap.add_argument("--tested-only", action="store_true")
     ap.add_argument("--planning", action="store_true")
+    ap.add_argument("--output", help="recorded-tests: directory to write the test sources to")
     args = ap.parse_args(argv)
     ws = Path(args.workspace).resolve()
     try:
@@ -610,6 +646,15 @@ def main(argv: list[str]) -> int:
             sys.stdout.write(test_plan(ws, tested_only=True))
         elif args.view == "matrix":
             sys.stdout.write(capability_matrix(ws))
+        elif args.view == "recorded-tests":
+            plat = os.environ.get("HARNESS_PLATFORM", "")
+            if not args.output or plat not in harness_platform.PLATFORMS:
+                ap.error("recorded-tests needs --output and a platform (HARNESS_PLATFORM)")
+            adapter = harness_platform.load(plat)
+            root = os.environ.get("HARNESS_PROJECT_ROOT") or adapter.APP_ROOT
+            commit = finished_commit(ws, plat, root)
+            if commit and test_tags.extract_tests(adapter, root, commit, args.output):
+                print(commit)
         elif args.view == "status":
             for row in slices(ws):
                 sid = _strip(row["Slice"])

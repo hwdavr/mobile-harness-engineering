@@ -12,7 +12,8 @@ the output lists every failure):
      since a gate → rerun that gate and every gate after it.
   2. Every acceptance row of the slice's Tests table has successful evidence scoped to its test suite
      in the slice's Test Evidence table in summary.md (legacy: feature_list.json)
-     (`check-acceptance-test-traceability.sh --evaluate`).
+     (`check-acceptance-test-traceability.sh --evaluate`), and so has every row of the slices that
+     already passed on the platform: this slice may have added or moved tests that prove them.
   3. Real platform boundary evidence for any boundary test the slice owns
      (`check-platform-evidence.sh --evaluate --slice`; it passes non-owners and non-platform features).
   4. When the slice owns the visual verification (Slices table, legacy `requires_visual_verification`), an approved conformance review for every
@@ -69,8 +70,16 @@ def run(cmd: list[str], cwd: Path) -> str | None:
         return f"{' '.join(cmd)} → {exc}"
     if res.returncode == 0:
         return None
-    tail = "\n".join((res.stdout + res.stderr).strip().splitlines()[-TAIL:])
-    return f"{' '.join(cmd)} → exit {res.returncode}\n{tail}"
+    lines = (res.stdout + res.stderr).strip().splitlines()
+    failures = [line for line in lines if line.startswith("FAIL")]
+    shown = failures if len(failures) > TAIL else lines[-TAIL:]
+    return "\n".join([f"{' '.join(cmd)} → exit {res.returncode}", *shown])
+
+
+def passed_slices(ws: Path, features: list[dict], slice_id: str, platform: str) -> list[str]:
+    """The other slices that are passing and were tested on this platform."""
+    tested = {r.get("scope") for r in sp.read_receipts(ws) if r["stage"] == "Test" and r.get("platform") == platform}
+    return [f["id"] for f in features if f["id"] != slice_id and f["id"] in tested and f.get("status") == "passing"]
 
 
 def main(argv: list[str]) -> int:
@@ -98,7 +107,8 @@ def main(argv: list[str]) -> int:
     root, p, ws_arg = ws.parent.parent, ["--platform", args.platform], str(ws)
     problems = fresh_gate_problems(ws, args.slice_id, args.platform)
     problems.append(run(["bash", str(SCRIPTS / "check-acceptance-test-traceability.sh"), *p, ws_arg,
-                         "--evaluate", args.slice_id], root))
+                         "--evaluate", args.slice_id,
+                         *passed_slices(ws, features, args.slice_id, args.platform)], root))
     problems.append(run(["bash", str(SCRIPTS / "check-platform-evidence.sh"), *p, ws_arg, "--evaluate",
                          "--slice", args.slice_id], root))
     if entry.get("requires_visual_verification") is True:
