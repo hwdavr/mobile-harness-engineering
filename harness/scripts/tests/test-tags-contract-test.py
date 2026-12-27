@@ -3,7 +3,8 @@
 
 Covers, for Android and iOS: tag scanning, ran-and-passed results, the quick-change record (no test
 names in plans; every AC has a tagged, passing test), the UI conformance review (state tags, approval
-tied to the image), bug-fix rows, sliced-lane rows, and that older workspaces keep their tables.
+tied to the image), bug-fix rows, sliced-lane rows, the source a finished feature is checked against, and
+that older workspaces keep their tables.
 """
 import contextlib
 import hashlib
@@ -460,9 +461,9 @@ def test_bug_gates(base: Path, roots: dict) -> None:
     expect_failure(lambda: gate("bug-reproduction"), "is tagged repro:fix-share-crash")
 
 
-def test_slice_gates(base: Path, roots: dict) -> None:
-    """The sliced-lane traceability gate resolves rows without test names, and rejects an untagged AC."""
-    root = base / "sliced"
+def sliced_workspace(root: Path) -> tuple[Path, Path]:
+    """A one-slice workspace with evidence for its test; returns (test source, workspace)."""
+    import slice_plan
     source = write(root / "app/src/test/java/a/PinTest.kt", KOTLIN)
     workspace = root / ".scratch" / "2026-12-10-pins"
     rows = "\n".join(f"| {rule} | x.md | {decision} | t | e |" for rule, decision in (
@@ -508,18 +509,29 @@ def test_slice_gates(base: Path, roots: dict) -> None:
 - **Platform-bound**: No — local only
 """)
     write(workspace / "tasks.md", "# Tasks\n\n## US-1 — Pin\n\n- [ ] T001 [IMPL] Notes can be pinned (AC-010)\n")
-    import slice_plan
     write(workspace / "summary.md", "# Summary\n\n## Slice US-1\n\n### Tests\n\n"
           f"{slice_plan.TAGGED_ACCEPTANCE_HEADER}\n|---|---|---|---|---|---|\n"
           "| TC-US-1-01 | notes#AC-010 | JVM | N/A — no API | Given a note | Assert pinned |\n\n"
           "### Test Evidence\n\n| Test ID | Executed command | Exit status | Result |\n|---|---|---|---|\n"
           '| TC-US-1-01 | `./gradlew testDebugUnitTest --tests "a.PinTest"` | 0 | 1 passed |\n')
+    return source, workspace
+
+
+def traceability(root: Path, workspace: Path, *mode: str) -> tuple[int, str]:
+    done = subprocess.run(["bash", str(SCRIPTS / "check-acceptance-test-traceability.sh"), "--platform",
+                           "android", str(workspace), *mode], capture_output=True, text=True,
+                          env={**os.environ, "HARNESS_PROJECT_ROOT": str(root)})
+    return done.returncode, done.stdout + done.stderr
+
+
+def test_slice_gates(base: Path, roots: dict) -> None:
+    """The sliced-lane traceability gate resolves rows without test names, and rejects an untagged AC."""
+    root = base / "sliced"
+    source, workspace = sliced_workspace(root)
 
     def gate(*mode):
-        done = subprocess.run(["bash", str(SCRIPTS / "check-acceptance-test-traceability.sh"), "--platform",
-                               "android", str(workspace), *mode], capture_output=True, text=True,
-                              env={**os.environ, "HARNESS_PROJECT_ROOT": str(root)})
-        return "" if done.returncode == 0 else done.stdout + done.stderr
+        code, output = traceability(root, workspace, *mode)
+        return "" if code == 0 else output
 
     for mode in (("--planning",), ("--test", "US-1"), ("--evaluate", "US-1")):
         expect(gate(*mode) == "", f"{mode}: tagged slice rows were rejected: {gate(*mode)}")
@@ -539,13 +551,75 @@ def test_slice_gates(base: Path, roots: dict) -> None:
     expect(gate("--evaluate", "US-1") == "", f"refactor criterion was rejected: {gate('--evaluate', 'US-1')}")
 
 
+def test_finished_feature(base: Path, roots: dict) -> None:
+    """A finished feature is checked against the app commit its slices recorded; open work never is."""
+    import slice_plan
+    root = base / "finished"
+    source, workspace = sliced_workspace(root)
+    receipts = workspace / "evidence/stage-receipts.jsonl"
+    record = workspace / "evidence/commits/US-1.json"
+
+    def git(*args):
+        return subprocess.run(["git", "-C", str(root), "-c", "user.name=t", "-c", "user.email=t@example.com", *args],
+                              check=True, capture_output=True, text=True).stdout.strip()
+
+    def commit(message):
+        git("add", "app")
+        git("commit", "-qm", message)
+        return git("rev-parse", "HEAD")
+
+    def receive(*rows):
+        write(receipts, "".join(json.dumps({"time": "2026-12-11T10:00:00+08:00", "stage": stage, "scope": scope,
+                                            "platform": platform, "status": "complete"}) + "\n"
+                                for stage, scope, platform in rows))
+
+    closed = (("Test", "US-1", "android"), ("Update State", "US-1", ""), ("Clean Exit", "US-1", ""))
+    git("init", "-q")
+    built = commit("slice")
+    later = write(source.with_name("LaterPinTest.kt"), KOTLIN.replace("class PinTest", "class LaterPinTest"))
+    later_commit = commit("a later feature tests the same criterion")
+    write(record, json.dumps({"android": {"commit": built}}))
+    receive(*closed)
+    missing = "no successful evidence command scoped to LaterPinTest"
+
+    code, output = traceability(root, workspace, "--evaluate")
+    expect(code == 0 and built[:7] in output, f"a later feature's test was asked of a finished one: {output}")
+    expect_failure(lambda: traceability(root, workspace, "--evaluate", "US-1")[1], missing)
+    for reopened in (("Implement", "US-1", "android"), ("Fix Orient", "fix", "")):
+        receive(*closed, reopened)
+        expect_failure(lambda: traceability(root, workspace, "--evaluate")[1], missing)
+    receive(closed[0])
+    expect_failure(lambda: traceability(root, workspace, "--evaluate")[1], missing)
+    receive(*closed)
+    write(record, json.dumps({"android": {"commit": later_commit}}))
+    expect_failure(lambda: traceability(root, workspace, "--evaluate")[1], missing)
+    write(record, json.dumps({"android": {"commit": "0" * 40}}))
+    expect_failure(lambda: traceability(root, workspace, "--evaluate")[1], missing)
+
+    # The newest slice commit holds every slice, whatever order the slices were built in.
+    plan = workspace / "implementation-plan.md"
+    row = "| US-1 | Pin | 1 | none | Pin a note | No | No | No | Same screen |"
+    write(plan, plan.read_text().replace(row, row + "\n" + row.replace("US-1", "US-2")))
+    receive(*closed, *((stage, "US-2", platform) for stage, _, platform in closed))
+    for first, second in ((built, later_commit), (later_commit, built)):
+        write(record, json.dumps({"android": {"commit": first}}))
+        write(record.with_name("US-2.json"), json.dumps({"android": {"commit": second}}))
+        expect(slice_plan.finished_commit(workspace, "android", root) == later_commit, "the newest commit was not used")
+    expect(slice_plan.finished_commit(workspace, "ios", root) is None, "a platform without commits has no recorded source")
+    git("checkout", "-q", "-b", "side", built)
+    write(later, KOTLIN)
+    write(record, json.dumps({"android": {"commit": commit("side")}}))
+    write(record.with_name("US-2.json"), json.dumps({"android": {"commit": later_commit}}))
+    expect(slice_plan.finished_commit(workspace, "android", root) is None, "slices on separate histories have no one source")
+
+
 def main() -> int:
     with tempfile.TemporaryDirectory(prefix="test-tags-contract.") as folder:
         base = Path(folder).resolve()
         roots = app_roots(base / "apps")
         for test in (test_scan_and_results, test_quick_change, test_conformance_review, test_keyboard_tags,
                      test_capture_helper_from_own_file, test_bug_rows, test_bug_gates, test_slice_rows,
-                     test_slice_gates):
+                     test_slice_gates, test_finished_feature):
             test(base, roots)
             print(f"ok {test.__name__}")
     print("PASS: test tag contract")

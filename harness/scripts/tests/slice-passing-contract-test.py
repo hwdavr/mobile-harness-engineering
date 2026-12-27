@@ -4,7 +4,8 @@
 Invariant: a slice may be set to `passing` only when its Implement, Test and Code Quality Fix exit
 gates were all recorded on the app's current source and every evidence checker it owns exits 0. The
 slice is built in any order, so a stale or missing exit-gate receipt, or any failing checker, is never a
-pass, and every check runs so the output lists every failure.
+pass, and every check runs so the output lists every failure. The evidence of slices that already
+passed on the platform is checked again, because a later slice can add or move their tests.
 
 The three evidence checkers are stubs that log their arguments, so the test needs no app or device.
 """
@@ -24,7 +25,8 @@ CHECKERS = ("check-acceptance-test-traceability.sh", "check-platform-evidence.sh
             "check-visual-evidence-contract.sh")
 STUB = r'''#!/bin/sh
 echo "$(basename "$0") $*" >> "$STUB_LOG"
-case " $STUB_FAIL " in *" $(basename "$0") "*) echo "FAIL: TC-US-1-01 has no successful evidence"; exit 1;; esac
+case " $STUB_FAIL " in *" $(basename "$0") "*) for i in $(seq ${STUB_ROWS:-1}); do
+  echo "FAIL: TC-US-1-0$i has no successful evidence"; done; exit 1;; esac
 echo "PASS"
 '''
 
@@ -55,9 +57,9 @@ class SlicePassingTest(unittest.TestCase):
     def tearDown(self):
         self.temp.cleanup()
 
-    def features(self, visual):
-        rows = [{"id": f"US-{i + 1}", "status": "failing", "requires_visual_verification": v}
-                for i, v in enumerate(visual)]
+    def features(self, visual, passing=()):
+        rows = [{"id": f"US-{i + 1}", "status": "passing" if f"US-{i + 1}" in passing else "failing",
+                 "requires_visual_verification": v} for i, v in enumerate(visual)]
         (self.ws / "feature_list.json").write_text(json.dumps({"features": rows}))
 
     def record(self, stage, slice_id="US-1"):
@@ -92,6 +94,7 @@ class SlicePassingTest(unittest.TestCase):
                            cwd=self.root, text=True, capture_output=True, env={**self.env, **env})
         calls = self.log.read_text().splitlines() if self.log.is_file() else []
         self.log.unlink(missing_ok=True)
+        self.traceability = next((c for c in calls if c.startswith(CHECKERS[0])), "")
         return r.returncode, r.stdout + r.stderr, [c.split()[0] for c in calls]
 
     def test_fresh_test_and_passing_checkers_pass(self):
@@ -163,6 +166,27 @@ class SlicePassingTest(unittest.TestCase):
         self.assertIn("check-platform-evidence.sh --platform android", out)
         self.assertIn("TC-US-1-01 has no successful evidence", out)
         self.assertEqual(out.count("→ exit 1"), 2, "every failing checker is listed")
+        _, out, _ = self.check(STUB_FAIL=CHECKERS[0], STUB_ROWS="40")
+        self.assertEqual(out.count("has no successful evidence"), 40, "every missing row is listed")
+
+    def test_slices_that_already_passed_are_checked_again(self):
+        self.features([False, False, True], passing=("US-1", "US-2"))
+        for slice_id in ("US-1", "US-2", "US-3"):
+            self.record_test(slice_id)
+        code, out, calls = self.check("US-3")
+        self.assertEqual((code, calls), (0, list(CHECKERS)), out)
+        self.assertTrue(self.traceability.endswith("--evaluate US-3 US-1 US-2"), self.traceability)
+        code, out, _ = self.check("US-3", STUB_FAIL=CHECKERS[0])
+        self.assertEqual(code, 1, "missing evidence of an earlier slice blocks the later one")
+
+    def test_only_slices_that_passed_on_this_platform_are_checked_again(self):
+        # US-1 is still open and US-2 has no tests on this platform.
+        self.features([False, False, True], passing=("US-2",))
+        self.record_test("US-1")
+        self.record_test("US-3")
+        code, out, _ = self.check("US-3")
+        self.assertEqual(code, 0, out)
+        self.assertTrue(self.traceability.endswith("--evaluate US-3"), self.traceability)
 
     def test_unknown_slice_is_a_usage_error(self):
         code, out, calls = self.check("US-9")

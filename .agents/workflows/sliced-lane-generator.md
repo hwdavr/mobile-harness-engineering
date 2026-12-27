@@ -170,7 +170,7 @@ it passes. A code change after any gate makes it and every later gate stale, and
 ### Stage 6 — Update State
 
 > [!IMPORTANT]
-> **Strict Verification Gate**: the slice passes only when `python3 harness/scripts/check-slice-passing.py --platform <android|ios> "$FEATURE_DIR" "$FEATURE_ID"` exits `0` on every affected platform. A failing acceptance test gets up to 3 fix retries; unresolved after 3 → record `--stage "Update State" --blocked "<reason>"`.
+> **Strict Verification Gate**: the slice passes only when `python3 harness/scripts/check-slice-passing.py --platform <android|ios> "$FEATURE_DIR" "$FEATURE_ID"` exits `0` on every affected platform. It also rechecks every slice that already passed: when this slice adds or moves a test for an earlier slice, run it and record it in that slice's `### Test Evidence`. A failing acceptance test gets up to 3 fix retries; unresolved after 3 → record `--stage "Update State" --blocked "<reason>"`.
 
 1. Commit each affected app repository with `python3 harness/scripts/commit-slice.py "$FEATURE_DIR"
    --slice "$FEATURE_ID" --repository <android|ios> --message "feat(<area>): <description>" --path <file>...`

@@ -142,6 +142,21 @@ def _git(repo: Path, *args: str) -> bytes | None:
     return done.stdout if done.returncode == 0 else None
 
 
+def extract_tests(adapter, project_root, commit: str, folder) -> bool:
+    """Write the app's test sources at a commit into folder; False when this clone cannot read them."""
+    paths = [path for path in adapter.TEST_TAGS.ROOTS
+             if _git(project_root, "cat-file", "-e", f"{commit}:{path}") is not None]
+    archive = _git(project_root, "archive", commit, "--", *paths) if paths else None
+    if archive is None:
+        return False
+    with tarfile.open(fileobj=io.BytesIO(archive)) as bundle:
+        # Only test sources are read; apps also link shared fixtures from outside their own tree.
+        sources = [item for item in bundle.getmembers()
+                   if item.isfile() and item.name.endswith(adapter.TEST_TAGS.SUFFIX)]
+        bundle.extractall(folder, members=sources, filter="data")
+    return True
+
+
 @contextmanager
 def recorded_sources(adapter, workspace, project_root):
     """The app tree whose tagged tests a workspace's saved results must cover.
@@ -154,24 +169,14 @@ def recorded_sources(adapter, workspace, project_root):
     workspace, root = Path(workspace).resolve(), Path(project_root).resolve()
     top = _git(workspace, "rev-parse", "--show-toplevel")
     repo = Path(top.decode().strip()).resolve() if top else None
-    archive = None
+    pinned = ""
     if repo and repo in root.parents and _git(workspace, "status", "--porcelain", "--", ".") == b"":
         commit = (_git(workspace, "log", "-1", "--format=%H", "--", ".") or b"").decode().strip()
         entry = (_git(repo, "ls-tree", commit, "--", root.relative_to(repo).as_posix()) or b"").split() if commit else []
         if entry[:2] == [b"160000", b"commit"]:
             pinned = entry[2].decode()
-            paths = [path for path in adapter.TEST_TAGS.ROOTS if _git(root, "cat-file", "-e", f"{pinned}:{path}") is not None]
-            archive = _git(root, "archive", pinned, "--", *paths) if paths else None
-    if archive is None:
-        yield root
-        return
     with tempfile.TemporaryDirectory(prefix="recorded-sources.") as folder:
-        with tarfile.open(fileobj=io.BytesIO(archive)) as bundle:
-            # Only test sources are read; apps also link shared fixtures from outside their own tree.
-            sources = [item for item in bundle.getmembers()
-                       if item.isfile() and item.name.endswith(adapter.TEST_TAGS.SUFFIX)]
-            bundle.extractall(folder, members=sources, filter="data")
-        yield Path(folder)
+        yield Path(folder) if pinned and extract_tests(adapter, root, pinned, folder) else root
 
 
 def find(tests: list[Test], tag: str) -> list[Test]:
