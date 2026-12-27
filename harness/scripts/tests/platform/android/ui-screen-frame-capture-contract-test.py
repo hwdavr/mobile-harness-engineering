@@ -116,6 +116,37 @@ class ScreenFrameCaptureTest(unittest.TestCase):
                     helpers=SCRIM_FRAME)
         self.run_check(controls="Share bottom sheet; results")
 
+    def device(self, activity="MainActivity", shot="uiAutomation.takeScreenshot()", extra=""):
+        """A device capture whose activity rule sits in a base class in another file."""
+        folder = self.root / "app/src/androidTest/java/example/roborazzi"
+        folder.mkdir(parents=True)
+        (self.root / "app/src/main/AndroidManifest.xml").write_text(
+            '<manifest><application><activity android:exported="true" android:name=".MainActivity"/>'
+            '</application></manifest>\n')
+        (folder.parent / "SheetScreens.kt").write_text(
+            f"open class SheetScreens {{\n    val compose = createAndroidComposeRule<{activity}>()\n{extra}}}\n")
+        (folder / "ShareReviewCaptureTest.kt").write_text(
+            "class ShareReviewCaptureTest : SheetScreens() {\n    @Test\n    fun keyboard() {\n        keep()\n    }\n"
+            f"    private fun keep() {{\n        instrumentation.{shot}\n    }}\n}}\n")
+        return CHECK.validate_screen_frame_capture(
+            self.root, "app/src/androidTest/java/example/roborazzi/ShareReviewCaptureTest.kt#keyboard",
+            "share-keyboard", "Share bottom sheet; keyboard")
+
+    def test_device_capture_of_the_launched_app_passes(self):
+        self.device()
+
+    def test_device_capture_of_a_test_activity_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "renders no production screen"):
+            self.device(activity="ComponentActivity")
+
+    def test_device_capture_that_replaces_the_app_content_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "renders no production screen"):
+            self.device(extra="    fun show() { compose.setContent { Chip() } }\n")
+
+    def test_device_capture_of_one_node_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "renders no production screen"):
+            self.device(shot="onRoot().captureToImage()")
+
     def test_placeholder_file_without_the_method_keeps_existing_behavior(self):
         (self.root / REVIEW).write_text("class ShareReviewCaptureTest\n")
         self.run_check()

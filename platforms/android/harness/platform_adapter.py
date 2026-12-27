@@ -612,9 +612,54 @@ class UI_CONTRACT:
                 bodies.setdefault(name, body)
         return bodies
 
+    _LAUNCHED_ACTIVITY = re.compile(r"(?:createAndroidComposeRule<\s*|ActivityScenario\.launch\(\s*)([A-Z][A-Za-z0-9_]*)")
+    _SUPERCLASS = re.compile(r"\bclass\s+[A-Za-z_][A-Za-z0-9_]*[^:{\n]*:\s*([A-Z][A-Za-z0-9_]*)\s*\(")
+
+    @staticmethod
+    def _launches_shipped_activity(project_root, review_path, method):
+        """True when an on-device capture photographs the whole screen of an activity the app ships.
+
+        The file and the test classes it extends must launch an activity declared in the main manifest and never
+        replace its content, and the capture method must reach a whole-screen screenshot.
+        """
+        classes = {}
+        for path in sorted((project_root / "app/src/androidTest").rglob("*.kt")):
+            text = path.read_text(encoding="utf-8")
+            for name in re.findall(r"\bclass\s+([A-Za-z_][A-Za-z0-9_]*)", text):
+                classes.setdefault(name, text)
+        chain = [(project_root / review_path).read_text(encoding="utf-8")]
+        for text in chain:
+            chain.extend(classes[name] for name in UI_CONTRACT._SUPERCLASS.findall(text)
+                         if name in classes and classes[name] not in chain)
+        manifest = project_root / "app/src/main/AndroidManifest.xml"
+        if not manifest.is_file():
+            return False
+        shipped = {name.split(".")[-1] for name in re.findall(
+            r"<activity\b[^>]*?android:name=\"([^\"]+)\"", manifest.read_text(encoding="utf-8"), re.S)}
+        launched = {name for text in chain for name in UI_CONTRACT._LAUNCHED_ACTIVITY.findall(text)}
+        if not launched or not launched <= shipped or any(re.search(r"\bsetContent\s*[({]", text) for text in chain):
+            return False
+        helpers = {}
+        for text in chain:
+            for name, body in UI_CONTRACT._function_bodies(text).items():
+                helpers.setdefault(name, body)
+        pending, seen = [helpers[method]], {method}
+        while pending:
+            body = pending.pop()
+            if re.search(r"\buiAutomation\s*\.\s*takeScreenshot\s*\(", body):
+                return True
+            for name in UI_CONTRACT._CALL.findall(body):
+                if name in helpers and name not in seen:
+                    seen.add(name)
+                    pending.append(helpers[name])
+        return False
+
     @staticmethod
     def screen_frame_capture_error(project_root, review_target, state_id, state_controls):
         """A screen-frame design is a whole screen: its capture must render a production screen.
+
+        An on-device capture (app/src/androidTest) may instead launch a shipped activity and screenshot the whole
+        screen; the system then draws the status bar, insets and scrim, so no review chrome is asked of it.
 
         Applies only when the review file declares the target method, so placeholder files keep the
         existing existence check. Padding a component to the viewport is not a screen.
@@ -623,6 +668,8 @@ class UI_CONTRACT:
         path, _, method = review_target.partition("#")
         bodies = UI_CONTRACT._function_bodies((project_root / path).read_text(encoding="utf-8"))
         if method not in bodies:
+            return None
+        if path.startswith("app/src/androidTest/") and UI_CONTRACT._launches_shipped_activity(project_root, path, method):
             return None
         main_screens = {name for name in UI_CONTRACT._source_functions(project_root, MAIN_SOURCE_DIR)
                         if UI_CONTRACT._SCREEN_NAME.search(name)}
