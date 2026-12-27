@@ -51,3 +51,14 @@ Before making any changes or planning code, gather complete session and git cont
      Stage Progress table. Its **Context Provenance** cites the approved `implementation-plan.md`, `tasks.md`, the selected
      slice, and generated index hashes. Do not repeat Rule Applicability, scope, acceptance
      criteria, or slice metadata.
+8. **Slice Check**: compare the approved plan with the code as it is now, before building. Write the
+   four `### Slice Check` lines of the summary template; each cites a file, criterion, or state, and
+   none repeats the plan.
+   - **Plan still fits**: did an earlier slice or merge change code or an assumption this slice relies
+     on? If the plan no longer fits, stop and amend it.
+   - **Edge cases**: read the slice's criteria against the real code paths. A case the criteria already
+     decide only needs a test; one that needs new behavior is a product decision, so stop and ask.
+   - **Exit readiness**: can every state, device, account, journey, and test result the exit gates need
+     be produced here? Name what cannot, and tell the user before building.
+   - **Invariants**: which `INV-#` of `intent.md` this slice touches. A conflict stops the slice
+     ([Stop and amend](../../workflows/sliced-lane-generator.md#stage-1--orient)).

@@ -109,8 +109,8 @@ When the source requirements include the category below, verify both the success
 | Runtime permissions | Manifest declaration where needed, request launch, grant path, denial/permanent-denial UI, and Settings action if specified. |
 | Asynchronous callbacks / animation | Production completion callback is reachable; tests do not invoke it directly as a substitute for production wiring. |
 | Lifecycle / navigation | Dismiss, mode switch, back navigation, recreation, and cleanup requirements use the real lifecycle or navigation trigger. |
-| Error / retry | Error state, retry trigger, bounded retry behavior, and user-visible recovery result are asserted. |
-| API / data | Every endpoint has success, 4xx, 5xx, malformed payload, and unknown-enum coverage as applicable. |
+| Error / retry | Error state, retry trigger, bounded retry behavior, and user-visible recovery result are asserted. A write covers timeout after the server committed: no duplicate or lost write. |
+| API / data | Every endpoint has success, 4xx, 5xx, offline, timeout, malformed payload, and unknown-enum coverage as applicable. |
 
 ### B5. Coverage and regression review
 

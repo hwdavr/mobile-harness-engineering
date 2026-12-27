@@ -78,6 +78,12 @@ not prove production wiring.
 Treat placeholders, no-op handlers, unreachable branches, stale flags, ignored callback results,
 missing cleanup, and unimplemented completion paths as `REVISION REQUIRED`.
 
+Fill the template's Runtime Hazard Audit. Look for: a `Task` that outlives its owner or retains
+`self`; a swallowed `CancellationError`; a late result written over newer state, including actor state
+changed across an `await`; blocking work on `@MainActor`; state lost at termination; a write replayed
+after a timeout without first reading server state; a SwiftData or `UserDefaults` change without a
+migration test.
+
 ### 5. Review applicable rules
 
 Use the canonical template rows. Automated checker results prove mechanically

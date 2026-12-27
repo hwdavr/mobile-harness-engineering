@@ -81,6 +81,8 @@ non-zero result as a review failure, including pre-existing findings.
 - **If the feature touches the UI**, rerun the conformance review only for states whose appearance changed after the user's recorded approval in `ui_verification.json`, or whose capture is stale: **INVOKE** the `ui-verification` skill via the Skill tool (name: `ui-verification`) for those states. Reading the SKILL.md manually is not a substitute when the Skill tool is available. On-device test commands do not satisfy the visual-comparison gate.
 - Real boundary evidence must exercise the shipped OS API/resource boundary on each affected platform with successful direct-runner output. Fake recognizers, fake callbacks, off-device-only intent tests, and tests that merely instantiate a seam are supplemental and cannot close the finding.
 - If the required runtime, device, model, locale, permission, or service is missing, record the command as failed/blocked and keep the verdict `Revise` or `Block`. Never record a skip, warning, or absent result as evidence of support.
+- **Last, audit every `INV-#`** of `intent.md` over all slices together: the Code Review part's
+  `## Invariant Audit`.
 
 ---
 
