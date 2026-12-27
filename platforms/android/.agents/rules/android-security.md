@@ -132,6 +132,8 @@ For a change marked `SEC: Required`:
    a manifest, Gradle, backup or network rule file run
    `python3 ../harness/scripts/check-release-config.py --platform android`, which blocks any release
    setting that differs from the list the user approved in `harness/release-config.json`.
+   Before a push run `python3 ../harness/scripts/check-secrets.py`, and after a dependency change
+   `python3 ../harness/scripts/check-dependencies.py --platform android`; only the user accepts a finding.
 5. Also run Android Lint, Detekt, Ktlint, and the applicable contract/gate checks.
    Do not suppress a finding, add a baseline, or broaden an exclusion to make a
    security check pass. Fix the root cause or document an explicitly approved

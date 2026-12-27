@@ -31,8 +31,8 @@ Ship with confidence. The goal is not just to deploy — it's to deploy safely, 
 
 ### Security
 
-- [ ] No secrets in code or version control
-- [ ] `npm audit` shows no critical or high vulnerabilities
+- [ ] No secrets in code or version control: `check-secrets.py --history` passes
+- [ ] No critical or high vulnerabilities: `check-dependencies.py` passes for each shipping app
 - [ ] Input validation on all user-facing endpoints
 - [ ] Authentication and authorization checks in place
 - [ ] Security headers configured (CSP, HSTS, etc.)

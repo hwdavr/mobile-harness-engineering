@@ -224,6 +224,33 @@ def release_settings(root, env):
 
 
 # ---------------------------------------------------------------------------------------------
+# Shipped packages (check-dependencies.py)
+# ---------------------------------------------------------------------------------------------
+DEPENDENCY_FILES = r"\.gradle(\.kts)?$|(^|/)libs\.versions\.toml$|^security-exceptions\.json$"
+
+
+def release_dependencies(root, env):
+    """Every package of the release build, transitive ones included. Raises ValueError when Gradle cannot resolve them."""
+    done = subprocess.run(["./gradlew", "-q", ":app:dependencies", "--configuration", "releaseRuntimeClasspath"], cwd=root,
+                          env=env, capture_output=True, text=True)
+    if done.returncode:
+        raise ValueError(f"cannot list the release packages (./gradlew :app:dependencies, exit {done.returncode})")
+    found = set()
+    for line in re.findall(r"^[| ]*[+\\]--- (.+)$", done.stdout, re.M):
+        if line.startswith("project "):
+            continue
+        if line.endswith((" FAILED", " (n)")):
+            raise ValueError(f"Gradle did not resolve {line}")
+        asked, _, used = re.sub(r"( \([*c]\))+$", "", line).partition(" -> ")
+        coordinates = used if ":" in used else ":".join([*asked.split(":")[:2], used or asked.split(":")[-1]])
+        group, name, version = coordinates.split(":")
+        found.add((f"{group}:{name}", version))
+    if not found:
+        raise ValueError("Gradle listed no release packages")
+    return [{"ecosystem": "Maven", "name": name, "version": version} for name, version in sorted(found)]
+
+
+# ---------------------------------------------------------------------------------------------
 # Bug-fix (single lane) acceptance traceability (check-single-lane-traceability.py)
 # ---------------------------------------------------------------------------------------------
 # Android bug-fix rows also pass the rendered-output (span-style) contract.
