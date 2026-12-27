@@ -75,6 +75,11 @@ not prove production wiring.
 Treat placeholders, no-op handlers, unreachable branches, stale flags, ignored callback results,
 missing cleanup, and unimplemented completion paths as `REVISION REQUIRED`.
 
+Fill the template's Runtime Hazard Audit. Look for: work that outlives its scope; a caught
+`CancellationException`; a late result written over newer state; I/O on `Dispatchers.Main`; state lost
+at process death; a write replayed after a timeout without first reading server state; a Room or
+DataStore change without a migration test.
+
 ### 5. Review applicable rules
 
 Use the canonical template rows. Automated checker results prove mechanically

@@ -59,4 +59,45 @@ expect_failure "no '## Slice US-2' section" \
 expect_failure "requires the selected slice id" \
   bash "$STAGE_GATE" sliced-lane-generator orient "$with_summary"
 
-echo "PASS: sliced-lane-generator Stage 1 requires the selected slice's section in summary.md and records Orient."
+# Workspaces dated on or after 2026-12-28 record the Slice Check before Orient passes.
+checked="$FIXTURE_ROOT/.scratch/2026-12-28-slice-check"
+mkdir -p "$checked"
+cp "$with_summary/feature_list.json" "$checked/feature_list.json"
+write_slice_check() {  # $1 = slice section body
+  printf '# Summary\n\n**Status**: x\n\n## Slice US-1\n\n%s\n\n## Slice US-2\n\n### Slice Check\n\n%s\n' "$1" "$FULL_CHECK" \
+    > "$checked/summary.md"
+}
+FULL_CHECK='- **Plan still fits**: Yes — `ShareInviteViewModel.kt` is unchanged since approval
+- **Edge cases**: None uncovered — read against AC-002 and AC-003
+- **Exit readiness**: Ready — every state in UI_contract.md has a fixture
+- **Invariants**: INV-1 — kept by AC-003'
+
+write_slice_check "Context."
+expect_failure "'## Slice US-1' has no '### Slice Check'" \
+  bash "$STAGE_GATE" sliced-lane-generator orient "$checked" US-1
+[ ! -e "$checked/evidence/stage-receipts.jsonl" ] || fail "a failed Slice Check must not record Orient"
+
+for line in "Plan still fits" "Edge cases" "Exit readiness" "Invariants"; do
+  write_slice_check "### Slice Check
+
+$(printf '%s\n' "$FULL_CHECK" | grep -Fv -- "**$line**")"
+  expect_failure "the Slice Check of US-1 has no answer for '$line'" \
+    bash "$STAGE_GATE" sliced-lane-generator orient "$checked" US-1
+  # A template placeholder or an empty value is not an answer.
+  for value in "" " <file, criterion or state>"; do
+    write_slice_check "### Slice Check
+
+$(printf '%s\n' "$FULL_CHECK" | grep -Fv -- "**$line**")
+- **$line**:$value"
+    expect_failure "the Slice Check of US-1 has no answer for '$line'" \
+      bash "$STAGE_GATE" sliced-lane-generator orient "$checked" US-1
+  done
+done
+
+write_slice_check "### Slice Check
+
+$FULL_CHECK"
+bash "$STAGE_GATE" sliced-lane-generator orient "$checked" US-1 >/dev/null ||
+  fail "a complete Slice Check must pass Orient"
+
+echo "PASS: sliced-lane-generator Stage 1 requires the selected slice's section and Slice Check in summary.md and records Orient."

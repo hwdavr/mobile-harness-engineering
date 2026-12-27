@@ -86,6 +86,14 @@ For a behavior change, write one delta per affected capability.
   split or merge stories to change the approval count. Each story becomes one slice.
 - For a rigorous refactor, describe each slice's regression outcome. In `**Requirements**`, cite
   existing `<capability>.md#FR-###` where applicable and use `intent.md#SC-###` for internal outcomes.
+- Write `## Invariants`: what must stay true across every story, whatever the user does or whatever
+  fails. A requirement says what one action does; an invariant says what nothing may break. Logic and
+  UI share the list: "a note is never lost or saved twice" and "the status never says Saved before
+  the server confirms" are both invariants. Keep at most eight, and state the outcome, not the mechanism.
+- For each invariant, walk the failures that could break it: retry, offline, timeout, timeout after
+  the server committed, a late or overlapping response, process death, and upgrade with existing data.
+  Write one `AC-###` scenario per case that applies, never two outcomes in one scenario, and cite them
+  in **Proven by**. That column is the change's failure matrix; do not write a second one.
 - Add **Key Entities** when data is involved and **User Flow and Navigation** when routes or the
   back stack change.
 - Record each product choice and its rejected alternatives under **Product Decisions**.
@@ -134,4 +142,5 @@ required by `PRODUCT-DOCS`.
 - [ ] IDs continue each capability's sequence; every outcome has its own scenario.
 - [ ] `intent.md` declares `**UI scope**` and, when routes change, User Flow and Navigation.
 - [ ] `intent.md` has one or more user stories, each listing its requirements.
+- [ ] `## Invariants` lists each invariant with its scope, criteria, and stories, or `None — <reason>`.
 - [ ] Workspace, `summary.md`, and tracker row exist; the `specify` gate exits 0.

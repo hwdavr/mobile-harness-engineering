@@ -133,6 +133,30 @@ One row per FR, AC, and documented edge case in scope.
 Flag completion paths called only from tests, stale transition flags, ignored callbacks,
 placeholder or no-op branches, and final states with no real production trigger.
 
+## Invariant Audit
+
+Rigorous only: one row per `INV-#` in `intent.md`, over all slices together. Cells cite a test, code
+path, or `N/A — <reason>`; missing evidence is **REVISION REQUIRED**.
+
+| Invariant | Across slices | Restart | Offline | Retry | Result |
+|---|---|---|---|---|---|
+| INV-1 | | | | | PASS / REVISION REQUIRED |
+
+## Runtime Hazard Audit
+
+Rigorous: always. Other independent reviews: when async work, stored data, lifecycle, or build
+settings change. Missing evidence is **REVISION REQUIRED**.
+
+| Hazard | Applies? | Code path checked | Test or evidence | Result |
+|---|---|---|---|---|
+| Overlapping calls, late responses, token refresh | | | | PASS / REVISION REQUIRED / N/A |
+| Retry after an unknown outcome | | | | |
+| Process death, background, resume | | | | |
+| Permission revoked during use | | | | |
+| Cancellation, leaks, main-thread work | | | | |
+| Upgrade with existing data | | | | |
+| Build, dependency, or native library change | | | | |
+
 ## Build & Test Results
 
 Provenance is `Independently executed`, `Recorded`, `Up-to-date`, or `Not run`. Any non-zero

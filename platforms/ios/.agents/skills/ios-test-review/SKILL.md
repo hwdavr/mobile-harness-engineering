@@ -111,8 +111,8 @@ When the source requirements include the category below, verify both the success
 | Runtime permissions | `Info.plist` usage description where needed, authorization request, grant path, denial UI, and Settings action if specified. |
 | Asynchronous tasks / animation | Production completion path is reachable; tests do not invoke completion directly as a substitute for production wiring. |
 | Lifecycle / navigation | Dismiss, sheet presentation, back navigation, view recreation, and cleanup requirements use the real lifecycle or navigation trigger. |
-| Error / retry | Error state, retry trigger, bounded retry behavior, and user-visible recovery result are asserted. |
-| API / data | Every endpoint has success, 4xx, 5xx, malformed payload, and unknown-enum coverage as applicable. |
+| Error / retry | Error state, retry trigger, bounded retry behavior, and user-visible recovery result are asserted. A write covers timeout after the server committed: no duplicate or lost write. |
+| API / data | Every endpoint has success, 4xx, 5xx, offline, timeout, malformed payload, and unknown-enum coverage as applicable. |
 
 ### B5. Coverage and regression review
 

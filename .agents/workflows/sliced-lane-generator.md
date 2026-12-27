@@ -70,9 +70,17 @@ Platform-bound features (`platform_validation.required: true`) read the plan's P
 Matrix. When the index reports `affects_ui: true`, read `UX/design-system/README.md`, `UI_contract.md`, and each
 state's `design/*.layout.json` (`check-ui-contract.py` rejects a stale one); PNG exports are a
 review aid only.
+Answer the four `### Slice Check` lines (`feature-orient`) before anything is built. With no problem
+found, continue without asking.
 Gate: `bash harness/scripts/check-stage-artifacts.sh --platform <android|ios> sliced-lane-generator orient "$FEATURE_DIR" "$FEATURE_ID"`
-(records Orient; it requires the `## Slice $FEATURE_ID` section). On failure record
+(records Orient; it requires the `## Slice $FEATURE_ID` section and its Slice Check). On failure record
 `--stage Orient --blocked "<reason>"`.
+
+**Stop and amend.** From Orient to the exit gates, a slice that cannot keep an `INV-#` of `intent.md`,
+or no longer fits the approved plan, stops: record the current stage (`Implement` during the build)
+`--blocked "<INV-# or plan row>: <conflict>"` and tell the user. The approved artifact is amended and
+re-approved through `feature-specification` (intent, specs) or `implementation-plan` (plan) before the
+slice continues. Never weaken, reword, or work around an invariant in code or tests.
 
 ### Stage 2 — Setup
 

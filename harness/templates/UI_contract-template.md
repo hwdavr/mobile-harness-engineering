@@ -110,7 +110,7 @@ Keyboard behavior is exactly one of:
 
 ### UI-01 — <screen-state>
 
-- Requirements: <FR/AC references in the clarified spec>
+- Requirements: <FR/AC references in the clarified spec, and each UI-scope INV-# of intent.md this state shows>
 - Entry/exit and selected controls: <actions and navigation boundaries>
 - Primary content and deterministic values: <image, canvas, list, document, or other content>
 - State controls: <buttons, menus, labels, selection, disabled/validation/error behavior>
