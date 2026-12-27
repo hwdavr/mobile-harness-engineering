@@ -51,6 +51,11 @@ and visual outcome. List the covered scenarios in State Details and keep their b
 Multiple inputs may reference the same keyboard-closed or dismissed state when that screen is
 visually equivalent. Give distinct visual outcomes their own review reference.
 
+A theme such as Dark that only changes token values is not a distinct visual outcome. Do not draw dark
+frames: record in `UI_contract.md` that those states follow the design system's Dark values. If a role has no
+Dark value, add it to the design system for approval. Draw a dark frame only when the dark screen needs a
+different layout or artwork, or the user asks.
+
 For equivalent Android and iOS states, use one shared state and design reference by default.
 Create platform-specific states only for visible differences, such as a different layout or control; a native keyboard alone is not one. Verify
 the shared state on each affected platform; shared artwork does not replace runtime evidence.

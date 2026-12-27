@@ -54,6 +54,7 @@ class Test:
     cls: str
     method: str
     tags: frozenset
+    selector: str = ""  # the runner's name for the method, when the adapter reads one from the source
 
     @property
     def target(self) -> str:
@@ -121,8 +122,9 @@ def parse(adapter, root: Path, path: Path) -> list[Test]:
             continue
         indent = len(function.group(1))
         owners = [name for level, name in classes if level < indent]
+        selector = rules.selector(lines, index, method) if hasattr(rules, "selector") else ""
         tests.append(Test(path.relative_to(root).as_posix(), package, owners[-1] if owners else path.stem,
-                          method.strip("`"), frozenset(_comment_tags(block))))
+                          method.strip("`"), frozenset(_comment_tags(block)), selector))
     return tests
 
 
