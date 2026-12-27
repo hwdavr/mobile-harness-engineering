@@ -15,6 +15,9 @@ Writing rules:
 - Write one user story per independently deliverable, independently testable change; a change that
   does not split has exactly one story (`US-1`). Each story is one slice. Never split or merge
   stories to steer the approval count.
+- **Invariants** hold logic and UI in one list of at most eight rows. *Scope* is `Logic`, `UI`, or
+  `Logic + UI`; *Proven by* cites `<capability>#AC-###` (a refactor: `intent#SC-###`), at least one of
+  them in this change's scope. When the change has none, replace the table with `None — <reason>`.
 - Mark each open product decision as `[NEEDS CLARIFICATION: <question>]` under Open Questions
   (at most three open at a time). Move each answer to Clarifications; an `Approved` intent has none open.
 - A bug fix that restores already-specified behavior writes no intent; it cites the violated
@@ -63,6 +66,12 @@ Writing rules:
 **Independent Test**: <how this story alone is verified and what value it delivers>
 **Requirements**: <capability>.md#FR-###, <capability>.md#FR-###
 
+## Invariants
+
+| ID | Must always hold | Scope | Proven by | Stories |
+|---|---|---|---|---|
+| INV-1 | <what no action, failure, or timing may break> | Logic + UI | `<capability>#AC-###`, `<capability>#AC-###` | US-1 |
+
 ## Key Entities *(include when data is involved)*
 
 - **<Entity>**: <what it represents, key attributes, relationships>
@@ -109,6 +118,7 @@ None.
 - [ ] No open questions remain here or in `specs/`.
 - [ ] The capability table matches the files in `specs/`.
 - [ ] Every story lists its requirements, and every ADDED/MODIFIED requirement belongs to a story.
+- [ ] Every invariant names its stories and has one scenario per failure case that could break it.
 - [ ] `**UI scope**` says Yes exactly when a screen's appearance or states change.
 - [ ] Success criteria are measurable and technology-agnostic.
 - [ ] Scope and assumptions are explicit; no implementation details.

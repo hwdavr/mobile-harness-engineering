@@ -402,7 +402,7 @@ def ime_runtime(inventory, test_plan, runtime, project_root, workspace=None):
                 fail(UI.IME_TARGET_MESSAGE.format(column=column))
         if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_.]*", item["Production activity"]):
             fail(UI.IME_ENTRY_MESSAGE)
-        check(UI.ime_command_error(item))
+        check(UI.ime_command_error(item, project_root))
         result_ref = Path(item["Result XML"])
         if result_ref.is_absolute() or ".." in result_ref.parts:
             fail("IME Result XML must stay under the project or artifact directory")
@@ -523,7 +523,7 @@ def validate(contract, spec, plan, report, test_plan=None, runtime=False, projec
     verification = {}
     tagged = test_tags.tagged_mode(contract.parent)
     if plan and test_plan and not tagged:
-        verification = verification_targets(test_plan, stages)
+        verification = verification_targets(test_plan, stages, project_root)
     if plan and runtime:
         validate_component_usage(plan, reused_by_stage, project_root)
     if report and tagged:
@@ -532,7 +532,7 @@ def validate(contract, spec, plan, report, test_plan=None, runtime=False, projec
     elif report:
         if not test_plan:
             fail("conformance review validation requires --test-plan")
-        verification = verification or verification_targets(test_plan, stages)
+        verification = verification or verification_targets(test_plan, stages, project_root)
         validate_report(report, rows, verification, runtime, project_root, evidence_root)
     if inventory_only:
         print(f"PASS: {len(states)} UI state(s) defined before Pen design; only design references may be Pending.")
@@ -607,7 +607,7 @@ def validate_component_usage(plan, reused_by_stage, project_root):
                 fail(f"UI state {stage} lists {component}, but no UI file in the plan's Project Structure calls it")
 
 
-def verification_targets(test_plan, stages):
+def verification_targets(test_plan, stages, project_root):
     lines = test_plan.read_text(encoding="utf-8").splitlines()
     heading = f"UI State Verification — {PLATFORM}"
     # The table sits wherever the mode keeps it: intent.md `### UI State Verification` (fast and
@@ -633,7 +633,7 @@ def verification_targets(test_plan, stages):
             if target in seen:
                 fail(f"verification target reused across UI states: {target}")
             seen.add(target)
-            check(UI.target_command_error(stage, target, command))
+            check(UI.target_command_error(stage, target, command, project_root))
         check(UI.structural_runner_error(stage, structural, command))
         targets[stage] = {"review": review, "structural": structural}
     return targets
@@ -673,11 +673,12 @@ def use_platform(platform=None):
     UI = ADAPTER.UI_CONTRACT
 
 
-def validate_screen_frame_capture(project_root, review_target, state_id, state_controls):
+def validate_screen_frame_capture(project_root, review_target, state_id, state_controls, images=None):
     """A screen-frame design is a whole screen; the platform adapter owns what its capture must show."""
     if UI is None:
         use_platform()
-    check(UI.screen_frame_capture_error(project_root, review_target, state_id, state_controls))
+    extra = {"images": images} if images and getattr(UI, "READS_CAPTURE_IMAGE", False) else {}
+    check(UI.screen_frame_capture_error(project_root, review_target, state_id, state_controls, **extra))
 
 
 def validate_report(report, rows, targets, runtime, project_root, evidence_root="evidence/ui", workspace=None):
@@ -746,7 +747,8 @@ def validate_report(report, rows, targets, runtime, project_root, evidence_root=
         if runtime and workspace:
             check(test_tags.result_error(ADAPTER, workspace, PLATFORM, targets[stage]["tests"]))
             if row["Design node role"] == "screen-frame":
-                validate_screen_frame_capture(project_root, targets[stage]["review"], key[1], row["State controls"])
+                validate_screen_frame_capture(project_root, targets[stage]["review"], key[1], row["State controls"],
+                                              (capture, report.parent / row["Design image"]))
         elif runtime:
             for target in (targets[stage]["review"], targets[stage]["structural"]):
                 if not (project_root / target.split("#")[0]).is_file():

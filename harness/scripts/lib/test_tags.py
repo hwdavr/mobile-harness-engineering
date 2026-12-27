@@ -21,9 +21,14 @@ Usage (shell gates):
 
 from __future__ import annotations
 
+import io
 import os
 import re
+import subprocess
 import sys
+import tarfile
+import tempfile
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -49,6 +54,7 @@ class Test:
     cls: str
     method: str
     tags: frozenset
+    selector: str = ""  # the runner's name for the method, when the adapter reads one from the source
 
     @property
     def target(self) -> str:
@@ -116,8 +122,9 @@ def parse(adapter, root: Path, path: Path) -> list[Test]:
             continue
         indent = len(function.group(1))
         owners = [name for level, name in classes if level < indent]
+        selector = rules.selector(lines, index, method) if hasattr(rules, "selector") else ""
         tests.append(Test(path.relative_to(root).as_posix(), package, owners[-1] if owners else path.stem,
-                          method.strip("`"), frozenset(_comment_tags(block))))
+                          method.strip("`"), frozenset(_comment_tags(block)), selector))
     return tests
 
 
@@ -128,6 +135,43 @@ def scan(adapter, project_root) -> list[Test]:
         for path in sorted((root / source_root).rglob(f"*{adapter.TEST_TAGS.SUFFIX}")):
             tests.extend(parse(adapter, root, path))
     return tests
+
+
+def _git(repo: Path, *args: str) -> bytes | None:
+    done = subprocess.run(["git", "-C", str(repo), *args], capture_output=True)
+    return done.stdout if done.returncode == 0 else None
+
+
+@contextmanager
+def recorded_sources(adapter, workspace, project_root):
+    """The app tree whose tagged tests a workspace's saved results must cover.
+
+    A committed, unchanged record is evidence about the app commit pinned when the record was last
+    committed, so tests added, renamed or moved by later changes are not its evidence. Result files are
+    not tracked, hence the record's own commit. Anything else (a record still being closed, a
+    single-repo layout, a commit this clone lacks) is checked against the current tree.
+    """
+    workspace, root = Path(workspace).resolve(), Path(project_root).resolve()
+    top = _git(workspace, "rev-parse", "--show-toplevel")
+    repo = Path(top.decode().strip()).resolve() if top else None
+    archive = None
+    if repo and repo in root.parents and _git(workspace, "status", "--porcelain", "--", ".") == b"":
+        commit = (_git(workspace, "log", "-1", "--format=%H", "--", ".") or b"").decode().strip()
+        entry = (_git(repo, "ls-tree", commit, "--", root.relative_to(repo).as_posix()) or b"").split() if commit else []
+        if entry[:2] == [b"160000", b"commit"]:
+            pinned = entry[2].decode()
+            paths = [path for path in adapter.TEST_TAGS.ROOTS if _git(root, "cat-file", "-e", f"{pinned}:{path}") is not None]
+            archive = _git(root, "archive", pinned, "--", *paths) if paths else None
+    if archive is None:
+        yield root
+        return
+    with tempfile.TemporaryDirectory(prefix="recorded-sources.") as folder:
+        with tarfile.open(fileobj=io.BytesIO(archive)) as bundle:
+            # Only test sources are read; apps also link shared fixtures from outside their own tree.
+            sources = [item for item in bundle.getmembers()
+                       if item.isfile() and item.name.endswith(adapter.TEST_TAGS.SUFFIX)]
+            bundle.extractall(folder, members=sources, filter="data")
+        yield Path(folder)
 
 
 def find(tests: list[Test], tag: str) -> list[Test]:

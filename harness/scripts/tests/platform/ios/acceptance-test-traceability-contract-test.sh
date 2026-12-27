@@ -125,7 +125,7 @@ write_rendered_fixture() {
     '    "acceptance_test_ids": ["TC-US-1-01"],' \
     '    "evidence": [{' \
     '      "test_id": "TC-US-1-01",' \
-    '      "executed_command": "xcodebuild test -project '"${APP_TARGET}"'.xcodeproj -scheme '"${APP_TARGET}"' -only-testing:'"${UNIT_TEST_TARGET}"'/RenderedOutputTest/markedTextIsRendered",' \
+    '      "executed_command": "xcodebuild test -project '"${APP_TARGET}"'.xcodeproj -scheme '"${APP_TARGET}"' -only-testing:'"${UNIT_TEST_TARGET}"'/RenderedOutputTest/markedTextIsRendered()",' \
     '      "exit_status": 0,' \
     '      "result": "Rendered-output fixture passed"' \
     '    }]' \
@@ -140,7 +140,7 @@ write_rendered_fixture() {
     '' \
     '| Test ID | Covers AC | Test layer | Test file and method | Shared scenario(s) | Setup and action | Required assertions | Exact command |' \
     '|---|---|---|---|---|---|---|---|' \
-    '| TC-US-1-01 | AC-US-1-01 | JVM visual | `'"${UNIT_TEST_TARGET}"'/RenderedOutputTest.swift#markedTextIsRendered` | N/A — no API | Render marked text in the deterministic editor fixture. | Following text visibly inherits Bold (span style on the rendered node). | xcodebuild test -project '"${APP_TARGET}"'.xcodeproj -scheme '"${APP_TARGET}"' -only-testing:'"${UNIT_TEST_TARGET}"'/RenderedOutputTest/markedTextIsRendered |' \
+    '| TC-US-1-01 | AC-US-1-01 | JVM visual | `'"${UNIT_TEST_TARGET}"'/RenderedOutputTest.swift#markedTextIsRendered` | N/A — no API | Render marked text in the deterministic editor fixture. | Following text visibly inherits Bold (span style on the rendered node). | xcodebuild test -project '"${APP_TARGET}"'.xcodeproj -scheme '"${APP_TARGET}"' -only-testing:'"${UNIT_TEST_TARGET}"'/RenderedOutputTest/markedTextIsRendered() |' \
     > "$FEATURE_DIR/test-plan.md"
 }
 
@@ -183,7 +183,7 @@ HARNESS_PROJECT_ROOT="$FIXTURE_ROOT" bash "$VALIDATOR" \
 
 # A screenshot-recording run is never acceptance evidence.
 write_rendered_fixture
-sed -i.bak 's#xcodebuild test -project '"${APP_TARGET}"'.xcodeproj -scheme '"${APP_TARGET}"' -only-testing:'"${UNIT_TEST_TARGET}"'/RenderedOutputTest/markedTextIsRendered#SNAPSHOT_RECORD=1 xcodebuild test -project '"${APP_TARGET}"'.xcodeproj -scheme '"${APP_TARGET}"' -only-testing:'"${UNIT_TEST_TARGET}"'/RenderedOutputTest/markedTextIsRendered#' "$FEATURE_DIR/test-plan.md"
+sed -i.bak 's#xcodebuild test -project '"${APP_TARGET}"'.xcodeproj -scheme '"${APP_TARGET}"' -only-testing:'"${UNIT_TEST_TARGET}"'/RenderedOutputTest/markedTextIsRendered()#SNAPSHOT_RECORD=1 xcodebuild test -project '"${APP_TARGET}"'.xcodeproj -scheme '"${APP_TARGET}"' -only-testing:'"${UNIT_TEST_TARGET}"'/RenderedOutputTest/markedTextIsRendered()#' "$FEATURE_DIR/test-plan.md"
 rm -f "$FEATURE_DIR/test-plan.md.bak"
 expect_failure "records a screenshot golden" \
   env HARNESS_PROJECT_ROOT="$FIXTURE_ROOT" bash "$VALIDATOR" .scratch/2026-09-01-fixture --test US-1

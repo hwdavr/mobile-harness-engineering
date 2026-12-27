@@ -844,4 +844,100 @@ printf '%s\n' '{"time":"2026-12-09T10:00:00+00:00","stage":"Update State","statu
 python3 "$SCRIPT_DIR/../record-stage.py" "$FEATURE_DIR" --stage "Test" --slice US-2 --blocked "no emulator" >/dev/null || true
 [ "$(status_of US-2)" = blocked ] || fail_test "a slice with a blocked stage must be blocked"
 
+# ------------------------------------------- invariants, workspaces dated on or after 2026-12-28
+# intent.md owns one list for logic and UI; each row needs a story and an In scope criterion, and a UI
+# row needs a UI_contract.md state that cites it.
+write_slice_layout
+expect_success "a workspace dated before the invariants cutoff must not need an Invariants section"
+
+FEATURE_DIR="$FIXTURE_ROOT/.scratch/2026-12-28-$FEATURE_ID"
+INTENT="$FEATURE_DIR/intent.md"
+LEGACY_DESIGN="$FEATURE_DIR/design.md"
+DELTA="$FEATURE_DIR/specs/note-sharing.md"
+PLAN="$FEATURE_DIR/implementation-plan.md"
+
+write_invariants() {  # $1 = body of ## Invariants (empty = no section)
+  write_slice_layout
+  [ -z "$1" ] || printf '\n## Invariants\n\n%s\n' "$1" >> "$INTENT"
+  write_layout_plan  # re-record the intent.md hash
+  cat > "$FEATURE_DIR/UI_contract.md" <<'MD'
+# UI Contract
+
+## State Details
+
+### UI-01 — shared-users-expired
+
+- Requirements: AC-003, INV-2
+- Entry/exit and selected controls: none
+
+## Planning Handoff
+MD
+}
+invariant_table() {  # $1 = INV-1 row, $2 = INV-2 row
+  printf '%s\n' '| ID | Must always hold | Scope | Proven by | Stories |' '|---|---|---|---|---|' "$1" "$2"
+}
+LOGIC_ROW='| INV-1 | An invitation never outlives its expiry | Logic | `note-sharing#AC-002`, `note-sharing#AC-003` | US-1, US-2 |'
+UI_ROW='| INV-2 | An expired invitation never looks active | Logic + UI | `note-sharing#AC-003` | US-2 |'
+
+write_invariants "$(invariant_table "$LOGIC_ROW" "$UI_ROW")"
+expect_success "validator rejected consistent invariants"
+
+write_invariants "None — the change adds no state that a failure could break"
+replace "$FEATURE_DIR/UI_contract.md" "AC-003, INV-2" "AC-003"
+expect_success "a reasoned None must be accepted"
+
+write_invariants ""
+expect_failure "intent.md needs a '## Invariants' table"
+
+write_invariants "None"
+expect_failure "intent.md needs a '## Invariants' table"
+
+write_invariants "$(invariant_table "${LOGIC_ROW/| US-1, US-2 |/| |}" "$UI_ROW")"
+expect_failure "INV-1 names no user story"
+
+write_invariants "$(invariant_table "${LOGIC_ROW/US-1, US-2/US-9}" "$UI_ROW")"
+expect_failure "INV-1 names US-9, which is not a user story"
+
+write_invariants "$(invariant_table "${LOGIC_ROW/| Logic |/| Backend |}" "$UI_ROW")"
+expect_failure "INV-1 Scope must be 'Logic', 'UI' or 'Logic + UI'"
+
+write_invariants "$(invariant_table "$LOGIC_ROW" "${UI_ROW/INV-2/INV-1}")"
+expect_failure "INV-1 is defined more than once"
+
+write_invariants "$(invariant_table '| INV-1 | <what no action may break> | Logic | `note-sharing#AC-002` | US-1 |' "$UI_ROW")"
+expect_failure "INV-1 does not state what must always hold"
+
+write_invariants "$(invariant_table '| INV-1 | An invitation never outlives its expiry | Logic | review | US-1 |' "$UI_ROW")"
+expect_failure "INV-1 has no In scope criterion"
+
+write_invariants "$(invariant_table '| INV-1 | An invitation never outlives its expiry | Logic | AC-002 | US-1 |' "$UI_ROW")"
+expect_failure "INV-1 must cite each criterion as <capability>#AC-### or intent#SC-###"
+
+write_invariants "$(invariant_table '| INV-1 | An invitation never outlives its expiry | Logic | `note-sharing#AC-002`, `note-sharing#AC-099` | US-1 |' "$UI_ROW")"
+expect_failure "INV-1 cites note-sharing#AC-099, which no listed criterion defines"
+
+# A delivered criterion (AC-001) may support an invariant, but this change must prove it too.
+write_invariants "$(invariant_table "${LOGIC_ROW/note-sharing#AC-002/note-sharing#AC-001}" "$UI_ROW")"
+expect_success "a delivered criterion may be cited beside an In scope one"
+write_invariants "$(invariant_table '| INV-1 | An invitation never outlives its expiry | Logic | `note-sharing#AC-001` | US-1 |' "$UI_ROW")"
+expect_failure "INV-1 has no In scope criterion"
+
+write_invariants "$(invariant_table '| INV-1 | An invitation never outlives its expiry | Logic | `note-sharing#AC-002` | US-1 |' "$UI_ROW")"
+replace "$PLAN" '| AC-002 | `note-sharing.md` | Row shows expiry | US-1 | JVM integration | In scope |' \
+  '| AC-002 | `note-sharing.md` | Row shows expiry | US-1 | JVM integration | Out of scope — later |'
+expect_failure "INV-1 has no In scope criterion"
+
+# INV-20 is not a citation of INV-2, and only a state's Requirements line counts.
+write_invariants "$(invariant_table "$LOGIC_ROW" "$UI_ROW")"
+replace "$FEATURE_DIR/UI_contract.md" "AC-003, INV-2" "AC-003, INV-20"
+expect_failure "INV-2 covers UI, but no UI_contract.md state cites it"
+expect_failure "UI_contract.md cites INV-20, which intent.md does not define"
+replace "$FEATURE_DIR/UI_contract.md" "AC-003, INV-20" "AC-003"
+replace "$FEATURE_DIR/UI_contract.md" "## State Details" "INV-2 is mentioned here.
+
+## State Details"
+expect_failure "INV-2 covers UI, but no UI_contract.md state cites it"
+rm "$FEATURE_DIR/UI_contract.md"
+expect_failure "INV-2 covers UI, but no UI_contract.md state cites it"
+
 echo "PASS: spec-plan consistency contract (sliced lane for every feature, one or more slices; single-change plans for bug fixes and API updates; plan-owned Slices and Verification Strategy)"

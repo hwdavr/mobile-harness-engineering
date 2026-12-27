@@ -557,6 +557,30 @@ require_production_journey() {
     --production-entry "$production_entry"
 }
 
+# Orient records four answers about the slice before the build (feature-orient, "Slice Check").
+# Workspaces dated before SLICE_CHECK_FROM were oriented without it.
+SLICE_CHECK_FROM="2026-12-28"
+require_slice_check() {
+  local slice="$1" workspace_date body line
+  workspace_date="$(basename "$DOCS_DIR" | cut -c1-10)"
+  [[ "$workspace_date" < "$SLICE_CHECK_FROM" ]] && return 0
+  body=$(awk -v slice="$slice" '
+    /^## / { in_slice = ($2 == "Slice" && $3 == slice); in_check = 0; next }
+    in_slice && /^### / { in_check = ($0 ~ /^### Slice Check[[:space:]]*$/); if (in_check) print; next }
+    in_check { print }
+  ' "$SUMMARY")
+  if [ -z "$body" ]; then
+    echo "FAIL: summary.md '## Slice $slice' has no '### Slice Check' (feature-orient)." >&2
+    exit 1
+  fi
+  for line in "Plan still fits" "Edge cases" "Exit readiness" "Invariants"; do
+    if ! printf '%s\n' "$body" | grep -Eq "^- \*\*$line\*\*:[[:space:]]*[^<[:space:]]"; then
+      echo "FAIL: the Slice Check of $slice has no answer for '$line'." >&2
+      exit 1
+    fi
+  done
+}
+
 case "$WORKFLOW/$STAGE" in
   android-to-ios-migration/android-analysis)
     # iOS-only stage: the Android behavior map precedes the common harness-planning stages.
@@ -582,6 +606,7 @@ case "$WORKFLOW/$STAGE" in
       echo "FAIL: summary.md has no '## Slice ${FEATURE_ID}' section (slice evidence record)." >&2
       exit 1
     fi
+    require_slice_check "$FEATURE_ID"
     echo "OK: $SUMMARY ## Slice ${FEATURE_ID}"
     ;;
   harness-planning/specify)

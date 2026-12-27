@@ -15,6 +15,8 @@ question once Approved; and `**Design source**:` when `SUI` is `Required`. With 
 of an override, and an approved `ui_verification.json` when `SUI` is `Required`; and, when `tasks.md` exists, every task
 checked with its commit ([`tasks-template.md`](tasks-template.md)); and every `AC-###` of the deltas has a tagged
 test that passed.
+A committed, unchanged record reads the tags from the app commit recorded with it, so tests that later
+changes add, rename or move do not count against it.
 
 Plans name no test file or function. Each test says what it covers in a comment directly above it
 (`harness/scripts/lib/test_tags.py`): `<capability>#AC-###`, `state:<State ID>` (layout check, or the

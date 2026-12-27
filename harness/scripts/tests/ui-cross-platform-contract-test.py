@@ -30,11 +30,11 @@ class CrossPlatformTables(unittest.TestCase):
             path.write_text(android + '\n' + ios)
             for platform in ('android', 'ios'):
                 module.PLATFORM = platform
-                self.assertEqual(module.verification_targets(path, {'UI-01'})['UI-01']['review'], platform + '-review')
+                self.assertEqual(module.verification_targets(path, {'UI-01'}, path.parent)['UI-01']['review'], platform + '-review')
             path.write_text(android)
             module.PLATFORM = 'ios'
             with self.assertRaisesRegex(ValueError, 'missing ## UI State Verification — ios'):
-                module.verification_targets(path, {'UI-01'})
+                module.verification_targets(path, {'UI-01'}, path.parent)
 
     def test_component_usage_accepts_planned_ui_directory(self):
         module.UI = Adapter

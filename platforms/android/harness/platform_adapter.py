@@ -63,7 +63,7 @@ def acceptance_target_error(test_id, test_file):
     return None
 
 
-def acceptance_command_error(test_id, test_file, test_method, command):
+def acceptance_command_error(test_id, test_file, test_method, command, root):
     suite = _suite(test_file)
     if test_file.startswith("app/src/androidTest/"):
         if RUNNER not in command:
@@ -85,7 +85,7 @@ def acceptance_command_error(test_id, test_file, test_method, command):
     return None
 
 
-def acceptance_evidence_matches(test_file, test_method, command):
+def acceptance_evidence_matches(test_file, test_method, command, root):
     suite = _suite(test_file)
     if test_file.startswith("app/src/androidTest/"):
         return RUNNER in command and _class_selected(command, suite)
@@ -136,7 +136,7 @@ def single_lane_target(test_id, filename, method):
     return None
 
 
-def single_lane_command_error(test_id, filename, method, command):
+def single_lane_command_error(test_id, filename, method, command, root):
     suite = _suite(filename)
     if "androidTest" in filename:
         if RUNNER not in command or not re.search(rf"--class\s+[^\s`]*{re.escape(suite)}(?:#{method})?(?:[\s`]|$)", command):
@@ -161,7 +161,7 @@ def single_lane_method_body(root, test_id, filename, method):
     return None, body
 
 
-def single_lane_evidence_scoped(test_id, filename, method, executed):
+def single_lane_evidence_scoped(test_id, filename, method, executed, root):
     suite = _suite(filename)
     if suite not in executed or ("--tests" not in executed and "--class" not in executed):
         return f"{test_id} evidence command is not scoped to {suite}"
@@ -523,7 +523,7 @@ class UI_CONTRACT:
     IME_MISSING_RESULT = "missing IME result XML: {ref}; runtime is Blocked"
 
     @staticmethod
-    def ime_command_error(item):
+    def ime_command_error(item, root):
         command = item["Command"]
         if RUNNER not in command or "--class" not in command:
             return "IME Command must select the instrumented boundary class"
@@ -571,7 +571,7 @@ class UI_CONTRACT:
         return None
 
     @staticmethod
-    def target_command_error(stage, target, command):
+    def target_command_error(stage, target, command, root):
         test_class = Path(target.split("#")[0]).stem
         if test_class not in command:
             return f"UI state {stage} command must run {test_class}"
@@ -612,9 +612,79 @@ class UI_CONTRACT:
                 bodies.setdefault(name, body)
         return bodies
 
+    # The common gate passes the capture and design images to an adapter that reads them.
+    READS_CAPTURE_IMAGE = True
+
     @staticmethod
-    def screen_frame_capture_error(project_root, review_target, state_id, state_controls):
+    def _shows_design_dimming(capture, design):
+        """True when the captured screen is dimmed behind its sheet or dialog, as the design frame is.
+
+        Reads the top-left corner, above any sheet. A light screen there is near white when undimmed, so only a
+        mid grey that matches the design counts. A dark screen cannot be judged this way and fails.
+        """
+        try:
+            from PIL import Image
+        except ImportError:
+            return False
+
+        def corner(path):
+            with Image.open(path) as image:
+                grey = image.convert("L")
+                return grey.getpixel((grey.width // 100, grey.height // 100))
+
+        if not (capture.is_file() and design.is_file()):
+            return False
+        shade = corner(capture)
+        return 64 <= shade <= 204 and abs(shade - corner(design)) <= 12
+
+    _LAUNCHED_ACTIVITY = re.compile(r"(?:createAndroidComposeRule<\s*|ActivityScenario\.launch\(\s*)([A-Z][A-Za-z0-9_]*)")
+    _SUPERCLASS = re.compile(r"\bclass\s+[A-Za-z_][A-Za-z0-9_]*[^:{\n]*:\s*([A-Z][A-Za-z0-9_]*)\s*\(")
+
+    @staticmethod
+    def _launches_shipped_activity(project_root, review_path, method):
+        """True when an on-device capture photographs the whole screen of an activity the app ships.
+
+        The file and the test classes it extends must launch an activity declared in the main manifest and never
+        replace its content, and the capture method must reach a whole-screen screenshot.
+        """
+        classes = {}
+        for path in sorted((project_root / "app/src/androidTest").rglob("*.kt")):
+            text = path.read_text(encoding="utf-8")
+            for name in re.findall(r"\bclass\s+([A-Za-z_][A-Za-z0-9_]*)", text):
+                classes.setdefault(name, text)
+        chain = [(project_root / review_path).read_text(encoding="utf-8")]
+        for text in chain:
+            chain.extend(classes[name] for name in UI_CONTRACT._SUPERCLASS.findall(text)
+                         if name in classes and classes[name] not in chain)
+        manifest = project_root / "app/src/main/AndroidManifest.xml"
+        if not manifest.is_file():
+            return False
+        shipped = {name.split(".")[-1] for name in re.findall(
+            r"<activity\b[^>]*?android:name=\"([^\"]+)\"", manifest.read_text(encoding="utf-8"), re.S)}
+        launched = {name for text in chain for name in UI_CONTRACT._LAUNCHED_ACTIVITY.findall(text)}
+        if not launched or not launched <= shipped or any(re.search(r"\bsetContent\s*[({]", text) for text in chain):
+            return False
+        helpers = {}
+        for text in chain:
+            for name, body in UI_CONTRACT._function_bodies(text).items():
+                helpers.setdefault(name, body)
+        pending, seen = [helpers[method]], {method}
+        while pending:
+            body = pending.pop()
+            if re.search(r"\buiAutomation\s*\.\s*takeScreenshot\s*\(", body):
+                return True
+            for name in UI_CONTRACT._CALL.findall(body):
+                if name in helpers and name not in seen:
+                    seen.add(name)
+                    pending.append(helpers[name])
+        return False
+
+    @staticmethod
+    def screen_frame_capture_error(project_root, review_target, state_id, state_controls, images=None):
         """A screen-frame design is a whole screen: its capture must render a production screen.
+
+        An on-device capture (app/src/androidTest) may instead launch a shipped activity and screenshot the whole
+        screen; the system then draws the status bar, insets and scrim, so no review chrome is asked of it.
 
         Applies only when the review file declares the target method, so placeholder files keep the
         existing existence check. Padding a component to the viewport is not a screen.
@@ -623,6 +693,8 @@ class UI_CONTRACT:
         path, _, method = review_target.partition("#")
         bodies = UI_CONTRACT._function_bodies((project_root / path).read_text(encoding="utf-8"))
         if method not in bodies:
+            return None
+        if path.startswith("app/src/androidTest/") and UI_CONTRACT._launches_shipped_activity(project_root, path, method):
             return None
         main_screens = {name for name in UI_CONTRACT._source_functions(project_root, MAIN_SOURCE_DIR)
                         if UI_CONTRACT._SCREEN_NAME.search(name)}
@@ -652,7 +724,8 @@ class UI_CONTRACT:
         if not UI_CONTRACT._STATUS_BAR_CHROME.search(text):
             return (f"UI state {state_id} review capture draws no status bar; a design frame includes the system "
                     "status bar, so the capture frame must render review-only status bar chrome")
-        if UI_CONTRACT._SCRIM_STATE.search(state_controls) and not UI_CONTRACT._SCRIM_CHROME.search(text):
+        if (UI_CONTRACT._SCRIM_STATE.search(state_controls) and not UI_CONTRACT._SCRIM_CHROME.search(text)
+                and not (images and UI_CONTRACT._shows_design_dimming(*images))):
             return (f"UI state {state_id} shows a dialog or sheet, so its review capture frame must draw the dim "
                     "scrim behind it (Robolectric does not render window dimming)")
         return None

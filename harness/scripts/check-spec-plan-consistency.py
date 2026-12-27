@@ -20,6 +20,9 @@ test layer). The slices match the user stories; tasks.md has one `## US-n — <t
 slice; NAV Required needs a slice with a journey; the last UI slice alone owns visual verification.
 Tests are written per slice in summary.md during the Test stage and are not approved here.
 
+A sliced workspace dated INVARIANTS_FROM or later lists its invariants (logic and UI) in intent.md:
+each has a story and an In scope criterion, and a UI invariant is cited by a UI_contract.md state.
+
 Legacy sliced workspace (feature_list.json present): test-plan.md, tasks.md and feature_list.json
 agree with the stories, the Spec Coverage Matrix, the per-story acceptance tests, and the journey
 contract; every task belongs to exactly one slice, and each slice's tasks match in both files.
@@ -59,6 +62,11 @@ SC_DEF = re.compile(r"\*\*(SC-\d{3})\*\*")
 US_DEF = re.compile(r"^#{3,6}\s+(US-\d+)\b", re.M)
 TC_ID = re.compile(r"^TC-[A-Z0-9-]+$")
 SHA = re.compile(r"^[0-9a-f]{64}$")
+INVARIANTS_FROM = "2026-12-28"  # older workspaces were approved without an Invariants section
+INVARIANT_COLUMNS = ["ID", "Must always hold", "Scope", "Proven by", "Stories"]
+INVARIANT_SCOPES = ("Logic", "UI", "Logic + UI")
+INV_ID = re.compile(r"\bINV-\d+\b")
+CRITERION_REF = re.compile(r"\b([a-z0-9][a-z0-9-]*)(?:\.md)?#((?:AC|SC)-\d{3})\b")
 
 
 class Report:
@@ -625,6 +633,64 @@ def check_slice_tasks(r: Report, sid: str, listed, md_tasks: dict[str, bool] | N
                        f"but {'checked' if md_tasks[task['id']] else 'unchecked'} in tasks.md")
 
 
+def state_invariants(workspace: Path) -> set[str]:
+    """INV-# cited by the Requirements line of a UI_contract.md state."""
+    path = workspace / "UI_contract.md"
+    if not path.is_file():
+        return set()
+    details = section(path.read_text(encoding="utf-8"), "State Details")
+    lines = re.findall(r"^- Requirements:.*(?:\n[ \t]+\S.*)*", details, re.M)
+    return set(INV_ID.findall("\n".join(lines)))
+
+
+def check_invariants(r: Report, spec: Spec, workspace: Path, coverage: list[dict[str, str]]) -> None:
+    if workspace.name[:10] < INVARIANTS_FROM:
+        return
+    intent_path = workspace / "intent.md"
+    if not intent_path.is_file():
+        return  # reported by read_requirements
+    body = slp.section(intent_path.read_text(encoding="utf-8"), "Invariants") or ""
+    try:
+        rows = slp.table(body, INVARIANT_COLUMNS)
+    except slp.PlanError as exc:
+        r.fail(f"intent.md '## Invariants': {exc}")
+        return
+    if not rows and not re.search(r"^None — [^\s<]", body, re.M):
+        r.fail("intent.md needs a '## Invariants' table, or 'None — <reason>' when the change has none")
+    handling = {(Path(slp._strip(c["Capability file"])).stem, slp._strip(c["Source requirement"])):
+                slp._strip(c["Handling"]) for c in coverage}
+    in_states = state_invariants(workspace)
+    ids = [slp._strip(row["ID"]) for row in rows]
+    for dup in duplicates(ids):
+        r.fail(f"intent.md {dup} is defined more than once")
+    for inv, row in zip(ids, rows):
+        if not re.fullmatch(r"INV-\d+", inv):
+            r.fail(f"intent.md '## Invariants' has a row without an INV-# ID: '{inv}'")
+            continue
+        if not row["Must always hold"] or row["Must always hold"].startswith("<"):
+            r.fail(f"intent.md {inv} does not state what must always hold")
+        scope = slp._strip(row["Scope"])
+        if scope not in INVARIANT_SCOPES:
+            r.fail(f"intent.md {inv} Scope must be 'Logic', 'UI' or 'Logic + UI' (found '{scope}')")
+        stories = re.findall(r"US-\d+", row["Stories"])
+        if not stories:
+            r.fail(f"intent.md {inv} names no user story")
+        for story in sorted(set(stories) - set(spec.stories)):
+            r.fail(f"intent.md {inv} names {story}, which is not a user story")
+        refs = CRITERION_REF.findall(row["Proven by"])
+        if len(refs) != len(re.findall(r"(?:AC|SC)-\d+", row["Proven by"])):
+            r.fail(f"intent.md {inv} must cite each criterion as <capability>#AC-### or intent#SC-###")
+        for ref in refs:
+            if ref not in handling and ref[1] not in spec.known_acs:
+                r.fail(f"intent.md {inv} cites {'#'.join(ref)}, which no listed criterion defines")
+        if not any(handling.get(ref) == "In scope" for ref in refs):
+            r.fail(f"intent.md {inv} has no In scope criterion in Acceptance Coverage that proves it")
+        if "UI" in scope and inv not in in_states:
+            r.fail(f"intent.md {inv} covers UI, but no UI_contract.md state cites it in its Requirements line")
+    for inv in sorted(in_states - set(ids)):
+        r.fail(f"UI_contract.md cites {inv}, which intent.md does not define")
+
+
 def check_sliced_plan(r: Report, spec: Spec, workspace: Path, decisions: dict[str, str]) -> None:
     """Sliced lane without feature_list.json: the plan's Slices and Verification Strategy, and tasks.md."""
     stories = set(spec.stories)
@@ -678,6 +744,7 @@ def check_sliced_plan(r: Report, spec: Spec, workspace: Path, decisions: dict[st
                 r.fail(f"implementation-plan.md Acceptance Coverage cites unknown existing {cap}#{req_id}")
         if req_id.startswith("AC-") and req_id not in spec.known_acs:
             r.fail(f"implementation-plan.md Acceptance Coverage cites {req_id}, which no listed capability file or delta defines")
+    check_invariants(r, spec, workspace, coverage)
 
     tasks_path = workspace / "tasks.md"
     if not tasks_path.is_file():

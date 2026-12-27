@@ -119,9 +119,20 @@ Sliced lane only. `feature-orient` creates one section per slice. Stage rows for
 in the Stage Progress table with Scope `<ID>`. The section records:
 
 - Context Provenance: the source hashes when the slice started.
+- `### Slice Check`: the four answers below.
 - Key decisions.
 - `### <Stage>` evidence entries, in the same form as above.
 - Open items.
+
+### Slice Check
+
+Written at Orient, before the build; the Orient gate requires all four lines. `feature-orient` says how
+to answer each.
+
+- **Plan still fits**: <Yes, or what changed — file or plan row>
+- **Edge cases**: <None uncovered, or each case — criterion and the test added or question asked>
+- **Exit readiness**: <Ready, or what cannot be produced — state, device, or journey>
+- **Invariants**: <INV-# touched and the criterion that keeps it, or None — reason>
 
 The Test stage writes the tables below once the code exists. They are not approved and can change
 without re-planning, but they must cover every In scope `AC-###` that the plan's Acceptance
