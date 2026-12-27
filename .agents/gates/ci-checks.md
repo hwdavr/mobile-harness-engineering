@@ -117,3 +117,11 @@ bash harness/scripts/tests/prune-harness-artifacts-contract-test.sh
 bash harness/scripts/tests/visual-target-prompt-contract-test.sh
 bash harness/scripts/tests/test_wiremock_jar_resolution.sh
 ```
+
+### 9. Secrets and dependencies
+```bash
+python3 harness/scripts/check-secrets.py                                # before every push
+python3 harness/scripts/check-dependencies.py --platform <android|ios>  # when a dependency file changes
+```
+**Must pass.** They need `gitleaks` and network access to `api.osv.dev`; a check that cannot run is a failure.
+Their contract tests: `secrets-contract-test.py`, `dependencies-contract-test.py`.

@@ -120,7 +120,7 @@ rules:
     scope: platform
     load: conditional
     triggers: [authentication_change, credential_storage_change, webview_change, permission_change, exported_component_change, transport_security_change, ai_model_change]
-    enforcement: [ai-webview-static-check, release-config-check, security-tests, security-review]
+    enforcement: [ai-webview-static-check, release-config-check, secret-scan, dependency-check, security-tests, security-review]
     android: android-security.md
     ios: ios-security.md
   TEST-PRACTICES:
@@ -192,6 +192,14 @@ checks:
     title: Release settings match the list the user approved
     kind: command
     script: check-release-config.py
+  secret-scan:
+    title: No secrets in the unpushed work
+    kind: command
+    script: check-secrets.py
+  dependency-check:
+    title: No blocking published vulnerability in the shipped packages
+    kind: command
+    script: check-dependencies.py
   security-tests:
     title: Tests of the changed security boundary
     kind: test

@@ -281,6 +281,32 @@ def release_settings(root, env):
 
 
 # ---------------------------------------------------------------------------------------------
+# Shipped packages (check-dependencies.py)
+# ---------------------------------------------------------------------------------------------
+DEPENDENCY_FILES = r"(^|/)Package\.resolved$|\.pbxproj$|^security-exceptions\.json$"
+
+
+def release_dependencies(root, env):
+    """Every pinned Swift package, transitive ones included. Raises ValueError when the pins cannot be read."""
+    resolved = root / XCODE_PROJECT / "project.xcworkspace/xcshareddata/swiftpm/Package.resolved"
+    if not resolved.is_file():
+        if "XCRemoteSwiftPackageReference" in (root / XCODE_PROJECT / "project.pbxproj").read_text(encoding="utf-8"):
+            raise ValueError("the project uses Swift packages but has no Package.resolved")
+        return []
+    packages = []
+    for pin in json.loads(resolved.read_text(encoding="utf-8"))["pins"]:
+        name = re.sub(r"^\w+://|\.git$", "", pin["location"])
+        state = pin["state"]
+        if state.get("version"):
+            packages.append({"ecosystem": "SwiftURL", "name": name, "version": state["version"]})
+        elif state.get("revision"):
+            packages.append({"name": name, "commit": state["revision"]})
+        else:
+            raise ValueError(f"{name} has neither a version nor a commit")
+    return packages
+
+
+# ---------------------------------------------------------------------------------------------
 # Bug-fix (single lane) acceptance traceability (check-single-lane-traceability.py)
 # ---------------------------------------------------------------------------------------------
 SINGLE_LANE_RENDERED_OUTPUT = False

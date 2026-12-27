@@ -128,6 +128,8 @@ For a change marked `SEC: Required`:
    the Xcode project, an xcconfig, Info.plist or entitlements file run
    `python3 ../harness/scripts/check-release-config.py --platform ios`, which blocks any release
    setting that differs from the list the user approved in `harness/release-config.json`.
+   Before a push run `python3 ../harness/scripts/check-secrets.py`, and after a dependency change
+   `python3 ../harness/scripts/check-dependencies.py --platform ios`; only the user accepts a finding.
 5. Also run `swiftlint`, build validation, and applicable contract/gate checks.
    Do not suppress a finding, add a broad exclusion, or disable rules to make a
    security check pass. Fix the root cause or document an explicitly approved

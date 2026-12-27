@@ -63,6 +63,8 @@ Final checklist before declaring a feature or bug fix ready for production.
 - [ ] Release scope states which platforms ship (Android, iOS, or both)
 - [ ] Each shipping app's release build passes (commands in its `AGENTS.md`)
 - [ ] Each shipping app's release settings match the approved list: `python3 harness/scripts/check-release-config.py --platform <android|ios>`
+- [ ] No secret in the full history: `python3 harness/scripts/check-secrets.py --history`
+- [ ] No blocking vulnerability in each shipping app: `python3 harness/scripts/check-dependencies.py --platform <android|ios>`
 - [ ] All tests pass on each shipping app
 - [ ] Coverage thresholds met
 - [ ] No regressions in existing test suite

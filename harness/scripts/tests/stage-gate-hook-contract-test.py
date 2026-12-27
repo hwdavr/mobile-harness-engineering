@@ -8,7 +8,8 @@ to the source a complete Test and Code Quality Fix already proved. A gate runs o
 before it is recorded, never twice on unchanged source, and a failing or missing command is never a
 pass. In the sliced lane, Implement stays complete only when the build, lint, source rules, and
 new-clone check passed, so those findings are fixed before any device test. A change to a release file
-since the slice's baseline adds the release settings check to both exit gates.
+since the slice's baseline adds the release settings check to both exit gates. Code Quality Fix always scans for
+secrets, and checks the shipped packages when a dependency file changed.
 
 The fixture app is a git checkout with stub `gradlew`, `check-full-source-rules.sh`, and
 `check-coverage.sh` scripts that
@@ -34,7 +35,7 @@ GATE = SCRIPTS / "run-stage-gate.py"
 WS = ".scratch/2026-12-03-demo"
 CODE_QUALITY_CALLS = ["gradlew ktlintCheck detekt lintDebug", "check-full-source-rules.sh ",
                       "gradlew koverLog :app:koverXmlReportDebug",
-                      "check-coverage.sh app/build/reports/kover/reportDebug.xml"]
+                      "check-coverage.sh app/build/reports/kover/reportDebug.xml", "check-secrets.py "]
 
 IMPLEMENT_CALLS = ["gradlew ktlintCheck detekt lintDebug", "check-full-source-rules.sh ", "gradlew assembleDebug"]
 
@@ -72,6 +73,7 @@ class StageGateHookTest(unittest.TestCase):
             stub.write_text(STUB)
             stub.chmod(0o755)
         (app / "Main.kt").write_text("fun main() = Unit\n")
+        self.python_stub("check-secrets.py")
         subprocess.run(["git", "init", "-q", str(app)], check=True)
         self.ws = self.root / WS
         self.ws.mkdir(parents=True)
@@ -81,6 +83,14 @@ class StageGateHookTest(unittest.TestCase):
 
     def tearDown(self):
         self.temp.cleanup()
+
+    def python_stub(self, name):
+        """A common check that logs its call and fails when STUB_FAIL names it."""
+        stub = self.root / "harness/scripts" / name
+        stub.parent.mkdir(parents=True, exist_ok=True)
+        stub.write_text("import os, sys\n"
+                        f"open(os.environ['STUB_LOG'], 'a').write('{name} ' + ' '.join(sys.argv[1:]) + '\\n')\n"
+                        f"sys.exit('{name}' in os.environ['STUB_FAIL'].split())\n")
 
     def slices(self, ids):
         (self.ws / "feature_list.json").write_text(json.dumps({"features": [{"id": i, "status": "failing"} for i in ids]}))
@@ -216,7 +226,7 @@ class StageGateHookTest(unittest.TestCase):
         subprocess.run([*git, "commit", "-qm", "base"], check=True)
         base = subprocess.run([*git, "rev-parse", "--short", "HEAD"], check=True, capture_output=True, text=True).stdout.strip()
         clones = self.root / "harness/scripts/lib/duplication.py"
-        clones.parent.mkdir(parents=True)
+        clones.parent.mkdir(parents=True, exist_ok=True)
         clones.write_text("import os, sys\n"
                           "open(os.environ['STUB_LOG'], 'a').write('duplication.py ' + ' '.join(sys.argv[1:]) + '\\n')\n"
                           "sys.exit(1 if 'clones' in os.environ['STUB_FAIL'] else 0)\n")
@@ -274,10 +284,7 @@ class StageGateHookTest(unittest.TestCase):
 
     def test_release_settings_are_checked_only_when_a_release_file_changed(self):
         clone_call = self.implement_fixture()
-        check = self.root / "harness/scripts/check-release-config.py"
-        check.write_text("import os, sys\n"
-                         "open(os.environ['STUB_LOG'], 'a').write('check-release-config.py ' + ' '.join(sys.argv[1:]) + '\\n')\n"
-                         "sys.exit(1 if 'release' in os.environ['STUB_FAIL'] else 0)\n")
+        self.python_stub("check-release-config.py")
         release_call = "check-release-config.py --platform android"
         app = self.root / "android"
         (app / "Main.kt").write_text("fun main() = println()\n")
@@ -287,7 +294,7 @@ class StageGateHookTest(unittest.TestCase):
         manifest = app / "app/src/main/AndroidManifest.xml"
         manifest.parent.mkdir(parents=True)
         manifest.write_text("<manifest />")  # new and untracked
-        code, out = self.implement(STUB_FAIL="release")
+        code, out = self.implement(STUB_FAIL="check-release-config.py")
         self.assertEqual(code, 1, out)
         self.assertEqual(self.receipts("Implement")[-1]["status"], "blocked", "a changed setting blocks before device tests")
         self.calls()
@@ -298,6 +305,27 @@ class StageGateHookTest(unittest.TestCase):
         self.assertEqual(self.calls(), [*IMPLEMENT_CALLS, clone_call, release_call], "a committed change still counts")
         self.assertEqual(self.record("Test")[0], 0)
         self.assertEqual(self.calls(), [*CODE_QUALITY_CALLS, release_call])
+
+    def test_shipped_packages_are_checked_only_when_a_dependency_file_changed(self):
+        self.implement_fixture()
+        for name in ("check-release-config.py", "check-dependencies.py"):
+            self.python_stub(name)
+        call = "check-dependencies.py --platform android"
+        app = self.root / "android"
+        manifest = app / "app/src/main/AndroidManifest.xml"
+        manifest.parent.mkdir(parents=True)
+        manifest.write_text("<manifest />")  # a release file, not a dependency file
+        self.assertEqual(self.record("Test")[0], 0)
+        self.assertNotIn(call, self.calls())
+        (app / "app/build.gradle.kts").write_text("dependencies { }\n")
+        code, out = self.record("Test", STUB_FAIL="check-dependencies.py")
+        self.assertEqual(code, 2, out)
+        self.assertIn(call, self.calls())
+
+    def test_a_secret_fails_code_quality(self):
+        code, out = self.record("Test", STUB_FAIL="check-secrets.py")
+        self.assertEqual(code, 2, out)
+        self.assertEqual(self.receipts("Code Quality Fix"), [])
 
     def test_implement_passes_approved_clone_exceptions(self):
         clone_call = self.implement_fixture()
