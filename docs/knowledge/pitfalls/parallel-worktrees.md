@@ -2,7 +2,7 @@
 
 **Applies to**: any session that delivers a feature while another feature is in flight.
 **Related**: tracker lifecycle rules in `docs/product/product.md`; `harness/scripts/setup-worktree.sh`;
-the `product-documentation` skill; rule `RETENTION`; the `api-mocking` skill.
+the `product-documentation` skill; rule `TEST`; the `api-mocking` skill.
 **Recorded**: 2026-12-19 (`docs/changes/harness-retro-2026-12-19-parallel-worktrees/`).
 
 Several tracker rows may be `In Progress` at once when their workspaces and files do not overlap.
@@ -56,7 +56,7 @@ recordings and builds under `.scratch/<workspace>/` exist only in that worktree.
 
 Keep the worktree until the feature's review no longer cites that output. If something must
 outlive it, copy it to the same `.scratch/<workspace>/` path in the checkout that keeps the
-feature, then follow rule `RETENTION`.
+feature, then use `harness/scripts/prune-harness-artifacts.py` for cleanup; follow rule `TEST` for evidence.
 
 ## 5. Devices and mock servers are shared
 

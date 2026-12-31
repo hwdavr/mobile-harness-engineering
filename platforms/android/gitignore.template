@@ -14,7 +14,7 @@
 # Local OpenPencil CLI install
 /.scratch/openpencil-cli/
 
-# Raw runtime output in feature workspaces (.agents/rules/artifact-retention.md).
+# Raw runtime output in feature workspaces (harness/scripts/prune-harness-artifacts.py).
 # Commit the written record (summaries, plans, JSON, design/review images); never raw output.
 /.scratch/**/*.log
 /.scratch/**/*.logcat

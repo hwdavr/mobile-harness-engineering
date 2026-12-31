@@ -137,13 +137,6 @@ rules:
     common: testing-runtime-evidence.md
     android: testing-runtime-evidence.md
     ios: testing-runtime-evidence.md
-  RETENTION:
-    title: Artifact retention
-    matrix: false
-    scope: common
-    load: stage
-    common: artifact-retention.md
-
 checks:
   ui-structure-tests:
     title: Structural UI tests of the changed states

@@ -39,6 +39,7 @@ sys.path.insert(0, sys.argv.pop(1))
 import harness_platform  # noqa: E402
 import ui_report  # noqa: E402
 import test_tags  # noqa: E402
+import quick_completion  # noqa: E402
 from retired_capabilities import archive_for  # noqa: E402
 
 ADAPTER = harness_platform.load(os.environ["HARNESS_PLATFORM"])
@@ -109,11 +110,17 @@ def section(text, heading):
     return m.group(1).strip() if m else None
 
 intent_path = change_dir / "intent.md"
+PLATFORM = os.environ["HARNESS_PLATFORM"]
+if complete:
+    try:
+        quick_completion.clear_receipt(change_dir, PLATFORM)
+    except (OSError, ValueError) as exc:
+        print(f"FAIL: cannot invalidate completion receipt: {exc}", file=sys.stderr)
+        sys.exit(1)
 if not intent_path.is_file():
     print(f"FAIL: {change_dir} has no intent.md", file=sys.stderr)
     sys.exit(1)
 text = intent_path.read_text()
-PLATFORM = os.environ["HARNESS_PLATFORM"]
 
 
 def check_impact_code(code_line):
@@ -621,6 +628,12 @@ if errors:
         print(f"FAIL: {e}", file=sys.stderr)
     sys.exit(1)
 mode = "complete" if complete else "scope"
+if complete:
+    try:
+        quick_completion.record_success(change_dir, PLATFORM, text)
+    except (OSError, ValueError) as exc:
+        print(f"FAIL: cannot record fast-mode completion: {exc}", file=sys.stderr)
+        sys.exit(1)
 print(f"PASS: quick-change {change_dir.name} (fast, {kind}, {PLATFORM}, {mode}; {len(prod_kt)} production {LANGUAGE} file(s)"
       f"{f', {len(config_changed)} config file(s)' if config_changed else ''} vs {base})")
 PY

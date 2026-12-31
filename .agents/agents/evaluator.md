@@ -24,7 +24,7 @@ or an ad-hoc change the user wants reviewed. The workspace is `$CHANGE_DIR` (`$F
    the outcome (standard: `Review: independent: review.md — …` under `intent.md` `## Result`) and
    the user decides whether non-blocking findings are fixed.
 4. If no separate agent with fresh context is available, the review is Blocked; self-review never
-   substitutes. Finish with `python3 harness/scripts/prune-harness-artifacts.py --apply` (rule `RETENTION`).
+   substitutes. Finish with `python3 harness/scripts/prune-harness-artifacts.py --apply`; report cleanup failures without blocking the review.
 
 **Re-review** (after REVISION REQUIRED, still a fresh evaluator):
 

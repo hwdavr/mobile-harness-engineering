@@ -98,8 +98,11 @@ Machine-readable verification runs the platform `harness/scripts/check-coverage.
   fake-only platform evidence, and unexecuted commands cannot be recorded as passing.
 - Reuse a prior successful command only when its source, build configuration, declared command,
   and runtime fingerprints are unchanged and `check-evidence-receipt.sh` accepts its receipt.
-- Keep verbose output in one overwritten log/report per gate (rule `RETENTION`); summaries record the command, exit status, test
-  count or coverage, evidence path, and fingerprint receipt.
+- Keep one overwritten log/report per gate, scope and platform (`record-stage.py`). Record the command,
+  exit status, test count or coverage, failures, evidence path (full `.qa-artifacts/<run>` path for QA)
+  and fingerprint receipt in the owning change record; raw output may expire after verified completion.
+- Never delete evidence by hand; use `harness/scripts/prune-harness-artifacts.py` (dry run by default).
+  Override retention defaults only at the user's request.
 - Load rule `TEST-PRACTICES` during test authoring and test review.
 
 ## Shared JSON Scenarios

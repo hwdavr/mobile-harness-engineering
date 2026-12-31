@@ -169,7 +169,13 @@ expect_fail "Archived" "$C" --base main --complete
 sed -i.bak 's/^\*\*Status\*\*:.*/**Status**: Archived — 2026-11-15/' "$C/intent.md"
 expect_fail "Self-check" "$C" --base main --complete
 printf 'Self-check: pass\n' >> "$C/intent.md"
+sed -i.bak 's/^\*\*Lane\*\*: quick-change/**Mode**: fast\
+**Platforms**: android/' "$C/intent.md"
 expect_pass "$C" --base main --complete
+[ -f "$C/evidence/quick-completion.android.md" ] || fail "successful close did not record completion"
+sed -i.bak 's/Self-check: pass/Self-check: fail/' "$C/intent.md"
+expect_fail "Self-check" "$C" --base main --complete
+[ ! -e "$C/evidence/quick-completion.android.md" ] || fail "failed close retained completion receipt"
 
 # 2. record shape: draft, unchecked entry, missing lane marker, unknown kind
 R="$(new_repo record)"; C="$R/.scratch/2026-11-15-qc-1"

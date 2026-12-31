@@ -5,7 +5,7 @@ description: Load approved product context, maintain requirement deltas, and rec
 
 # Product Documentation
 
-The consumer root owns `docs/product/product.md` (approved scope, roadmap, capability index and lifecycle tracker), `docs/product/requirements/` (delivered behavior), and each change's dated `.scratch/` workspace (approved intent, deltas and evidence). Never write consumer records into the shared harness checkout. Follow `.gitignore` and rule `RETENTION` for records and raw evidence. Product approval does not authorize implementation or lifecycle transitions.
+The consumer root owns `docs/product/product.md` (approved scope, roadmap, capability index and lifecycle tracker), `docs/product/requirements/` (delivered behavior), and each change's dated `.scratch/` workspace (approved intent, deltas and evidence). Never write consumer records into the shared harness checkout. Follow `.gitignore` and rule `TEST` for records and raw evidence. Product approval does not authorize implementation or lifecycle transitions.
 
 ## Read relevant context
 

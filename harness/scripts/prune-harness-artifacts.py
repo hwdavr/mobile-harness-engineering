@@ -1,26 +1,31 @@
 #!/usr/bin/env python3
-"""Apply the harness artifact retention rule (.agents/rules/artifact-retention.md).
+"""Manage harness artifact retention (the authoritative cleanup policy).
 
 Dry-run by default; pass --apply to delete. Never touches git-tracked files, the
 written record of a workspace (Markdown, JSON, YAML, design files), or evidence
-that an open workspace still references.
+that an open workspace still references. Raw output is eligible only after
+tracker completion or verified fast-mode closure. Keep the newest five QA runs
+per area and anything newer than 14 days; rotate scheduler logs above 5 MB,
+keeping three backups. Override defaults only at the user's request.
 
   python3 harness/scripts/prune-harness-artifacts.py                 # report only
   python3 harness/scripts/prune-harness-artifacts.py --apply         # prune
   python3 harness/scripts/prune-harness-artifacts.py --apply \
       --rotate-log ~/Library/Logs/com.mobile.<project-slug>.harness-generator.log  # also rotate the scheduler log
 
-Exit codes: 0 success, 1 configuration error (tracker missing or unreadable).
+Exit codes: 0 success, 1 safety/configuration or filesystem error.
 """
 
 import os
 import argparse
+import math
 import re
 import shutil
 import subprocess
 import sys
 import time
 from pathlib import Path
+from lib.quick_completion import fast_complete
 
 TRACKER_START = "<!-- HARNESS_TRACKER_START -->"
 TRACKER_END = "<!-- HARNESS_TRACKER_END -->"
@@ -35,7 +40,7 @@ BULKY_SUFFIXES = (".log", ".apk", ".aab", ".mp4", ".webm", ".ndjson", ".hprof", 
 BULKY_BUNDLE_SUFFIXES = (".xcresult",)
 # Files scanned for QA-run references inside open workspaces. Logs count: an evidence
 # receipt can point at a log that in turn names the run it came from.
-TEXT_SUFFIXES = (".md", ".json", ".yaml", ".yml", ".txt", ".log")
+TEXT_SUFFIXES = (".md", ".json", ".jsonl", ".ndjson", ".yaml", ".yml", ".txt", ".log")
 QA_AREAS_WITH_RUN_SUBDIRS = ("android-instrumented",)
 
 
@@ -61,19 +66,26 @@ def path_size(path):
 def newest_mtime(path):
     if path.is_file():
         return path.stat().st_mtime
-    mtimes = [p.stat().st_mtime for p in path.rglob("*") if p.is_file() and not p.is_symlink()]
-    return max(mtimes, default=path.stat().st_mtime)
+    mtimes = [path.stat().st_mtime]
+    mtimes.extend(p.lstat().st_mtime for p in path.rglob("*"))
+    return max(mtimes)
 
 
 def git_tracked(root):
     try:
+        top = subprocess.run(
+            ["git", "-C", str(root), "rev-parse", "--show-toplevel"],
+            check=True, capture_output=True,
+        ).stdout
+        if Path(os.fsdecode(top).rstrip("\n")).resolve() != root:
+            fail(f"{root} is not the Git repository root; refusing to prune.")
         out = subprocess.run(
             ["git", "-C", str(root), "ls-files", "-z", ".scratch", ".qa-artifacts"],
             check=True, capture_output=True,
         ).stdout
-    except (OSError, subprocess.CalledProcessError):
-        return None
-    return {root / p for p in out.decode().split("\0") if p}
+    except (OSError, subprocess.CalledProcessError) as exc:
+        fail(f"Cannot determine Git-tracked files; refusing to prune: {exc}")
+    return {root / p for p in os.fsdecode(out).split("\0") if p}
 
 
 def read_tracker(root):
@@ -96,44 +108,71 @@ def read_tracker(root):
             continue
         match = re.search(r"\.scratch/([^/)\s`|]+)", cells[2])
         if match:
+            if match.group(1) in (".", ".."):
+                fail(f"Invalid tracker workspace: {match.group(1)}")
+            if match.group(1) in rows:
+                fail(f"Duplicate tracker workspace: {match.group(1)}")
             rows[match.group(1)] = cells[3]
     if not in_table:
         fail("Harness Feature Tracker header not found.")
     return rows
 
 
-def open_workspace_text(root, statuses):
+def completed_workspaces(root, statuses):
+    completed = {name for name, status in statuses.items() if status == "Complete"}
+    scratch = root / ".scratch"
+    if scratch.is_dir():
+        for workspace in scratch.iterdir():
+            if workspace.is_dir() and not workspace.is_symlink() and workspace.name not in statuses:
+                if fast_complete(workspace):
+                    completed.add(workspace.name)
+    return completed
+
+
+def raise_walk_error(exc):
+    raise exc
+
+
+def open_workspace_text(root, completed):
     """Concatenated text of every workspace that is not Complete (tracked or not)."""
     chunks = []
     scratch = root / ".scratch"
     if not scratch.is_dir():
         return ""
     for workspace in sorted(p for p in scratch.iterdir() if p.is_dir()):
-        if statuses.get(workspace.name) == "Complete":
+        if workspace.name in completed and not workspace.is_symlink():
             continue
-        for f in workspace.rglob("*"):
-            if f.is_file() and f.suffix in TEXT_SUFFIXES and f.stat().st_size < 5_000_000:
-                try:
-                    chunks.append(f.read_text(encoding="utf-8", errors="ignore"))
-                except OSError:
-                    pass
+        if workspace.is_symlink():
+            fail(f"Cannot safely scan linked workspace {workspace}; refusing to prune.")
+        for directory, dirs, files in os.walk(workspace, onerror=raise_walk_error):
+            for name in dirs:
+                if (Path(directory) / name).is_symlink():
+                    fail(f"Cannot safely scan linked evidence directory {Path(directory) / name}.")
+            for name in files:
+                f = Path(directory) / name
+                if f.suffix.lower() in TEXT_SUFFIXES:
+                    if f.is_symlink() or not f.is_file():
+                        fail(f"Cannot safely scan evidence file {f}.")
+                    chunks.append(f.read_text(encoding="utf-8", errors="replace"))
     return "\n".join(chunks)
 
 
-def plan_scratch(root, statuses, tracked, min_age):
+def plan_scratch(root, completed, tracked, min_age):
     """Bulky untracked files inside Complete workspaces."""
     plan, scratch, now = [], root / ".scratch", time.time()
-    for name, status in sorted(statuses.items()):
+    for name in sorted(completed):
         workspace = scratch / name
-        if status != "Complete" or not workspace.is_dir():
+        if not workspace.is_dir() or workspace.is_symlink():
             continue
         bundles = []
         for f in sorted(workspace.rglob("*")):
+            if f.is_symlink():
+                continue
             if any(b in f.parents for b in bundles):
                 continue
             if f.is_dir() and f.suffix.lower() in BULKY_BUNDLE_SUFFIXES:
                 bundles.append(f)
-                if tracked is not None and any(t == f or f in t.parents for t in tracked):
+                if any(t == f or f in t.parents for t in tracked):
                     continue
                 if now - newest_mtime(f) < min_age:
                     continue
@@ -141,7 +180,7 @@ def plan_scratch(root, statuses, tracked, min_age):
                 continue
             if not f.is_file() or f.suffix.lower() not in BULKY_SUFFIXES:
                 continue
-            if tracked is not None and f in tracked:
+            if f in tracked:
                 continue
             if now - f.stat().st_mtime < min_age:
                 continue
@@ -154,10 +193,10 @@ def qa_runs(qa_root):
     if not qa_root.is_dir():
         return runs
     for entry in qa_root.iterdir():
-        if entry.name.startswith("."):
+        if entry.name.startswith(".") or entry.is_symlink():
             continue
         if entry.is_dir() and entry.name in QA_AREAS_WITH_RUN_SUBDIRS:
-            runs.extend(p for p in entry.iterdir() if p.is_dir())
+            runs.extend(p for p in entry.iterdir() if p.is_dir() and not p.is_symlink())
         elif entry.is_dir():
             runs.append(entry)
     return runs
@@ -179,7 +218,7 @@ def plan_qa(root, open_text, tracked, keep_runs, min_age):
                 continue
             if rel in open_text or f"/{run.name}" in open_text or f"`{run.name}`" in open_text:
                 continue
-            if tracked is not None and any(t == run or run in t.parents for t in tracked):
+            if any(t == run or run in t.parents for t in tracked):
                 continue
             plan.append((run, "unreferenced QA run beyond the newest kept runs"))
     return plan
@@ -215,15 +254,24 @@ def main():
     parser.add_argument("--log-max-mb", type=float, default=5)
     parser.add_argument("--log-keep", type=int, default=3)
     args = parser.parse_args()
+    if (args.keep_runs < 0 or not math.isfinite(args.min_age_days) or args.min_age_days < 0
+            or not math.isfinite(args.log_max_mb) or args.log_max_mb <= 0 or args.log_keep < 0):
+        parser.error("retention limits must be nonnegative and log size must be positive")
 
     root = Path(args.root).resolve()
     min_age = args.min_age_days * 86400
-    statuses = read_tracker(root)
-    tracked = git_tracked(root)
-    open_text = open_workspace_text(root, statuses)
-
-    plan = plan_scratch(root, statuses, tracked, min_age)
-    plan += plan_qa(root, open_text, tracked, args.keep_runs, min_age)
+    try:
+        for name in (".scratch", ".qa-artifacts"):
+            if (root / name).is_symlink():
+                fail(f"{name} is a symlink; refusing to prune.")
+        statuses = read_tracker(root)
+        tracked = git_tracked(root)
+        completed = completed_workspaces(root, statuses)
+        open_text = open_workspace_text(root, completed)
+        plan = plan_scratch(root, completed, tracked, min_age)
+        plan += plan_qa(root, open_text, tracked, args.keep_runs, min_age)
+    except (OSError, UnicodeError) as exc:
+        fail(f"Cannot establish safe retention plan: {exc}")
 
     verb = "DELETE" if args.apply else "WOULD DELETE"
     total = 0

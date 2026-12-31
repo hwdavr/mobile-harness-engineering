@@ -113,7 +113,7 @@ After presenting the evaluation results, update the Harness Feature Tracker in `
 *   **Revise** or **Block** → transition the feature status from `To be reviewed` → `To be fixed`. This routes the feature to the **harness-fix workflow** (`.agents/workflows/harness-fix.md`): the Generator resolves every blocking finding in the Code Review and Test Review parts of `$FEATURE_DIR/review.md`, updates the per-finding status inside them, and then transitions to `To be human reviewed`.
 *   Update the date to today and add the evaluation verdict (`Accept` / `Revise` / `Block`) and the count of blocking and optional findings to the notes column.
 *   Run `bash harness/scripts/check-feature-lifecycle.sh` after the tracker update. Do not claim completion if it fails.
-*   Then apply rule `RETENTION`: run `python3 harness/scripts/prune-harness-artifacts.py --apply`. It prunes only raw output of `Complete` workspaces and stale QA runs no open workspace cites, never the workspace under review. Report what it deleted; a prune failure is reported, not blocking.
+*   Run `python3 harness/scripts/prune-harness-artifacts.py --apply`. Report what it deleted; a prune failure is reported, not blocking.
 
 ---
 

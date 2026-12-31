@@ -5,7 +5,7 @@ __pycache__/
 
 # Change workspaces: track only each dated workspace's review record (contracts, plans, summary,
 # reviews, approvals, stage receipts, slice commits, design layouts). Raw run output, captures and
-# tool caches stay local (see .agents/skills/product-documentation/SKILL.md and artifact-retention.md).
+# tool caches stay local (see rule TEST and harness/scripts/prune-harness-artifacts.py).
 .scratch/**
 !.scratch/**/
 !.scratch/.gitkeep
@@ -25,7 +25,7 @@ __pycache__/
 !.scratch/[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]-*/design/fig-compare/*.png
 !.scratch/[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]-*/evidence/**/compare/*.png
 
-# Raw QA run output; cite results in workspace summaries instead (see .agents/rules/artifact-retention.md)
+# Raw QA run output; cite results in workspace summaries (rule TEST).
 .qa-artifacts/
 
 # Behavioural eval run reports (harness/scripts/run-evals.py); cite them, don't commit them

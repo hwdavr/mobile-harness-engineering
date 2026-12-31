@@ -305,7 +305,7 @@ if [ "$IS_CHECK" -eq 0 ]; then
 fi
 
 # --- housekeeping: artifact retention + scheduler log rotation ---------------
-# Applies .agents/rules/artifact-retention.md under the lock so no session is
+# Applies the retention script under the lock so no session is
 # writing evidence meanwhile. Never blocks the run.
 
 if [ "$IS_CHECK" -eq 0 ] && command -v python3 >/dev/null 2>&1; then

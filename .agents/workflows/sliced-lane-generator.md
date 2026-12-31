@@ -204,8 +204,7 @@ Write `### Completion Checks` in the slice's `summary.md` section from the
 evidence, and each conditional check that does not apply gives `N/A — <reason>`. Re-run only
 a command invalidated by a later relevant change. The next session resumes from the receipts, the
 first unchecked task in `tasks.md`, and this section; there is no handoff file. Record
-`--stage "Clean Exit" --evidence "$FEATURE_DIR/summary.md"`. Then apply rule `RETENTION`: cite every
-run the slice relies on by its full `.qa-artifacts/<run>` path in `summary.md`, and run
+`--stage "Clean Exit" --evidence "$FEATURE_DIR/summary.md"`. Record evidence paths per rule `TEST`, then run
 `python3 harness/scripts/prune-harness-artifacts.py --apply`. A prune failure is reported in the
 slice section, not blocking.
 

@@ -31,17 +31,58 @@ echo d > "$W/.scratch/2026-01-02-open/ui.xcresult/Data/data.0"
 echo raw > "$W/.scratch/2026-01-02-open/gradle.log"
 echo 'Evidence: `.qa-artifacts/old-referenced/report.json`' > "$W/.scratch/2026-01-02-open/summary.md"
 for d in old-referenced old-unreferenced recent; do echo r > "$W/.qa-artifacts/$d/run.log"; done
+mkdir -p "$W/.qa-artifacts/old-large-reference" "$W/.qa-artifacts/old-tracked"
+echo r > "$W/.qa-artifacts/old-large-reference/run.log"
+echo r > "$W/.qa-artifacts/old-tracked/run.log"
+echo tracked > "$W/.scratch/2026-01-01-done/tracked.log"
+python3 - "$W" "$PRUNE" <<'EOF'
+import pathlib, sys
+root, script = map(pathlib.Path, sys.argv[1:])
+sys.path.insert(0, str(script.parent))
+from lib.quick_completion import record_success
+for name in ("fast-verified", "fast-partial", "fast-stale", "fast-archived"):
+    workspace = root / ".scratch" / ("2026-01-03-" + name)
+    workspace.mkdir()
+    intent = "**Mode**: fast\n**Platforms**: android, ios\n**Status**: Archived — 2026-01-03\n"
+    (workspace / "intent.md").write_text(intent)
+    (workspace / "raw.log").write_text("raw")
+    if name != "fast-archived":
+        record_success(workspace, "android", intent)
+    if name in ("fast-verified", "fast-stale"):
+        record_success(workspace, "ios", intent)
+    if name == "fast-stale":
+        (workspace / "intent.md").write_text(intent + "changed\n")
+log = root / ".scratch/2026-01-02-open/large.log"
+log.write_text("x" * 5_000_001 + "\n.qa-artifacts/old-large-reference/run.log\n")
+EOF
 head -c 2000000 /dev/zero > "$W/gen.log"
 
 python3 - "$W" <<'EOF'
 import os, sys, time
 root = sys.argv[1]; old = time.time() - 60 * 86400
-for dirpath, _, files in os.walk(root):
+for dirpath, _, files in os.walk(root, topdown=False):
     if dirpath.endswith("recent") or dirpath == root:
         continue
     for f in files:
         os.utime(os.path.join(dirpath, f), (old, old))
+    os.utime(dirpath, (old, old))
 EOF
+
+if blocked=$(python3 "$PRUNE" --root "$W" --keep-runs 1 --apply 2>&1); then
+  fail_test "pruning without Git metadata succeeded"
+fi
+printf '%s\n' "$blocked" | grep -Fq 'Cannot determine Git-tracked files' || fail_test "wrong Git failure: $blocked"
+[ -f "$W/.scratch/2026-01-01-done/gradle.log" ] || fail_test "Git failure deleted evidence"
+git -C "$W" init -q
+git -C "$W" add -f .scratch/2026-01-01-done/tracked.log .qa-artifacts/old-tracked/run.log
+
+ln -s "$W/.qa-artifacts/old-referenced" "$W/.scratch/2026-01-02-open/linked-evidence"
+if blocked=$(python3 "$PRUNE" --root "$W" --keep-runs 1 --apply 2>&1); then
+  fail_test "pruning with unscannable active evidence succeeded"
+fi
+printf '%s\n' "$blocked" | grep -Fq 'Cannot safely scan linked evidence directory' || fail_test "wrong scan failure: $blocked"
+[ -f "$W/.scratch/2026-01-01-done/gradle.log" ] || fail_test "scan failure deleted evidence"
+rm "$W/.scratch/2026-01-02-open/linked-evidence"
 
 dry=$(python3 "$PRUNE" --root "$W" --keep-runs 1)
 [ -f "$W/.scratch/2026-01-01-done/gradle.log" ] || fail_test "dry run deleted a file"
@@ -58,6 +99,13 @@ python3 "$PRUNE" --root "$W" --keep-runs 1 --apply --rotate-log "$W/gen.log" --l
 [ -f "$W/.scratch/2026-01-01-done/summary.md" ] || fail_test "Complete workspace summary was pruned"
 [ -f "$W/.scratch/2026-01-02-open/gradle.log" ] || fail_test "open workspace log was pruned"
 [ -d "$W/.qa-artifacts/old-referenced" ] || fail_test "QA run referenced by an open workspace was pruned"
+[ -d "$W/.qa-artifacts/old-large-reference" ] || fail_test "large log reference was ignored"
+[ -d "$W/.qa-artifacts/old-tracked" ] || fail_test "tracked QA run was pruned"
+[ -f "$W/.scratch/2026-01-01-done/tracked.log" ] || fail_test "tracked log was pruned"
+[ ! -e "$W/.scratch/2026-01-03-fast-verified/raw.log" ] || fail_test "verified fast-mode evidence was kept"
+for name in fast-partial fast-stale fast-archived; do
+  [ -f "$W/.scratch/2026-01-03-$name/raw.log" ] || fail_test "$name fast workspace was pruned without all current receipts"
+done
 [ -d "$W/.qa-artifacts/recent" ] || fail_test "recent QA run was pruned"
 [ ! -e "$W/.qa-artifacts/old-unreferenced" ] || fail_test "stale unreferenced QA run was kept"
 [ ! -s "$W/gen.log" ] && [ -s "$W/gen.log.1" ] || fail_test "scheduler log was not rotated in place"
