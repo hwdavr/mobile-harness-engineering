@@ -5,9 +5,9 @@ description: Specify and clarify a feature or enhancement by writing intent.md a
 
 # Skill — Feature Specification (Specify + Clarify)
 
-Follow rule `PRODUCT-DOCS`. The dated change workspace **is** the
+Invoke [product-documentation](../product-documentation/SKILL.md). The dated change workspace **is** the
 specification of a change: `intent.md` (what and why, user stories, flow, product decisions, UI
-scope) and any `specs/<capability>.md` requirement deltas required by `PRODUCT-DOCS`. Living
+scope) and any `specs/<capability>.md` requirement deltas for behavior changes. Living
 capability files in `docs/product/requirements/` state delivered behavior only and are not edited
 here; `archive-change.py` merges the deltas into them after delivery.
 
@@ -28,7 +28,7 @@ owns `UI_contract.md` and the Pen design).
 ## Load
 
 - L1 rules (skip if already loaded this session).
-- Approved product context and any selected roadmap item per rule `PRODUCT-DOCS`. Reuse
+- Approved product context and any selected roadmap item from the product-documentation skill. Reuse
   confirmed decisions and cite the roadmap ID in `intent.md` when applicable. Resolve the
   selected feature's own scope and acceptance criteria here.
 - `harness/templates/intent-template.md` and `spec-delta-template.md`.
@@ -61,8 +61,7 @@ Systems with the capability table, Constraints (out of scope, assumptions), Open
 ### 4. Specify — `specs/<capability>.md`
 
 For a rigorous refactor, record scope and preserved behavior in `intent.md`.
-Reference existing requirements where applicable. Apply rule `PRODUCT-DOCS` to
-choose whether this step needs a delta.
+Reference existing requirements where applicable. Behavior-preserving changes need no delta.
 
 For a behavior change, write one delta per affected capability.
 
@@ -133,11 +132,11 @@ in `summary.md`.
   the plans in one review at the end of the Implementation Plan stage.
 
 After approval, scope changes return to this skill for re-approval. Record SHA-256 values where
-required by `PRODUCT-DOCS`.
+required by the owning workflow.
 
 ## Done When
 
-- [ ] `intent.md` and any requirement deltas called for by `PRODUCT-DOCS` exist.
+- [ ] `intent.md` and any required behavior-change deltas exist.
 - [ ] No `[NEEDS CLARIFICATION]` remains; the Clarifications log records every answer.
 - [ ] IDs continue each capability's sequence; every outcome has its own scenario.
 - [ ] `intent.md` declares `**UI scope**` and, when routes change, User Flow and Navigation.

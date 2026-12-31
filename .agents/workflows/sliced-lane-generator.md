@@ -17,7 +17,7 @@ slice. If this one has, stop before Orient and ask the user to open a new sessio
 `Continue <feature-id> with sliced-lane-generator`. Continue here only if the user says so. The
 receipts, `tasks.md`, and `summary.md` carry all the state.
 
-Read and follow Product documentation flow (rule `PRODUCT-DOCS`). Load affected living capability
+Invoke [product-documentation](../skills/product-documentation/SKILL.md). Load affected living capability
 requirements before scoping or reviewing this change. Dated complex-change contracts and evidence
 belong under `.scratch/`.
 
@@ -25,7 +25,7 @@ belong under `.scratch/`.
 
 The next slice of a sliced-lane feature whose package the user approved at `harness-planning`
 Stage 3, in one dated `.scratch/<YYYY-MM-DD>-<feature-id>/` workspace: `intent.md`,
-`specs/` deltas where required by `PRODUCT-DOCS`, `implementation-plan.md`, and `tasks.md`. That approval authorizes the slice; never
+`specs/` deltas for behavior changes, `implementation-plan.md`, and `tasks.md`. That approval authorizes the slice; never
 generate or request approval for a duplicate plan. The slice's row in the plan's `## Slices` table,
 the plan's Verification Strategy (its Acceptance Coverage rows), its `## US-n` section in `tasks.md`,
 and the design are the plan of record. The Test stage writes the slice's test rows in its
@@ -180,13 +180,13 @@ it passes. A code change after any gate makes it and every later gate stale, and
    every other slice is `passing`, else `In Progress`). **Never** set `To be human reviewed`: only the
    evaluator does, through `harness-evaluation`. Update the slice's `summary.md` section; the Update State
    receipt marks the slice passing, so there is no status to edit.
-3. Reconcile product requirements per rule `PRODUCT-DOCS` and record the
-   `## Product Requirement Reconciliation` table in `summary.md`. Update overview links in
-   `docs/product/product.md` only where navigation changes, and its `*Document last updated*` date.
-   Relocation never renews approvals or runtime evidence. Do not edit capability
-   requirements per slice: when every slice is `passing`, run
-   `python3 harness/scripts/archive-change.py "$FEATURE_DIR"` once to merge the `specs/` deltas. Run
-   `python3 harness/scripts/check-product-docs.py --change-dir "$FEATURE_DIR" --summary "$FEATURE_DIR/summary.md"`.
+3. Record the slice's requirement evidence in `summary.md`. Do not edit capability requirements per
+   slice. When every slice is `passing`, apply [product-documentation](../skills/product-documentation/SKILL.md#reconcile-verified-delivery):
+   run `python3 harness/scripts/archive-change.py "$FEATURE_DIR"` once to merge the `specs/` deltas,
+   update the capability index and document date, and record the
+   `## Product Requirement Reconciliation` table in `summary.md` for affected prior claims.
+   Run `python3 harness/scripts/check-product-docs.py --change-dir "$FEATURE_DIR"` after each slice;
+   add `--summary "$FEATURE_DIR/summary.md"` at final reconciliation when the table is required.
 4. When the slice's Journey required is Yes, register the journey in
    `docs/product/journey-registry.yaml` from the slice's `### Production Journey` table and
    run `bash harness/scripts/check-journey-registry.sh --platform <android|ios> --validate`.

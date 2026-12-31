@@ -7,8 +7,7 @@ description: Rigorous mode — plan a high-risk or uncertain feature: specify, d
 Use a fresh `planner` for each of Specify and Implementation Plan, and a fresh `designer` for UX Design.
 Delegate one fresh subagent per stage and follow [delegation](../agents/delegation.md).
 
-Read and follow Product documentation flow (rule `PRODUCT-DOCS`). The living
-requirement file is the specification; plans and evidence live in the dated workspace.
+Invoke [product-documentation](../skills/product-documentation/SKILL.md) for affected requirements, change contracts and reconciliation.
 
 ## When to use
 
@@ -25,7 +24,7 @@ This workflow writes no application code. It ends at approval and hands off to
 
 When the router selects Rigorous for a refactor, declare `**Mode**: rigorous` and
 `**Kind**: refactor` in `intent.md`. Use the same stages, plan approval, and
-independent review. Follow rule `PRODUCT-DOCS` for requirement deltas.
+independent review. No spec delta is needed for behavior-preserving work.
 
 Declare `**UI scope**: Yes — <affected screens>` when a refactor can affect rendered UI,
 including when the intended appearance and states stay the same. Run Stage 2 and follow
@@ -62,7 +61,7 @@ a stage with no UI scope records `--na`. Execution stages follow the selected ge
 ### Stage 1 — Specify & Clarify
 
 **INVOKE** `feature-specification`. It writes `intent.md` (including the user stories) and any
-`specs/<capability>.md` deltas required by `PRODUCT-DOCS`, resolves every `[NEEDS CLARIFICATION]`, decides the lane, and creates
+`specs/<capability>.md` behavior deltas, resolves every `[NEEDS CLARIFICATION]`, decides the lane, and creates
 the workspace, `summary.md`, and the tracker row.
 
 Gate: `bash harness/scripts/check-stage-artifacts.sh --platform <android|ios> harness-planning specify "$FEATURE_DIR"`.
@@ -89,7 +88,7 @@ to Stage 1.
 
 **INVOKE** `implementation-plan`. It writes `implementation-plan.md` (Slices, Verification Strategy,
 platform contract) and `tasks.md`, runs the `analyze` gate, presents the
-package, and on approval records the artifact SHA-256 values where required by `PRODUCT-DOCS`, sets Status, moves the tracker, and runs:
+package, and on approval records the artifact SHA-256 values as specified by the product-documentation skill, sets Status, moves the tracker, and runs:
 
 ```bash
 bash harness/scripts/check-stage-artifacts.sh --platform <android|ios> harness-planning implementation-plan "$FEATURE_DIR"

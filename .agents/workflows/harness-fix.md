@@ -18,7 +18,7 @@ or run the [`sliced-lane-generator`](sliced-lane-generator.md) stages.
 
 Load once: root `AGENTS.md`, each affected platform `AGENTS.md`, rules `ARCH` and `TEST`,
 `review.md`, each slice's `### Tests` and `### Test Evidence` in `summary.md`, and the plan's Platform
-Capability Matrix when the feature is platform-bound. Follow rule `PRODUCT-DOCS`. The platform
+Capability Matrix when the feature is platform-bound. Invoke [product-documentation](../skills/product-documentation/SKILL.md) for affected requirements. The platform
 `*-implementation` and `*-testing` skills are capabilities to use when they fit; when the runtime has
 no skill tool, read the `SKILL.md` and apply it.
 
@@ -72,7 +72,7 @@ run `bash harness/scripts/check-feature-lifecycle.sh`. Show the user the updated
 
 ## Product Requirements Reconciliation
 
-Before closing this change, read each affected capability file in full and reconcile its existing claims in place against the delivered behavior and verification. Replace or retire stale statements instead of appending a dated proposal beside them. Preserve unverified scope and pending review. Record each affected prior claim in the summary's `## Product Requirement Reconciliation` table with columns `Capability file`, `Existing claim reviewed`, `Disposition` (`Replace`, `Retire`, `Retain`, or `Confirm unchanged`), `Current requirement location or retired status`, and `Evidence / qualification`. Quote an exact, concise prior excerpt; the checker rejects a replaced/retired excerpt that remains or a retained/unchanged excerpt that is absent. For an already-correct bug contract, use `Confirm unchanged` and explain why. Run `python3 harness/scripts/check-product-docs.py --summary "$FEATURE_DIR/summary.md"` and the lifecycle validator; for new change specs also use `--change-dir <active-workspace>`. Relocation never renews approvals or runtime evidence.
+Before closing, apply [product-documentation](../skills/product-documentation/SKILL.md#reconcile-verified-delivery) to the affected claims in place and record the summary's `## Product Requirement Reconciliation` table. Preserve unverified scope and pending review. Run `python3 harness/scripts/check-product-docs.py --summary "$FEATURE_DIR/summary.md"` and the lifecycle validator; for new change specs also use `--change-dir <active-workspace>`.
 
 ```text
 Status: harness-fix · <item and result>

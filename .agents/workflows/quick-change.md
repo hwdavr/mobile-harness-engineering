@@ -21,9 +21,10 @@ platform item below applies to each. The scope gate is the common `check-quick-c
 <app>`, run from this repo root once per affected app (it diffs that app repo against the kind's
 limits; the record stays here).
 
-In addition to the L1 and L2 context required by `AGENTS.md`, load the one affected capability file
-under `docs/product/requirements/` (behavior, bug-fix, screen), and the
-`android-unit-test` / `ios-unit-test` skill. A change that edits or adds a screen also loads rule
+In addition to the L1 and L2 context required by `AGENTS.md`, load the
+`android-unit-test` / `ios-unit-test` skill. For `behavior`, `bug-fix`, and `screen`, invoke
+[product-documentation](../skills/product-documentation/SKILL.md) and read the one affected
+capability file. A change that edits or adds a screen also loads rule
 `SUI`, `UX/design-system/README.md` with its `components.md` (Component Registry) and
 `business-knowledge.md`, and the `ui-verification` skill, plus
 rule `L10N` when copy changes; `appearance` adds the `design-to-ui` skill when its design source is a
@@ -145,7 +146,10 @@ screenshot without assertions meets nothing.
    `@State` in a SwiftUI view); a `screen` is still a low-risk new screen. Record `Self-check: pass`.
    Fast mode needs no review pass; the `*-code-review` and `*-test-review` skills apply when asked.
 6. **Product docs**: `behavior`, `screen`: `python3 harness/scripts/archive-change.py "$CHANGE_DIR"`
-   merges the delta and archives `intent.md`. Other kinds: set `**Status**: Archived — YYYY-MM-DD`.
+   merges the delta and archives `intent.md`. Apply the product-documentation skill to update the
+   capability index if needed and run `python3 harness/scripts/check-product-docs.py`.
+   Other kinds: set `**Status**: Archived — YYYY-MM-DD`; for `bug-fix`, confirm the existing
+   capability contract remains correct.
 
 Close: `bash harness/scripts/check-quick-change.sh --platform <app> "$CHANGE_DIR" --complete` exits 0
 for each affected app (a screen change also needs `ui_verification.json` with every state approved

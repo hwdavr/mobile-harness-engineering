@@ -7,7 +7,7 @@ description: Evaluate complex-feature code and test evidence in a post-implement
 Use `evaluator` for code review, test review, and evaluation evidence.
 Delegate one fresh subagent per stage and follow [delegation](../agents/delegation.md).
 
-Read and follow Product documentation flow (rule `PRODUCT-DOCS`). Load affected living capability requirements before scoping or reviewing this change. Dated complex-change contracts and evidence belong under `.scratch/`.
+Invoke [product-documentation](../skills/product-documentation/SKILL.md) to load affected living requirements and reconcile verified delivery.
 
 ## When to use
 - Use this workflow when you are acting as the **Evaluator** agent.

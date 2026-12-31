@@ -21,11 +21,9 @@ roadmap item in the delivery flow below. A request to explore an installed app u
 - Read the root `AGENTS.md`, the platform `AGENTS.md`, the platform architecture rule (`android-architecture.md` / `ios-architecture.md` in each affected app), and
   rule `TEST` once per session. The consuming project's
   explicit routing instructions take precedence over a shared harness index.
-- Use the conversation and affected living capability requirements under
-  `docs/product/requirements/` to understand intent. Follow
-  rule `PRODUCT-DOCS` for requirement changes.
-- Load the relevant approved product context as defined by rule `PRODUCT-DOCS` before deciding
-  the route. For a selected roadmap item, carry its ID, outcome, platforms, dependencies and
+- For product exploration, behavior or bug changes, and selected roadmap work, invoke
+  [product-documentation](../product-documentation/SKILL.md) to load relevant approved product
+  context before routing. For a selected roadmap item, carry its ID, outcome, platforms, dependencies and
   relevant decisions into the owning workflow. Cite the roadmap ID in the feature intent and
   reuse it for a new workspace when applicable. Clarify only open decisions for that change.
 - For new features, enhancements, UI changes, bugs, or changed scope, clarify
@@ -133,7 +131,7 @@ current-state evidence (the screen and its code) first, to tell a defect from a 
 
 **Refactoring.** Apply the same risk tests to behavior-preserving changes. Fast logic
 refactors use `quick-change`, broader refactors use `standard-change`, and refactors
-with a Rigorous trigger use `harness-planning`. Follow rule `PRODUCT-DOCS` for deltas.
+with a Rigorous trigger use `harness-planning`. Behavior-preserving refactors need no spec delta.
 
 **Visual behavior on an existing screen.** Before choosing Fast `behavior`, identify the existing
 approved design reference that covers each new or changed visible state, including a modal or sheet.
@@ -189,7 +187,8 @@ requires a handoff. Apply the root `AGENTS.md` if this map becomes stale.
 | Plan and execute post-merge feature acceptance | `.agents/workflows/feature-acceptance.md` |
 | Explore an installed mobile app or run temporary QA scenarios/captures | `.agents/skills/exploratory-qa/SKILL.md`; use `.agents/skills/dogfood/SKILL.md` for UI-only exploration |
 | Harness instructions, gates, templates, fixtures, or evidence repair | `.agents/skills/harness-retrospective/SKILL.md` |
-| Product documentation or requirements edits without implementation | `.agents/skills/documentation-and-adrs/SKILL.md` and rule `PRODUCT-DOCS`; return to the owning planning stage if an approved change contract is affected |
+| Product documentation or requirements edits without implementation | `.agents/skills/product-documentation/SKILL.md`; return to the owning planning stage if an approved change contract is affected |
+| Engineering documentation or ADRs | `.agents/skills/documentation-and-adrs/SKILL.md` |
 | Run existing checks without changing source | Use the named checks from `AGENTS.md` or the active contract; for static-analysis checks consult the app's `android-code-quality-checks` / `ios-code-quality-checks` skill |
 | Explore a product idea, start a fresh app, define or reconsider the roadmap or overall scope, or explore a significant product or architecture decision before delivery | `.agents/skills/product-explore/SKILL.md` (pre-delivery) |
 | Explore options for one feature before committing to delivery | Discuss the feature outcome and trade-offs; choose a mode when the user wants to proceed |

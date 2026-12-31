@@ -5,7 +5,7 @@ __pycache__/
 
 # Change workspaces: track only each dated workspace's review record (contracts, plans, summary,
 # reviews, approvals, stage receipts, slice commits, design layouts). Raw run output, captures and
-# tool caches stay local (see .agents/rules/product-documentation.md and artifact-retention.md).
+# tool caches stay local (see .agents/skills/product-documentation/SKILL.md and artifact-retention.md).
 .scratch/**
 !.scratch/**/
 !.scratch/.gitkeep

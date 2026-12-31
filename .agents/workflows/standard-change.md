@@ -14,11 +14,13 @@ subagent mechanism is unavailable.
 impact-analysis → intent.md (+ specs/, + UI_contract.md) ⛔ one approval → [tasks.md] implement and verify in any order → completion checklist → close
 ```
 
-**Workspace**: `CHANGE_DIR=.scratch/<YYYY-MM-DD>-<change-id>/` (its review record is committed; rule `PRODUCT-DOCS`). **Platforms**: one or
+**Workspace**: `CHANGE_DIR=.scratch/<YYYY-MM-DD>-<change-id>/` (its review record is committed). **Platforms**: one or
 both apps; the record lists them and every platform item below applies to each.
 
 Load once: root `AGENTS.md`, each affected platform `AGENTS.md`, rules `ARCH` and `TEST`, and the
-affected capability files under `docs/product/requirements/`. Load any other rule when its Rule
+affected capability files under `docs/product/requirements/`. Invoke
+[product-documentation](../skills/product-documentation/SKILL.md) for requirements and reconciliation.
+Load any other rule when its Rule
 Applicability row is `Required`, and the design system and `ui-verification` skill when `SUI` is
 `Required`. Skills (`impact-analysis` before the contract; `*-implementation`, `*-ui-layer`, `*-testing`, `ux-design`,
 `*-code-review`, `*-test-review`) are capabilities to use when they fit, not stages; when the runtime
@@ -111,7 +113,8 @@ screenshot without assertions meets nothing.
    the change is Blocked; self-review never substitutes for it.
 6. **Product docs**: `python3 harness/scripts/archive-change.py "$CHANGE_DIR"` merges the deltas into
    the living requirements and archives `intent.md`. With no `specs/` delta, the same command only
-   archives `intent.md`.
+   archives `intent.md`. Apply the product-documentation skill to keep the capability index current
+   and run `python3 harness/scripts/check-product-docs.py`.
 
 Close: every `tasks.md` task is checked with its commit (when the file exists); record `Self-check: pass`
 after re-reading the final diff against the Rule Applicability rows,

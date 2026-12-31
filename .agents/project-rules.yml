@@ -137,12 +137,6 @@ rules:
     common: testing-runtime-evidence.md
     android: testing-runtime-evidence.md
     ios: testing-runtime-evidence.md
-  PRODUCT-DOCS:
-    title: Product documentation
-    matrix: false
-    scope: common
-    load: stage
-    common: product-documentation.md
   RETENTION:
     title: Artifact retention
     matrix: false

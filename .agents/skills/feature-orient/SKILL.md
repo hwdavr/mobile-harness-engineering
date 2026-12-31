@@ -5,7 +5,7 @@ description: Orient to an approved feature's plans, the selected slice, and its 
 
 # Skill — Feature Orient
 
-Follow rule `PRODUCT-DOCS`. Read affected `docs/product/requirements/<capability>.md` files and update those same files for behavior changes. Keep dated change contracts/evidence in `.scratch/`. New specs include `## Product Requirements` with capability links, changed requirements, and approval-time SHA-256 hashes. Completion reconciles verified behavior or records `Confirmed unchanged` for an already-correct bug contract.
+Invoke [product-documentation](../product-documentation/SKILL.md) for the affected requirements and approved product context.
 
 ## Purpose
 

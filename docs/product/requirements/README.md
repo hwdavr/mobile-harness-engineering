@@ -7,4 +7,4 @@ capability, named `<capability-id>.md`.
   `specs/<capability>.md` delta when the change is delivered. Do not hand-write planned behavior here.
 - Each capability must be listed in the [product index](../product.md).
 - Format: [capability-spec-template](../../../harness/templates/capability-spec-template.md).
-- Process: [product documentation rule](../../../.agents/rules/product-documentation.md).
+- Process: [product-documentation skill](../../../.agents/skills/product-documentation/SKILL.md).

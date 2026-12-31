@@ -5,7 +5,7 @@ description: Record architecture decisions, delivery documentation, and reusable
 
 # Documentation and ADRs
 
-Follow rule `PRODUCT-DOCS`. Read affected `docs/product/requirements/<capability>.md` files and update those same files for behavior changes. Keep dated change contracts/evidence in `.scratch/`. New specs include `## Product Requirements` with capability links, changed requirements, and approval-time SHA-256 hashes. Completion reconciles verified behavior or records `Confirmed unchanged` for an already-correct bug contract.
+Use [product-documentation](../product-documentation/SKILL.md) for product requirements, change contracts and reconciliation. This skill owns technical decisions and engineering documentation.
 
 ## Overview
 
@@ -37,7 +37,7 @@ ADRs capture the reasoning behind significant technical decisions. They're the h
 
 ### ADR Template
 
-Store ADRs in `docs/decisions/` with sequential numbering:
+Store ADRs in `docs/knowledge/` with sequential numbering:
 
 ```markdown
 # ADR-001: Use PostgreSQL for primary database

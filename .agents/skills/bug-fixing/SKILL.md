@@ -5,8 +5,8 @@ description: Diagnose and fix an Android or iOS bug - reproduce it with a failin
 
 # Skill — Bug Fixing
 
-Use for a defect, crash, ANR, regression, test failure, or unexpected behavior. Follow
-Product documentation flow (rule `PRODUCT-DOCS`) and, for runtime, UI, navigation,
+Use for a defect, crash, ANR, regression, test failure, or unexpected behavior. Invoke
+[product-documentation](../product-documentation/SKILL.md) for the affected capability and reconciliation; for runtime, UI, navigation,
 IME, or rich-text bugs, rule `RUNTIME-EVIDENCE`, which owns
 those boundary requirements. Apply each stage skill through the Skill tool, or read its `SKILL.md`
 and record the missing interface, as `AGENTS.md` requires.
