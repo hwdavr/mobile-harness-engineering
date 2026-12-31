@@ -1,0 +1,5 @@
+harness:
+  active: true
+  HandlerDoesNothing:
+    active: true
+    excludes: ['**/test/**', '**/androidTest/**']
