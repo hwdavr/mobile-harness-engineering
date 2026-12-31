@@ -11,11 +11,6 @@ struct SwiftUIRuleChecker {
 
     private final class Visitor: RuleVisitor {
         let context: CheckerContext
-        private let interactiveTypes: Set<String> = [
-            "Button", "TextField", "Toggle", "Picker", "Stepper", "Slider", "SecureField", "TextEditor", "List"
-        ]
-        private var interactiveElements: [(String, Syntax)] = []
-        private var hasAccessibilityIdentifierModifier = false
 
         init(source: ParsedSource, context: CheckerContext) {
             self.context = context
@@ -33,13 +28,6 @@ struct SwiftUIRuleChecker {
             }
 
             let name = calledName(call)
-            if let name, interactiveTypes.contains(name) {
-                interactiveElements.append((name, node))
-            }
-            if name == "accessibilityIdentifier" {
-                hasAccessibilityIdentifierModifier = true
-            }
-
             if name == "Color",
                call.arguments.contains(where: { ["red", "green", "blue", "hex"].contains($0.label?.text) }) {
                 report(rule: "SUI", node: call, message: "Hardcoded Color literal")
@@ -65,18 +53,6 @@ struct SwiftUIRuleChecker {
             }
 
             return .visitChildren
-        }
-
-        override func finish() -> [Diagnostic] {
-            if !interactiveElements.isEmpty, !hasAccessibilityIdentifierModifier,
-               let (name, node) = interactiveElements.first {
-                report(
-                    rule: "SUI",
-                    node: node,
-                    message: "Interactive element '\(name)' is missing accessibilityIdentifier"
-                )
-            }
-            return super.finish()
         }
 
         private func checkHardCodedMember(_ node: Syntax) {

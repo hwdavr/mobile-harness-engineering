@@ -25,7 +25,7 @@ public enum SourceDiscovery {
             : SourceSelection(files: changed, usedFullScan: false)
     }
 
-    private static func allSwiftFiles(in root: String) -> [String] {
+    static func allSwiftFiles(in root: String) -> [String] {
         guard let paths = try? FileManager.default.subpathsOfDirectory(atPath: root) else { return [] }
         return paths
             .filter { $0.hasSuffix(".swift") }

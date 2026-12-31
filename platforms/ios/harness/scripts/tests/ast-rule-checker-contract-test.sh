@@ -65,6 +65,9 @@ expect_failure_with "SwiftUI invalid fixture" "VStack with ForEach" \
     bash "$SWIFTUI_CHECKER" --all "$FIXTURE_ROOT/invalid/swiftui"
 expect_failure_with "SwiftUI unregistered dynamic identifier" "dynamic accessibilityIdentifier is not an approved registered immutable identifier" \
     bash "$SWIFTUI_CHECKER" --all "$FIXTURE_ROOT/invalid/swiftui"
+# An identifier on one view must not cover another view in the same file.
+expect_failure_with "SwiftUI one untagged view" "OneViewUntagged.swift:5" \
+    bash "$SWIFTUI_CHECKER" --all "$FIXTURE_ROOT/invalid/swiftui-one-view-untagged"
 expect_success "SwiftUI comment/string false-positive fixture" \
     bash "$SWIFTUI_CHECKER" --all "$FIXTURE_ROOT/false-positive/swiftui"
 

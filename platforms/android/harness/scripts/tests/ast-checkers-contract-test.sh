@@ -139,8 +139,169 @@ fun Bad() {
     Button(onClick = {}) { Text(stringResource(R.string.action)) }
 }
 KOTLIN
-expect_failure "interactive Composables but no Modifier.testTag" \
+expect_failure "Button is interactive but has no Modifier.testTag" \
   bash "$COMPOSE_CHECKER" --all "$fixture_root/actual-compose/com/example/notesapp"
+
+# Test tags are checked per view: a tag elsewhere in the file must not cover an untagged control.
+# Each fixture is one whole source root, because uses are followed across files.
+tag_case() {
+  tag_root="$fixture_root/tags-$1/com/example/notesapp/ui"
+  mkdir -p "$tag_root"
+  { printf 'package com.example.notesapp.ui\n\n'; cat; } > "$tag_root/${2:-Screen}.kt"
+}
+tags_pass() { expect_pass "test tags: $1" bash "$COMPOSE_CHECKER" --all "$fixture_root/tags-$1/com/example/notesapp"; }
+tags_fail() { expect_failure "$2" bash "$COMPOSE_CHECKER" --all "$fixture_root/tags-$1/com/example/notesapp"; }
+
+tag_case one-of-two <<'KOTLIN'
+@Composable
+fun Screen() {
+    Button(onClick = {}, modifier = Modifier.testTag("save")) { Text(stringResource(R.string.save)) }
+    Button(onClick = {}) { Text(stringResource(R.string.cancel)) }
+}
+KOTLIN
+tags_fail one-of-two "Screen.kt:6: Button is interactive"
+
+tag_case neighbour <<'KOTLIN'
+@Composable
+fun Screen() {
+    val back = { callbacks.back() }
+    IconButton(onClick = back, modifier = Modifier.size(48.dp)) { Icon() }
+    IconButton(onClick = {}, modifier = Modifier.testTag("more")) { Icon() }
+}
+KOTLIN
+tags_fail neighbour "Screen.kt:6: IconButton is interactive"
+
+tag_case tag-on-content <<'KOTLIN'
+@Composable
+fun Screen() {
+    Button(onClick = {}, content = { Label(Modifier.testTag("label")) })
+}
+KOTLIN
+tags_fail tag-on-content "Button is interactive"
+
+for gesture in 'clickable { open() }' 'clickable(onClick = open)' 'selectable(selected, onClick = open)' \
+  'pointerInput(Unit) { detectTapGestures { open() } }' 'semantics(true) { onClick { open() } }'; do
+  tag_case gesture-bad <<KOTLIN
+@Composable
+fun Screen() {
+    Row(Modifier.testTag("row")) { Box(Modifier.size(48.dp).$gesture) }
+}
+KOTLIN
+  tags_fail gesture-bad "Box holds an interactive"
+  tag_case gesture-good <<KOTLIN
+@Composable
+fun Screen() {
+    Box(Modifier.size(48.dp).$gesture.testTag("open"))
+}
+KOTLIN
+  tags_pass gesture-good
+done
+
+tag_case local-good <<'KOTLIN'
+@Composable
+fun Screen() {
+    val change = if (enabled) Modifier.clickable { open() } else Modifier
+    val named = Modifier
+        .size(48.dp)
+        .testTag("language")
+    Row(named.then(change)) { Label() }
+    Button(onClick = {}, modifier = named) { Label() }
+}
+KOTLIN
+tags_pass local-good
+tag_case local-bad <<'KOTLIN'
+@Composable
+fun Screen() {
+    val change = Modifier.clickable { open() }
+    Row(Modifier.then(change)) { Label(Modifier.testTag("label")) }
+}
+KOTLIN
+tags_fail local-bad "Row holds an interactive clickable"
+
+component='@Composable
+internal fun PrimaryButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Button(onClick = onClick, modifier = modifier.height(48.dp)) { Label() }
+}'
+tag_case shared-good Component <<<"$component"
+tag_case shared-good <<'KOTLIN'
+@Composable
+fun Screen() { PrimaryButton(save, Modifier.testTag("save")) }
+KOTLIN
+tags_pass shared-good
+tag_case shared-bad Component <<<"$component"
+tag_case shared-bad <<'KOTLIN'
+@Composable
+fun Screen() {
+    PrimaryButton(save, Modifier.testTag("save"))
+    PrimaryButton(cancel)
+}
+KOTLIN
+tags_fail shared-bad "Screen.kt:6: PrimaryButton holds an interactive Button"
+tag_case shared-unused Component <<<"$component"
+tags_fail shared-unused "no caller was found"
+
+tag_case string-tag <<'KOTLIN'
+@Composable
+fun Tagged(onClick: () -> Unit, tag: String) { Button(onClick, Modifier.testTag(tag)) { Label() } }
+@Composable
+fun Screen() { Tagged({}, "save") }
+KOTLIN
+tags_pass string-tag
+
+tag_case helper-bad <<'KOTLIN'
+private fun Modifier.rowAction(open: () -> Unit): Modifier = clickable(onClick = open)
+@Composable
+fun Screen() { Row(Modifier.rowAction(open)) { Label() } }
+KOTLIN
+tags_fail helper-bad "Row holds an interactive"
+tag_case helper-good <<'KOTLIN'
+private fun Modifier.rowAction(open: () -> Unit): Modifier = clickable(onClick = open)
+@Composable
+fun Screen() { Row(Modifier.rowAction(open).testTag("row")) { Label() } }
+KOTLIN
+tags_pass helper-good
+tag_case helper-owns-tag <<'KOTLIN'
+private fun Modifier.tool(tag: String, open: () -> Unit): Modifier =
+    height(48.dp).testTag(tag)
+        .clickable(onClick = open)
+@Composable
+private fun Tool() = Row(Modifier.tool("bold", open)) { Label() }
+KOTLIN
+tags_pass helper-owns-tag
+
+tag_case unknown <<'KOTLIN'
+class Rows(open: () -> Unit) { val action = Modifier.clickable(onClick = open) }
+KOTLIN
+tags_fail unknown "cannot tell which view"
+
+tag_case data-class <<'KOTLIN'
+data class Choice(val label: Int, val onClick: () -> Unit)
+@Composable
+fun Screen() { Dialog(Choice(R.string.ok, onClick = {})) }
+KOTLIN
+tags_pass data-class
+
+# The default scan reads changed files only, but a changed component is still followed to unchanged callers.
+partial="$fixture_root/tags-partial"
+mkdir -p "$partial/app/src/main/java/ui"
+printf '@Composable\ninternal fun Save(onClick: () -> Unit, modifier: Modifier = Modifier) {\n    Button(onClick, modifier.testTag("save")) { Label() }\n}\n' > "$partial/app/src/main/java/ui/Save.kt"
+printf '@Composable\nfun Screen() { Save({}) }\n' > "$partial/app/src/main/java/ui/Screen.kt"
+printf '@Composable\nfun Old() { Button(onClick = {}) { Label() } }\n' > "$partial/app/src/main/java/ui/Old.kt"
+git -C "$partial" init -q
+git -C "$partial" add -A
+git -C "$partial" -c user.name=t -c user.email=t@example.invalid commit -qm base
+sed 's/\.testTag("save")//' "$partial/app/src/main/java/ui/Save.kt" > "$partial/Save.kt"
+mv "$partial/Save.kt" "$partial/app/src/main/java/ui/Save.kt"
+export DOCUMENTED_DYNAMIC_TAGS_REGISTRY="$REPO_ROOT/docs/harness/documented-dynamic-test-tags.json"
+mkdir -p "$partial/UX/design-system"
+printf '| Component | Pen component | Composable | Required testTag | Wraps Material |\n|---|---|---|---|---|\n| Save | comp/save | ui/Save.kt | save | Nothing |\n' \
+  > "$partial/UX/design-system/components.md"
+partial_scan() { bash "$COMPOSE_CHECKER" --project-root "$partial"; }
+expect_failure "Screen.kt:2: Save holds an interactive Button" partial_scan
+# An untagged control in an untouched file belongs to the full scan.
+if partial_scan | grep -q "Old.kt"; then fail "the changed-files scan reported an unrelated file"; fi
+expect_failure "Old.kt:2: Button is interactive" bash "$COMPOSE_CHECKER" --project-root "$partial" --all
+unset DOCUMENTED_DYNAMIC_TAGS_REGISTRY
 
 catalog_source="$fixture_root/non-composable-catalog/com/example/notesapp/domain"
 mkdir -p "$catalog_source"
