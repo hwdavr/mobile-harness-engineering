@@ -2,7 +2,7 @@
 
 set -euo pipefail
 
-REPO_ROOT="$(pwd)"
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 RUNNER="$REPO_ROOT/harness/scripts/run-android-instrumented-tests.sh"
 FIXTURE_ROOT=$(mktemp -d "${TMPDIR:-/tmp}/android-instrumented-runner.XXXXXX")
 trap 'rm -rf "$FIXTURE_ROOT"' EXIT

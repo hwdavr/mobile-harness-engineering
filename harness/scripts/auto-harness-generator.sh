@@ -405,7 +405,7 @@ launch_agent() {
   if [ "$HEADLESS" -eq 1 ]; then
     info "--> Launching ${agent_name} in headless mode. Output streams to this terminal."
     local output_file
-    output_file=$(mktemp -t harness-agent-output.XXXXXX)
+    output_file=$(mktemp "${TMPDIR:-/tmp}/harness-agent-output.XXXXXX")
     local exit_code=0
     $headless_cmd "$PROMPT" >"$output_file" 2>&1 || exit_code=$?
     cat "$output_file"
@@ -453,7 +453,7 @@ launch_agent() {
   if [ -t 1 ]; then
     info "--> Launching ${agent_name} interactive TUI. Press Ctrl+C to exit."
     local output_file2
-    output_file2=$(mktemp -t harness-agent-output.XXXXXX)
+    output_file2=$(mktemp "${TMPDIR:-/tmp}/harness-agent-output.XXXXXX")
     local exit_code2=0
     if command -v script >/dev/null 2>&1; then
       script -q "$output_file2" bash -c "$interactive_cmd \"\$1\"" -- "$PROMPT" || exit_code2=$?
