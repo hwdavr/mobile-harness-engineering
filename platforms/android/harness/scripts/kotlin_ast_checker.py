@@ -24,6 +24,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Iterable, Iterator, Optional, Sequence
 
+from compose_test_tags import TagCheck
+
 
 KEYWORDS = {
     "as",
@@ -1104,21 +1106,6 @@ def dynamic_tag_is_documented(source_file: KotlinFile, call: CallNode, project_r
     return False
 
 
-def compose_is_interactive(call: CallNode) -> bool:
-    return call.name in {
-        "Button",
-        "FloatingActionButton",
-        "IconButton",
-        "Chip",
-        "Switch",
-        "Checkbox",
-        "RadioButton",
-        "Slider",
-        "DropdownMenu",
-        "ExposedDropdownMenuBox",
-    }
-
-
 def compose_uses_layer_access(call: CallNode) -> bool:
     return call_is_layer_access(call, ("repository", "usecase", "datasource"))
 
@@ -1236,27 +1223,12 @@ def run_compose(args: argparse.Namespace) -> int:
         visit_rule(result, "Registered design-system components", check_registered_components)
 
     def check_interactive_tags() -> None:
-        for source_file in files:
-            composable_functions = [
-                function
-                for function in source_file.functions
-                if "Composable" in function.annotations
-            ]
-            interactive_calls = [
-                call
-                for call in source_file.calls
-                if compose_is_interactive(call)
-                and any(
-                    function.body_start <= call.open_index <= function.body_end
-                    for function in composable_functions
-                )
-            ]
-            if interactive_calls and not any(call.name == "testTag" for call in source_file.calls):
-                result.add(
-                    source_file,
-                    interactive_calls[0].name_index,
-                    "file contains interactive Composables but no Modifier.testTag(...) call",
-                )
+        # Uses of a component can be in files outside this scan, so every source file is read for context.
+        scanned = {source_file.path.resolve(): source_file for source_file in files}
+        known = [scanned.get(path.resolve()) or KotlinFile(path) for path in iter_files(source_root)]
+        for problem in TagCheck(known).run():
+            if scanned.keys() & {path.resolve() for path in (*problem.origins, problem.source.path)}:
+                result.add(problem.source, problem.token_index, problem.message)
 
     visit_rule(result, "Interactive elements without a testTag", check_interactive_tags)
 

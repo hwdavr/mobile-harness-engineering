@@ -51,7 +51,8 @@ final class RuleCheckerTests: XCTestCase {
         )
 
         XCTAssertTrue(diagnostics.contains { $0.message == "Hardcoded Color literal" })
-        XCTAssertTrue(diagnostics.contains { $0.message.contains("Interactive element 'Button'") })
+        let missing = ASTRuleChecker().checkAcrossFiles(.swiftui, scanned: [source], known: [source])
+        XCTAssertTrue(missing.contains { $0.message.contains("Interactive element 'Button'") })
         XCTAssertTrue(diagnostics.contains { $0.message.contains("VStack with ForEach") })
         XCTAssertTrue(diagnostics.contains { $0.message == "Hardcoded string in Text()" })
     }

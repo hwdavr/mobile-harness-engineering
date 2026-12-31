@@ -18,6 +18,14 @@ public struct ASTRuleChecker {
     }
 }
 
+extension ASTRuleChecker {
+    /// Rules that follow a view from one file to another. `known` holds every source file, also unscanned ones.
+    public func checkAcrossFiles(_ mode: RuleMode, scanned: [ParsedSource], known: [ParsedSource]) -> [Diagnostic] {
+        guard mode == .swiftui else { return [] }
+        return AccessibilityIdentifierRule(sources: known).diagnostics(scanned: Set(scanned.map(\.path)))
+    }
+}
+
 public struct CheckerContext {
     public let projectRoot: String
     public let sourceRoot: String

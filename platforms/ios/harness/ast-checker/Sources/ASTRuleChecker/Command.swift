@@ -123,6 +123,7 @@ public struct CheckerRunner {
         let registry: DynamicIdentifierRegistry?
         let catalog: StringCatalog?
         let parsed: [ParsedSource]
+        let known: [ParsedSource]
         let diagnostics: [Diagnostic]
     }
 
@@ -138,7 +139,18 @@ public struct CheckerRunner {
         var diagnostics = catalogDiagnostics(catalog, configuration: configuration)
         diagnostics += parsed.diagnostics
         diagnostics += navigationDiagnostics(configuration)
-        return Inputs(registry: registry, catalog: catalog, parsed: parsed.sources, diagnostics: diagnostics)
+        var known = parsed.sources
+        if configuration.mode == .swiftui, !selection.usedFullScan {
+            // An unscanned file can use a changed view. Only its uses are read; its own problems belong to the full scan.
+            let scanned = Set(selection.files)
+            let others = SourceDiscovery.allSwiftFiles(in: configuration.sourceRoot).filter { !scanned.contains($0) }
+            let rest = parseSources(others)
+            known += rest.sources
+            diagnostics += rest.diagnostics
+        }
+        return Inputs(
+            registry: registry, catalog: catalog, parsed: parsed.sources, known: known, diagnostics: diagnostics
+        )
     }
 
     private func parseSources(_ paths: [String]) -> (sources: [ParsedSource], diagnostics: [Diagnostic]) {
@@ -217,6 +229,7 @@ public struct CheckerRunner {
         for source in inputs.parsed {
             diagnostics += checker.check(configuration.mode, source: source, context: context)
         }
+        diagnostics += checker.checkAcrossFiles(configuration.mode, scanned: inputs.parsed, known: inputs.known)
         return emit(diagnostics, mode: configuration.mode, output: output)
     }
 
