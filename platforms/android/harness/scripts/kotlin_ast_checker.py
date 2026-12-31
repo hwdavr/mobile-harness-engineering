@@ -2091,7 +2091,7 @@ def run_assertions(args: argparse.Namespace) -> int:
             path
             for directory in test_directories
             for path in iter_files(directory)
-            if path.name.endswith("Test.kt")
+            if path.name.endswith(".kt")
         },
         key=lambda path: str(path),
     )
@@ -2134,7 +2134,46 @@ def run_assertions(args: argparse.Namespace) -> int:
             if envelope_calls and not semantic_calls:
                 result.add(source_file, envelope_calls[0].name_index, "envelope-only assertions without semantic content checks")
 
+    def check_test_practices() -> None:
+        test_annotations = {"Test", "ParameterizedTest", "RepeatedTest"}
+        unit_root = (test_argument or project_root / "app" / "src" / "test").resolve()
+        for source_file in parsed_files:
+            for imported in source_file.imports:
+                if imported.path.endswith(".*"):
+                    result.add(source_file, imported.import_index, "wildcard import in test source; use explicit imports")
+            for node in [*source_file.classes, *source_file.functions]:
+                annotations = {name.split(".")[-1] for name in node.annotations}
+                if annotations & {"Ignore", "Disabled"}:
+                    result.add(source_file, node.name_index, "unconditionally disabled test; restore executable coverage")
+            for declaration in source_file.functions:
+                owner = declaration.parent_class
+                if not test_annotations & {name.split(".")[-1] for name in declaration.annotations}:
+                    continue
+                if owner and not owner.name.endswith("Test"):
+                    result.add(source_file, owner.name_index, "test class name must end in Test")
+                if declaration.body_open is not None and declaration.body_close == declaration.body_open + 1:
+                    result.add(source_file, declaration.name_index, "empty test body; exercise observable behavior")
+            for call in source_file.calls:
+                if (source_file.path.resolve().is_relative_to(unit_root)
+                        and call.name == "sleep" and call.qualifier[-1:] == ("Thread",)):
+                    result.add(source_file, call.name_index, "blocking sleep in unit test; use a test scheduler or condition")
+                if call.name not in {"assertTrue", "assertFalse"}:
+                    continue
+                segments = argument_segments(source_file, call)
+                if not segments:
+                    continue
+                # Kotlin's optional message is last; JUnit's optional message is first.
+                start, end = segments[0]
+                if len(segments) == 2 and source_file.tokens[start].is_string:
+                    start, end = segments[1]
+                if end - start == 3 and source_file.tokens[start + 1].text == "=":
+                    start += 2
+                tautology = "true" if call.name == "assertTrue" else "false"
+                if end - start == 1 and source_file.tokens[start].text == tautology:
+                    result.add(source_file, call.name_index, "constant passing assertion; assert observable behavior")
+
     visit_rule(result, "Semantic rendering assertions", check_rendering_assertions)
+    visit_rule(result, "Test authoring practices", check_test_practices)
     return finish(result, "test assertion quality")
 
 

@@ -69,4 +69,35 @@ TESTEOF
 expect_failure "envelope-only assertions" \
   bash "$VALIDATOR" "$bad_test"
 
-echo "PASS: test-assertions-quality validator rejects envelope-only and accepts semantic assertions."
+practices="$fixture_root/practices"
+mkdir -p "$practices"
+# Deliberately use the wrong filename as well: the checker must scan all test sources.
+cat > "$practices/BadSuite.kt" <<'TESTEOF'
+import org.junit.*
+class BadSuite {
+    @Test fun empty() { /* TODO */ }
+    @Ignore("disabled")
+    @Test fun bad() {
+        Thread.sleep(100)
+        assertTrue(true)
+        assertFalse("message", false)
+    }
+}
+TESTEOF
+for expected in 'wildcard import' 'unconditionally disabled test' 'test class name must end in Test' \
+    'blocking sleep in unit test' 'constant passing assertion' 'empty test body'; do
+    expect_failure "$expected" bash "$VALIDATOR" "$practices"
+done
+cat > "$practices/BadSuite.kt" <<'TESTEOF'
+import org.junit.Test
+class GoodTest {
+    @Test fun valid() {
+        // assertTrue(true); Thread.sleep(100); @Ignore
+        val message = "assertFalse(false)"
+        assertTrue(message.isNotBlank())
+        assertFalse(message.isEmpty())
+    }
+}
+TESTEOF
+bash "$VALIDATOR" "$practices"
+echo "PASS: test assertion and authoring practices contracts."

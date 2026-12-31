@@ -69,4 +69,40 @@ TESTEOF
 expect_failure "envelope-only assertions" \
   bash "$VALIDATOR" "$bad_test"
 
-echo "PASS: test-assertions-quality validator rejects envelope-only and accepts semantic assertions."
+practices="$fixture_root/practices"
+mkdir -p "$practices"
+cat > "$practices/BadSuite.swift" <<'TESTEOF'
+import Testing
+import XCTest
+struct BadSuite {
+    @Test func empty() { /* TODO */ }
+    @Test(.disabled("reason"))
+    func bad() {
+        Thread.sleep(forTimeInterval: 0.1)
+        #expect(true)
+        XCTAssertFalse(false, "message")
+    }
+}
+class BadXCTest: XCTestCase {
+    func testBad() { XCTAssertTrue(true) }
+}
+TESTEOF
+for expected in 'unconditionally disabled test' 'test suite name must end in Tests' \
+    'test class name must end in Tests' 'blocking sleep in unit test' 'constant passing assertion' 'empty test body'; do
+    expect_failure "$expected" bash "$VALIDATOR" "$practices"
+done
+cat > "$practices/BadSuite.swift" <<'TESTEOF'
+import Testing
+struct GoodTests {
+    @Test(.disabled(if: isUnavailable))
+    func valid() {
+        // #expect(true); Thread.sleep(forTimeInterval: 0.1)
+        let message = "XCTAssertTrue(true)"
+        #expect(!message.isEmpty)
+    }
+    @Test(.enabled(if: mode != .disabled))
+    func validNestedCondition() { #expect(mode == .enabled) }
+}
+TESTEOF
+bash "$VALIDATOR" "$practices"
+echo "PASS: test assertion and authoring practices contracts."
