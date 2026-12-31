@@ -41,8 +41,7 @@ opens a design file.
 - `$FEATURE_DIR/UI_contract.md`, the approved design images and their `*.layout.json`, the previews
   named by state ID and the tests tagged `state:<State ID>` (`harness/scripts/lib/test_tags.py`;
   plans name no test), and `implementation-plan.md` → UI State Stages.
-- The common and iOS `testing-runtime-evidence.md`; `swiftui-rules.md`, localization, navigation, and
-  security rules only when Required, excepted, or diff-triggered.
+- Rule `RUNTIME-EVIDENCE`; rules `SUI`, `L10N`, `NAV` and `SEC` only when Required, excepted, or diff-triggered.
 
 ## Execute
 

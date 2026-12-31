@@ -5,7 +5,7 @@ description: Orient to an approved feature's plans, the selected slice, and its 
 
 # Skill — Feature Orient
 
-Invoke [product-documentation](../product-documentation/SKILL.md) for the affected requirements and approved product context.
+Invoke [product-docs-start](../product-docs-start/SKILL.md) for the affected requirements and approved product context.
 
 ## Purpose
 
@@ -15,7 +15,7 @@ Gather complete session, requirement, and git context, establishing a single sou
 
 ## Load
 
-At a new session, load L1: the platform `AGENTS.md` and the platform architecture rule (`android-architecture.md` / `ios-architecture.md` in each affected app) (skip if already loaded this session).
+At a new session, load L1: the platform `AGENTS.md` and rule `ARCH` for each affected app (skip if already loaded this session).
 rule `TEST` is auto-loaded as a system rule — do not re-read.
 
 After selecting the slice, run `bash harness/scripts/print-context-index.sh

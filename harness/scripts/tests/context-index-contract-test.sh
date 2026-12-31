@@ -66,12 +66,14 @@ printf '%s\n' "$INDEX_OUTPUT" | jq -e '
   .rule_context.exceptions == ["OBS"] and
   .rule_context.not_applicable == ["SUI", "L10N", "NAV", "API", "ANL"] and
   .rule_context.files == [
+    ".agents/rules/architecture.md",
     "android/.agents/rules/android-architecture.md",
     ".agents/rules/implementation-rules.md",
     ".agents/rules/testing-strategy.md",
     "android/.agents/rules/testing-strategy.md",
     ".agents/rules/observability.md",
     "android/.agents/rules/observability.md",
+    ".agents/rules/security-rules.md",
     "android/.agents/rules/android-security.md"
   ] and
   .stage_context.testing == [".agents/rules/testing-practices.md"] and
@@ -97,12 +99,14 @@ printf '%s\n' "$RUNTIME_INDEX_OUTPUT" | jq -e '
 IOS_INDEX_OUTPUT="$(bash "$INDEX_SCRIPT" --platform ios --feature-dir "$FEATURE_DIR" --slice US-1)"
 printf '%s\n' "$IOS_INDEX_OUTPUT" | jq -e '
   .rule_context.files == [
+    ".agents/rules/architecture.md",
     "ios/.agents/rules/ios-architecture.md",
     ".agents/rules/implementation-rules.md",
     ".agents/rules/testing-strategy.md",
     "ios/.agents/rules/testing-strategy.md",
     ".agents/rules/observability.md",
     "ios/.agents/rules/observability.md",
+    ".agents/rules/security-rules.md",
     "ios/.agents/rules/ios-security.md"
   ]
 ' >/dev/null || fail "context index did not resolve iOS rule files through the rule registry"

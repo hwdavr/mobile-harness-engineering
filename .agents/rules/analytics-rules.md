@@ -1,94 +1,16 @@
 # Analytics Rules
 
-## Purpose
-Rules for adding analytics and observability to features in this project.
+Common ANL contract. Assess approved tracking needs (screen views, user actions, funnel steps, errors,
+latency or breadcrumbs) in the change's Rule Applicability matrix; if none apply record Not applicable
+with reason. Do not invent tracking solely to satisfy a gate.
 
----
-
-## When to Add Analytics
-
-For each feature, assess whether the following are needed:
-- Screen view / impression events
-- User action events (tap, swipe, submit)
-- Business funnel tracking (step started, step completed, step abandoned)
-- Error events (API failure, validation failure)
-- API latency tracking
-- Crash breadcrumbs
-
-If none apply, state "analytics: none" in the implementation plan.
-
----
-
-## Where to Fire Events
-
-Fire analytics events from the **ViewModel**, not from UI views (Composables / SwiftUI views).
-
-```kotlin
-// ✅ Android — in ViewModel
-fun onSaveClick() {
-    analytics.track(NoteEvent.SaveClicked)
-    // ...
-}
-
-// ❌ Android — in Composable
-Button(onClick = {
-    analytics.track(NoteEvent.SaveClicked) // wrong layer
-    onSaveClick()
-})
-```
-
-```swift
-// ✅ iOS — in ViewModel
-func onSave() {
-    analytics.track(.saveClicked)
-    // ...
-}
-
-// ❌ iOS — in SwiftUI view
-Button("Save") {
-    analytics.track(.saveClicked) // wrong layer
-    viewModel.onSave()
-}
-```
-
----
-
-## What NOT to Log
-
-Never log:
-- Auth tokens or session cookies
-- Passwords or secrets
-- Full note content or user-generated content (unless explicitly product-approved)
-- PII (name, email, phone) unless required by product and privacy policy
-- Payment card data
-
-If in doubt, do not log it.
-
----
-
-## Event Naming
-
-Follow the existing event naming convention in the codebase.
-
-General pattern: `<Object>_<Action>` or `<Screen>_<Action>`
-
-Examples:
-```
-note_save_clicked
-note_delete_confirmed
-home_screen_viewed
-folder_created
-share_invite_sent
-```
-
----
-
-## Error Observability
-
-API errors and unexpected states should be logged for debugging.
-
-Rules:
-- Log at `error` level for unexpected failures
-- Log at `debug` level for expected states (empty list, no network)
-- Keep technical detail in logs, not in UI state
-- Never expose raw backend error payloads to the user
+- ViewModel owns approved events, never UI views. Follow existing event naming, typically
+  `<object_or_screen>_<action>`.
+- Match approved event names, counts, parameters and ordering; do not derive expectations from existing
+  code.
+- Never emit tokens, passwords, payment data, sensitive IDs, prompts/model output or private note
+  content; PII requires explicit product/privacy authorization and SEC constraints.
+- Operational logs follow OBS, not analytics.
+- Use `analytics-event-validator` for applicable verification. Its live collector is Android-specific; iOS
+  requires compatible supplied capture with explicit limitations. Missing capture/contract is
+  inconclusive, never passing.

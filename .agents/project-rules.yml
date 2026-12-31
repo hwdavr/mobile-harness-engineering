@@ -41,8 +41,9 @@ rules:
   ARCH:
     title: Architecture
     matrix: true
-    scope: platform
+    scope: split
     load: always
+    common: architecture.md
     android: android-architecture.md
     ios: ios-architecture.md
   IMPL:
@@ -62,10 +63,11 @@ rules:
   SUI:
     title: UI views (Compose / SwiftUI)
     matrix: true
-    scope: platform
+    scope: split
     load: conditional
     triggers: [ui_view_change]
     enforcement: [ui-structure-tests, ui-conformance-review]
+    common: ui-rules.md
     android: compose-rules.md
     ios: swiftui-rules.md
   L10N:
@@ -117,10 +119,11 @@ rules:
   SEC:
     title: Security
     matrix: true
-    scope: platform
+    scope: split
     load: conditional
     triggers: [authentication_change, credential_storage_change, webview_change, permission_change, exported_component_change, transport_security_change, ai_model_change]
     enforcement: [ai-webview-static-check, release-config-check, secret-scan, dependency-check, security-tests, security-review]
+    common: security-rules.md
     android: android-security.md
     ios: ios-security.md
   TEST-PRACTICES:

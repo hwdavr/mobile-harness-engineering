@@ -1,142 +1,44 @@
 # iOS Security Code Rules
 
-## Purpose and Scope
+iOS mechanics for rule `SEC`. Read its common contract first; this file adds only what is specific to iOS.
 
-These rules define the mandatory security baseline for iOS code that crosses a
-trust boundary. Apply them whenever a change handles authentication or session
-data, local sensitive data (Keychain, UserDefaults, CoreData, SwiftData), URL schemes
-or Universal Links, files, App Groups or IPC, networking/TLS/App Transport Security,
-`WKWebView`, third-party packages or SDKs, AI/model input or output, rendering, or
-release/build security settings.
+- **Input and IPC**: treat custom URL schemes, Universal Links, pasteboard data, external files and URLs, and route
+  arguments as untrusted input. A privileged URL action needs active user confirmation or session re-authentication.
+  Keep App Group, Keychain access-group and shared-container entitlements minimal.
+- **Storage**: keep secrets in an untracked `.xcconfig` mapped through `Info.plist`. Tokens and highly sensitive data
+  go in the Keychain with a suitable accessibility attribute, such as
+  `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`. Also check App Switcher previews and sharing extensions for
+  disclosure.
+- **Transport**: satisfy App Transport Security (ATS); never set `NSAllowsArbitraryLoads = true`. Only UI tests may use
+  cleartext, behind the `-UITesting` gate and to `127.0.0.1` or `[::1]`; a missing or invalid URL falls back to an
+  unreachable loopback address.
+- **WKWebView**: for untrusted or inline content keep `allowsContentJavaScript = false`, unless documented as required
+  and with a non-persistent data store. Never set `allowFileAccessFromFileURLs` or
+  `allowUniversalAccessFromFileURLs`. Restrict navigation through `WKNavigationDelegate`, and pass no untrusted content
+  to `evaluateJavaScript` or `innerHTML`.
+- **Release**: audit Swift packages, entitlements and the actual release configuration.
 
-This is a conditional cross-cutting rule that forms the tenth row (`SEC`) in the
-ten-rule Rule Applicability matrix. When a change touches one of the boundaries
-above, record `SEC: Required` and the relevant evidence in the plan/review. When
-none apply, record `SEC: Not applicable — no iOS security boundary is changed`.
+## Gates
 
-Changing what existing sensitive storage holds (data shape, fields, size limits)
-is not by itself a security change. Record `SEC: Not applicable — existing
-<storage> used with unchanged protection and access` when the encryption, keys,
-authentication data, storage location and access are unchanged. SEC is
-`Required` when a change alters that protection or access, or reads back
-untrusted input that needs new validation.
+The full-source bundle includes `check-ai-security-rules.sh` and its negative contract test. After a
+change to the Xcode project, an xcconfig, `Info.plist` or entitlements, compare the release settings with
+the approved baseline in `harness/release-config.json`:
 
-## Trust-Boundary Invariants
+```bash
+python3 ../harness/scripts/check-release-config.py --platform ios
+```
 
-### 1. Treat external input as hostile
+After a dependency change:
 
-- Treat user text, backend responses, model output, custom URL schemes, Universal
-  Links, pasteboard data, navigation route arguments, file metadata, and external file
-  or remote URLs as untrusted.
-- Validate type, size, encoding, scheme, host, MIME type, and allowed values before
-  use. Prefer bounded fields and explicit allow-lists over best-effort filtering.
-- Reject malformed, blank, oversized, unknown, or ambiguous values and use a
-  deterministic safe fallback. Do not turn validation failures into privileged
-  navigation or data access.
+```bash
+python3 ../harness/scripts/check-dependencies.py --platform ios
+```
 
-### 2. Protect secrets and private content
+Before a push:
 
-- Never hardcode API keys, credentials, access/refresh/ID tokens, or signing
-  material in source code. Keep environment-specific values in `.xcconfig` and
-  `Info.plist` / `BuildConfig` without committing secrets.
-- Never log, send to analytics, include in error messages, or expose in UI
-  diagnostics: credentials, tokens, full note content, prompts, model output, PII,
-  or sensitive identifiers. Redact before telemetry or crash reporting (`os.Logger`,
-  `os_log`, `print`, `NSLog`).
-- Store tokens and highly sensitive local data in the Keychain with appropriate
-  accessibility attributes (`kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`); clear
-  in-memory and persisted session state on logout. Review App Switcher previews,
-  notifications, clipboard, and sharing extensions for accidental disclosure.
+```bash
+python3 ../harness/scripts/check-secrets.py
+```
 
-### 3. Enforce network and transport security
-
-- Production traffic must use HTTPS and satisfy App Transport Security (ATS).
-  Never set `NSAllowsArbitraryLoads = true` or use blanket ATS bypasses in `Info.plist`.
-- Any development or domain-specific exception must be narrowly scoped, documented,
-  approved, and excluded from release configuration. Never trust invalid TLS
-  certificates or disable certificate validation in production.
-- A UI-test-only cleartext endpoint is permitted only when the launch is explicitly
-  gated by `-UITesting`, the URL is allow-listed to `127.0.0.1` or `[::1]` with a
-  valid port, and invalid or missing configuration fails closed to an unreachable
-  loopback endpoint. It must never fall back to the live production API.
-- Validate and map remote payloads before domain/UI use; do not let transport
-  success imply authorization.
-
-### 4. Keep WKWebView and rendered content least-privileged
-
-- Avoid `WKWebView` unless required. For untrusted or inline content, keep
-  `allowsContentJavaScript = false` unless a documented product requirement proves it
-  necessary and the web view is sandboxed with a non-persistent website data store.
-- Never set `allowFileAccessFromFileURLs = true` or `allowUniversalAccessFromFileURLs = true`.
-- Implement `WKNavigationDelegate`'s `decidePolicyFor navigationAction:` to restrict
-  navigation to declared, safe bundle resources or schemes; reject arbitrary external
-  navigation.
-- Do not pass untrusted model or user content directly to `evaluateJavaScript` or HTML
-  sinks such as `innerHTML`.
-- Mermaid or other diagram renderers must use strict security mode (`securityLevel: 'strict'`)
-  and sanitize or bound source text before rendering. Never use a loose security mode.
-
-### 5. Minimize iOS IPC, URL Scheme, and Extension exposure
-
-- Custom URL schemes and Universal Links require strict parameter validation and
-  must not invoke privileged actions without active user confirmation or session
-  re-authentication.
-- Validate incoming values before accessing data or entering privileged flows.
-- Scope App Groups, Keychain access groups, and shared containers to the minimum
-  required entitlement.
-
-### 6. Constrain AI/model boundaries
-
-- Bound every prompt field and clearly delimit untrusted user, note, backend, or
-  file content before it reaches a model. Do not include secrets or unnecessary
-  private content.
-- Treat model responses as untrusted data. Accept only an exact, typed, allow-listed
-  result; reject prose, markup, unknown values, blank values, and oversized output.
-  Use a deterministic fallback and isolate requests so one request cannot influence
-  another.
-- Do not add an external model/service, upload private content, or expose model
-  prompts without an explicit product and security review.
-
-### 7. Harden release configuration and dependencies
-
-- Release builds must not contain staging endpoints, debug inspector overlays, test
-  hooks, or verbose sensitive logging.
-- Audit third-party Swift packages, SDK collection, permissions, and transitive
-  dependencies before adoption. Disable unnecessary tracking or telemetry.
-
-## Required Evidence and Enforcement
-
-For a change marked `SEC: Required`:
-
-1. Explain the affected trust boundary and the validation, least-privilege, and
-   failure behavior in the implementation/review evidence.
-2. Add unit/integration tests for validation, redaction, secure fallback, malformed
-   URL/file/backend input, or authentication failures as applicable.
-3. Add a real UI or runtime boundary test for platform behavior such as `WKWebView`,
-   custom URL handling, Keychain access, or permission/security state.
-4. Run the canonical source gate from the project root:
-
-   ```bash
-   bash harness/scripts/check-full-source-rules.sh
-   ```
-
-   The bundle invokes `check-ai-security-rules.sh` and its negative-case contract
-   test. The evaluator mechanically rejects ATS cleartext, unsafe `WKWebView` or
-   Mermaid settings, AI-input logging, and direct untrusted HTML sinks; it does not
-   replace human review of storage, IPC, permissions, or release settings.
-   It also rejects code that accepts any certificate or hostname, and after a change to
-   the Xcode project, an xcconfig, Info.plist or entitlements file run
-   `python3 ../harness/scripts/check-release-config.py --platform ios`, which blocks any release
-   setting that differs from the list the user approved in `harness/release-config.json`.
-   Before a push run `python3 ../harness/scripts/check-secrets.py`, and after a dependency change
-   `python3 ../harness/scripts/check-dependencies.py --platform ios`; only the user accepts a finding.
-5. Also run `swiftlint`, build validation, and applicable contract/gate checks.
-   Do not suppress a finding, add a broad exclusion, or disable rules to make a
-   security check pass. Fix the root cause or document an explicitly approved
-   false positive.
-
-## Out of Scope
-
-Backend-only controls (e.g. CSP headers, HSTS, server-side rate limiting), formal
-compliance certification, and penetration testing require their own owners and review.
-They do not waive these client-side rules.
+Also run SwiftLint, the build and the applicable tests. WKWebView, URL handling, Keychain access and
+permission or security state need a real UI or runtime boundary test.

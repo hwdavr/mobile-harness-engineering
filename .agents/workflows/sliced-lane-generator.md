@@ -17,7 +17,7 @@ slice. If this one has, stop before Orient and ask the user to open a new sessio
 `Continue <feature-id> with sliced-lane-generator`. Continue here only if the user says so. The
 receipts, `tasks.md`, and `summary.md` carry all the state.
 
-Invoke [product-documentation](../skills/product-documentation/SKILL.md). Load affected living capability
+Invoke [product-docs-start](../skills/product-docs-start/SKILL.md). Load affected living capability
 requirements before scoping or reviewing this change. Dated complex-change contracts and evidence
 belong under `.scratch/`.
 
@@ -163,7 +163,8 @@ it passes. A code change after any gate makes it and every later gate stale, and
 3. **Code Quality Fix** — recording Test triggers this gate per platform (agent hook; see
    `harness/scripts/lib/stage_gates.py`): lint, the full source-rule bundle
    (`check-full-source-rules.sh`, never a changed-file invocation), and `check-coverage.sh` (80%
-   overall). When it records `Code Quality Fix` for every affected platform, the gates are done.
+   overall). For each new ViewModel or use-case file also run it with `--min-file <path>=90` (rule `TEST`) and record
+   the result in the slice's `summary.md` section; the hook does not. When it records `Code Quality Fix` for every affected platform, the gates are done.
    Otherwise **INVOKE** `code-quality-fix`, fix root causes, and rerun from the Implement gate (a fix
    is a code change).
 
@@ -181,7 +182,7 @@ it passes. A code change after any gate makes it and every later gate stale, and
    evaluator does, through `harness-evaluation`. Update the slice's `summary.md` section; the Update State
    receipt marks the slice passing, so there is no status to edit.
 3. Record the slice's requirement evidence in `summary.md`. Do not edit capability requirements per
-   slice. When every slice is `passing`, apply [product-documentation](../skills/product-documentation/SKILL.md#reconcile-verified-delivery):
+   slice. When every slice is `passing`, apply [product-docs-close](../skills/product-docs-close/SKILL.md):
    run `python3 harness/scripts/archive-change.py "$FEATURE_DIR"` once to merge the `specs/` deltas,
    update the capability index and document date, and record the
    `## Product Requirement Reconciliation` table in `summary.md` for affected prior claims.

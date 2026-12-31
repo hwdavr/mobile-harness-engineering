@@ -25,7 +25,7 @@ sum_bytes() {
   printf '%s\n' "$total"
 }
 
-# L1 per platform: common index + platform index + platform architecture rule + common testing strategy.
+# L1 per platform: both indexes and both parts of the ARCH and TEST rules.
 for platform in android ios; do
   case "$platform" in
     android) APP=android; ARCH=android-architecture.md ;;
@@ -38,8 +38,10 @@ for platform in android ios; do
   L1_BYTES=$(sum_bytes \
     AGENTS.md \
     "$APP/AGENTS.md" \
+    .agents/rules/architecture.md \
     "$APP/.agents/rules/$ARCH" \
-    .agents/rules/testing-strategy.md)
+    .agents/rules/testing-strategy.md \
+    "$APP/.agents/rules/testing-strategy.md")
   [ "$L1_BYTES" -le 26000 ] || fail "$platform L1 instruction budget exceeded: $L1_BYTES bytes (limit 26000)"
 done
 
@@ -67,9 +69,12 @@ for platform in android ios; do
   UI_REVIEW_BYTES=$(sum_bytes \
     AGENTS.md \
     "$APP/AGENTS.md" \
+    .agents/rules/architecture.md \
     "$APP/.agents/rules/$ARCH" \
     .agents/rules/testing-strategy.md \
+    "$APP/.agents/rules/testing-strategy.md" \
     harness/templates/rule-applicability-template.md \
+    .agents/rules/ui-rules.md \
     "$APP/.agents/rules/$SUI" \
     .agents/rules/localization-rules.md \
     "$APP/.agents/rules/localization-rules.md" \

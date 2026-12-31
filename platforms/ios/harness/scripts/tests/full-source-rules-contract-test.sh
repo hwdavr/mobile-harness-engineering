@@ -74,8 +74,8 @@ grep -Fq 'rule `SEC`' "$REPO_ROOT/AGENTS.md" \
 COMMON_ROOT="$(cd "$REPO_ROOT/.." && pwd)"
 [ -f "$COMMON_ROOT/harness/scripts/resolve-rules.py" ] \
   || fail "common harness rule resolver is missing; check out ios inside mobile-harness-engineering"
-[ "$(python3 "$COMMON_ROOT/harness/scripts/resolve-rules.py" --platform ios SEC)" = "ios/.agents/rules/ios-security.md" ] \
-  || fail "rule registry does not resolve iOS rule SEC to ios-security.md"
+[ "$(python3 "$COMMON_ROOT/harness/scripts/resolve-rules.py" --platform ios SEC)" = $'.agents/rules/security-rules.md\nios/.agents/rules/ios-security.md' ] \
+  || fail "rule registry does not resolve iOS rule SEC to the common file, then ios-security.md"
 grep -Fq 'rule `SEC`' "$REPO_ROOT/.agents/skills/security-and-hardening/SKILL.md" \
   || fail "security hardening skill does not defer to iOS security code rules"
 grep -Fq 'rule `SEC`' "$REPO_ROOT/.agents/gates/review-checklist.md" \

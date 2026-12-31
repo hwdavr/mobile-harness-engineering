@@ -19,16 +19,18 @@ copies the full matrix.
 
 | Rule ID | Rule document | Default | Decision for this change | Trigger / rationale | Planned evidence |
 |---|---|---|---|---|---|
-| ARCH | `android-architecture.md` / `ios-architecture.md` | Always | <decision> | Layers, dependencies, DI, and state ownership. | <plan/review evidence> |
-| IMPL | `implementation-rules.md` | Always | <decision> | Real behavior, branches, callbacks, and approved exceptions. | <tests/review evidence> |
-| TEST | `testing-strategy.md` | Always | <decision> | Select the required unit, integration, UI, or contract evidence. | <test IDs/commands> |
-| SUI | `compose-rules.md` / `swiftui-rules.md` | Conditional | <decision> | UI view (Compose / SwiftUI), state, accessibility, color, or keyboard/input change. | <design/test/review evidence> |
-| L10N | `localization-rules.md` | Conditional | <decision> | User-visible copy, dynamic format, plural, or accessibility label. | <resource/checker evidence> |
-| NAV | `navigation-rules.md` | Conditional | <decision> | Route, destination, deep link, tab, or back-stack change. | <navigation/test evidence> |
-| API | `api-contract-rules.md` | Conditional | <decision> | Endpoint, DTO, schema, error contract, or OpenAPI change. | <contract/integration evidence> |
-| OBS | `observability.md` | Conditional | <decision> | Async/network/persistence/error boundary, recovery, or diagnostic logging change. | <logger/review evidence> |
-| ANL | `analytics-rules.md` | Conditional | <decision> | Screen impression, user action, funnel, business outcome, or product-approved error event. | <event/review evidence> |
-| SEC | `android-security.md` / `ios-security.md` | Conditional | <decision> | Authentication, sensitive storage, URI/IPC, exported components, network/TLS, WebView, AI/model, SDK, or release-security boundary. | <boundary/test/review evidence> |
+| ARCH | Common + platform | Always | <decision> | Layers, dependencies, DI, and state ownership. | <plan/review evidence> |
+| IMPL | Common | Always | <decision> | Real behavior, branches, callbacks, and approved exceptions. | <tests/review evidence> |
+| TEST | Common + platform | Always | <decision> | Select the required unit, integration, UI, or contract evidence. | <test IDs/commands> |
+| SUI | Common + platform | Conditional | <decision> | UI view (Compose / SwiftUI), state, accessibility, color, or keyboard/input change. | <design/test/review evidence> |
+| L10N | Common + platform | Conditional | <decision> | User-visible copy, dynamic format, plural, or accessibility label. | <resource/checker evidence> |
+| NAV | Common + platform | Conditional | <decision> | Route, destination, deep link, tab, or back-stack change. | <navigation/test evidence> |
+| API | Common | Conditional | <decision> | Endpoint, DTO, schema, error contract, or OpenAPI change. | <contract/integration evidence> |
+| OBS | Common + platform | Conditional | <decision> | Async/network/persistence/error boundary, recovery, or diagnostic logging change. | <logger/review evidence> |
+| ANL | Common | Conditional | <decision> | Screen impression, user action, funnel, business outcome, or product-approved error event. | <event/review evidence> |
+| SEC | Common + platform | Conditional | <decision> | Authentication, sensitive storage, URI/IPC, exported components, network/TLS, WebView, AI/model, SDK, or release-security boundary. | <boundary/test/review evidence> |
+
+Resolve documents by Rule ID with `resolve-rules.py --platform <android|ios>`; common precedes platform.
 
 ### Guardrails
 

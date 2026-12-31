@@ -12,7 +12,7 @@ precedes delivery and can end with an approved product specification or a discus
 
 1. Identify the consuming project root. If the user wants a separate product, use the current
    product as reference and establish the new product's destination before proposing any writes.
-   Invoke [product-documentation](../product-documentation/SKILL.md) to read the relevant `docs/product/product.md` if present. Identify the approved
+   Invoke [product-docs-start](../product-docs-start/SKILL.md) to read the relevant `docs/product/product.md` if present. Identify the approved
    decisions, roadmap, delivered capabilities and ongoing work relevant to the request. Read
    relevant living requirements, ADRs and pitfalls under `docs/knowledge/`, and inspect affected
    code and contracts before asking about existing behavior. For a new app, identify which of
@@ -42,7 +42,7 @@ milestone they affect.
 ## Approve and hand off
 
 - Present the proposed document or exact changes with decision rationale and remaining questions.
-  After explicit approval, record it in `docs/product/product.md` using the product-documentation skill.
+  After explicit approval, record it in `docs/product/product.md` using the `product-docs-start` skill.
   Update only approved content. Preserve existing records and use the template's empty tracker
   and capability index for a new product. If `docs/product/requirements/README.md` is absent,
   initialize it with a short explanation of the delivered capability directory. Keep planned

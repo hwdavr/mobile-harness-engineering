@@ -5,7 +5,7 @@ description: Record ADRs, post-mortems, and reusable lessons after feature or bu
 
 # Skill — Knowledge Capture
 
-Use [product-documentation](../product-documentation/SKILL.md) only for product requirement reconciliation; this skill captures reusable engineering knowledge.
+Use [product-docs-close](../product-docs-close/SKILL.md) only for product requirement reconciliation; this skill captures reusable engineering knowledge.
 
 ## Purpose
 Record **only high-value institutional knowledge** that cannot be recovered from source code alone.

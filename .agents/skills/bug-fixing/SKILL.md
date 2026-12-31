@@ -6,7 +6,7 @@ description: Diagnose and fix an Android or iOS bug - reproduce it with a failin
 # Skill — Bug Fixing
 
 Use for a defect, crash, ANR, regression, test failure, or unexpected behavior. Invoke
-[product-documentation](../product-documentation/SKILL.md) for the affected capability and reconciliation; for runtime, UI, navigation,
+[product-docs-start](../product-docs-start/SKILL.md) for the affected capability, [product-docs-close](../product-docs-close/SKILL.md) when closing; for runtime, UI, navigation,
 IME, or rich-text bugs, rule `RUNTIME-EVIDENCE`, which owns
 those boundary requirements. Apply each stage skill through the Skill tool, or read its `SKILL.md`
 and record the missing interface, as `AGENTS.md` requires.
@@ -95,11 +95,10 @@ Status, move the tracker to `In Progress`, and run the `implementation-plan` gat
 
 Implement from the approved `implementation-plan.md`: its Root Cause, file list, and Rule
 Applicability decisions. Make only the approved minimal fix in the affected layers; no refactors
-beyond the plan. Follow the L1 rules and `implementation-rules.md`. Load a conditional rule only
+beyond the plan. Follow the L1 rules and rule `IMPL`. Load a conditional rule only
 when its Rule Applicability row is `Required`/excepted or the fix newly triggers it:
-the platform UI-framework rule (`compose-rules.md` / `swiftui-rules.md`), `localization-rules.md`, and the design system for UI; `navigation-rules.md`
-(NAV); `api-contract-rules.md` (API — update `sharedContracts/openapi.yaml` first);
-`analytics-rules.md` (ANL); `observability.md` (OBS); the platform security rule (SEC). A local
+rules `SUI` and `L10N` and the design system for UI; `NAV`; `API` (update `sharedContracts/openapi.yaml` first);
+`ANL`; `OBS`; `SEC`. A local
 database schema change ships a migration (Android Room `AppDatabase` version; iOS SwiftData schema
 version). Remove the reproduction test's skip marker. The affected app builds
 (`./gradlew assembleDebug` / `xcodebuild … build`); record the stage with `record-stage.py`.

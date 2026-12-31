@@ -7,7 +7,7 @@ description: Rigorous mode — plan a high-risk or uncertain feature: specify, d
 Use a fresh `planner` for each of Specify and Implementation Plan, and a fresh `designer` for UX Design.
 Delegate one fresh subagent per stage and follow [delegation](../agents/delegation.md).
 
-Invoke [product-documentation](../skills/product-documentation/SKILL.md) for affected requirements, change contracts and reconciliation.
+Invoke [product-docs-start](../skills/product-docs-start/SKILL.md) for affected requirements and change contracts.
 
 ## When to use
 
@@ -88,7 +88,7 @@ to Stage 1.
 
 **INVOKE** `implementation-plan`. It writes `implementation-plan.md` (Slices, Verification Strategy,
 platform contract) and `tasks.md`, runs the `analyze` gate, presents the
-package, and on approval records the artifact SHA-256 values as specified by the product-documentation skill, sets Status, moves the tracker, and runs:
+package, and on approval records the artifact SHA-256 values as specified by the `product-docs-start` skill, sets Status, moves the tracker, and runs:
 
 ```bash
 bash harness/scripts/check-stage-artifacts.sh --platform <android|ios> harness-planning implementation-plan "$FEATURE_DIR"

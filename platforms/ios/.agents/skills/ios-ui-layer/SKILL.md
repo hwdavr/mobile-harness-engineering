@@ -18,10 +18,8 @@ expands beyond its lane.
 ## Load
 - rule `ARCH` (skip if already loaded this session — L1 is session-scoped)
 - rule `SUI`
-- rule `NAV`
-- rule `L10N`
-- rule `ANL`
-- rule `OBS`
+- rule `IMPL`
+- rules `NAV`, `L10N`, `ANL`, `OBS`, `SEC` only when Required, excepted or newly triggered
 - `harness/templates/rule-applicability-template.md`
 - `UX/design-system/README.md`
 
@@ -54,6 +52,10 @@ trigger.
 4. `.accessibilityIdentifier(...)` on all interactive elements
 5. Semantic color tokens — no hardcoded colors
 6. Conform to `UX/design-system/README.md`
+
+For a new screen, own or inject the `@Observable` ViewModel at the wrapper,
+then pass its state and stored action closures to Content. Reuse the existing asset
+catalog/theme extension for semantic color tokens.
 
 ### 4. Navigation + Strings
 1. When NAV is `Required`, update navigation destinations with enum routes.

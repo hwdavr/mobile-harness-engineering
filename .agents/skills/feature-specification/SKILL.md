@@ -5,7 +5,7 @@ description: Specify and clarify a feature or enhancement by writing intent.md a
 
 # Skill — Feature Specification (Specify + Clarify)
 
-Invoke [product-documentation](../product-documentation/SKILL.md). The dated change workspace **is** the
+Invoke [product-docs-start](../product-docs-start/SKILL.md). The dated change workspace **is** the
 specification of a change: `intent.md` (what and why, user stories, flow, product decisions, UI
 scope) and any `specs/<capability>.md` requirement deltas for behavior changes. Living
 capability files in `docs/product/requirements/` state delivered behavior only and are not edited
@@ -28,7 +28,7 @@ owns `UI_contract.md` and the Pen design).
 ## Load
 
 - L1 rules (skip if already loaded this session).
-- Approved product context and any selected roadmap item from the product-documentation skill. Reuse
+- Approved product context and any selected roadmap item from the `product-docs-start` skill. Reuse
   confirmed decisions and cite the roadmap ID in `intent.md` when applicable. Resolve the
   selected feature's own scope and acceptance criteria here.
 - `harness/templates/intent-template.md` and `spec-delta-template.md`.

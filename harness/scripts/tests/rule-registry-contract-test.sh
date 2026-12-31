@@ -24,8 +24,12 @@ python3 "$RESOLVER" --check >/dev/null || fail "the rule registry does not match
 ANDROID_TEST="$(python3 "$RESOLVER" --platform android TEST)"
 [ "$ANDROID_TEST" = $'.agents/rules/testing-strategy.md\nandroid/.agents/rules/testing-strategy.md' ] \
   || fail "split rule TEST must resolve to the common file, then the app file"
-[ "$(python3 "$RESOLVER" --platform ios SUI)" = "ios/.agents/rules/swiftui-rules.md" ] \
-  || fail "platform rule SUI must resolve to the iOS file only"
+[ "$(python3 "$RESOLVER" --platform ios SUI)" = $'.agents/rules/ui-rules.md\nios/.agents/rules/swiftui-rules.md' ] \
+  || fail "split rule SUI must resolve common first, then the iOS file"
+[ "$(python3 "$RESOLVER" --platform android ARCH)" = $'.agents/rules/architecture.md\nandroid/.agents/rules/android-architecture.md' ] \
+  || fail "split rule ARCH must resolve common first, then the Android file"
+[ "$(python3 "$RESOLVER" --platform ios SEC)" = $'.agents/rules/security-rules.md\nios/.agents/rules/ios-security.md' ] \
+  || fail "split rule SEC must resolve common first, then the iOS file"
 [ "$(python3 "$RESOLVER" IMPL)" = ".agents/rules/implementation-rules.md" ] \
   || fail "common rule IMPL must resolve without --platform"
 
@@ -41,7 +45,7 @@ expect_failure() {
   printf '%s\n' "$output" | grep -Fq -- "$expected" || fail "$label did not report: $expected (got: $output)"
 }
 
-expect_failure "platform rule without --platform" "pass --platform android or --platform ios" \
+expect_failure "split rule without --platform" "pass --platform android or --platform ios" \
   python3 "$RESOLVER" ARCH
 expect_failure "unknown rule ID" "unknown rule ID NOPE" \
   python3 "$RESOLVER" --platform android NOPE

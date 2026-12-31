@@ -39,7 +39,7 @@ re-approval, and tags each test with what it covers (`harness/scripts/lib/test_t
   and the design-system Component Registry.
 - rule `TEST-PRACTICES`. Load a conditional rule only when its row is `Required`, excepted,
   or newly triggered; rule `RUNTIME-EVIDENCE` only for platform, instrumented,
-  journey, or UI claims; the platform security rule (`android-security.md` / `ios-security.md`) when SEC is Required or excepted.
+  journey, or UI claims; rule `SEC` when Required or excepted.
 
 ## Execute
 
@@ -144,7 +144,7 @@ navigation, or state-inventory changes → `feature-specification`; plan-only fe
 
 On approval:
 
-1. Set the `intent.md` **Status** to `Approved — <user>, <YYYY-MM-DD>` (one story; a bug fix has no `intent.md`) and set the plan **Status** to Approved. Apply [product-documentation](../product-documentation/SKILL.md) for artifact hashes in Product Requirements (`python3 harness/scripts/tests/change_fixture.py "$FEATURE_DIR"` prints the rows). These fields are the approval record.
+1. Set the `intent.md` **Status** to `Approved — <user>, <YYYY-MM-DD>` (one story; a bug fix has no `intent.md`) and set the plan **Status** to Approved. Apply [product-docs-start](../product-docs-start/SKILL.md) for artifact hashes in Product Requirements (`python3 harness/scripts/tests/change_fixture.py "$FEATURE_DIR"` prints the rows). These fields are the approval record.
 2. Move the tracker and run `bash harness/scripts/check-feature-lifecycle.sh`:
    - **Feature**: `Awaiting implementation approval`, then stop. The generator picks up the
      row, moves it to `In Progress`, and starts the first slice without receipts

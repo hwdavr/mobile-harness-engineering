@@ -2,7 +2,7 @@
 
 **Applies to**: any session that delivers a feature while another feature is in flight.
 **Related**: tracker lifecycle rules in `docs/product/product.md`; `harness/scripts/setup-worktree.sh`;
-the `product-documentation` skill; rule `TEST`; the `api-mocking` skill.
+the `product-docs-start` and `product-docs-close` skills; rule `TEST`; the `api-mocking` skill.
 **Recorded**: 2026-12-19 (`docs/changes/harness-retro-2026-12-19-parallel-worktrees/`).
 
 Several tracker rows may be `In Progress` at once when their workspaces and files do not overlap.

@@ -7,7 +7,7 @@ description: Evaluate complex-feature code and test evidence in a post-implement
 Use `evaluator` for code review, test review, and evaluation evidence.
 Delegate one fresh subagent per stage and follow [delegation](../agents/delegation.md).
 
-Invoke [product-documentation](../skills/product-documentation/SKILL.md) to load affected living requirements and reconcile verified delivery.
+Invoke [product-docs-start](../skills/product-docs-start/SKILL.md) to load affected living requirements, and [product-docs-close](../skills/product-docs-close/SKILL.md) to reconcile verified delivery.
 
 ## When to use
 - Use this workflow when you are acting as the **Evaluator** agent.

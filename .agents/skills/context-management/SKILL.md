@@ -5,12 +5,12 @@ description: Set up focused session context and project rules for the active tas
 
 # Context Management
 
-Invoke [product-documentation](../product-documentation/SKILL.md) only when the task needs approved product context, behavior requirements or reconciliation.
+Invoke [product-docs-start](../product-docs-start/SKILL.md) only when the task needs approved product context or behavior requirements, and [product-docs-close](../product-docs-close/SKILL.md) only to reconcile a delivered change.
 
 ## Session Start — Load in Order
 
 1. `AGENTS.md`
-2. The platform `AGENTS.md` and the platform architecture rule (`android-architecture.md` / `ios-architecture.md` in each affected app) (skip if already loaded this session)
+2. The platform `AGENTS.md` and rule `ARCH` for each affected app (skip if already loaded this session)
 3. rule `TEST` (auto-loaded as system rule — do not re-read)
 4. The workflow or direct skill that matches the task
 5. The skill(s) for the current stage only

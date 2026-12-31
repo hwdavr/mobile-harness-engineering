@@ -73,16 +73,16 @@ Phase 0 and re-check after Phase 1. Every `Required` row states planned work and
 
 | Rule ID | Rule document | Decision | Feature-specific trigger or reason | Planned work and evidence |
 |---|---|---|---|---|
-| ARCH | `android-architecture.md` / `ios-architecture.md` | <decision> | | |
-| IMPL | `implementation-rules.md` | <decision> | | |
-| TEST | `testing-strategy.md` | <decision> | | |
-| SUI | `compose-rules.md` / `swiftui-rules.md` | <decision> | | |
-| L10N | `localization-rules.md` | <decision> | | |
-| NAV | `navigation-rules.md` | <decision> | | |
-| API | `api-contract-rules.md` | <decision> | | |
-| OBS | `observability.md` | <decision> | | |
-| ANL | `analytics-rules.md` | <decision> | | |
-| SEC | `android-security.md` / `ios-security.md` | <decision> | Authentication, sensitive storage, URI/IPC, exported components, network/TLS, WebView, AI/model, SDK, or release-security boundary. | |
+| ARCH | Common + platform | <decision> | | |
+| IMPL | Common | <decision> | | |
+| TEST | Common + platform | <decision> | | |
+| SUI | Common + platform | <decision> | | |
+| L10N | Common + platform | <decision> | | |
+| NAV | Common + platform | <decision> | | |
+| API | Common | <decision> | | |
+| OBS | Common + platform | <decision> | | |
+| ANL | Common | <decision> | | |
+| SEC | Common + platform | <decision> | Authentication, sensitive storage, URI/IPC, exported components, network/TLS, WebView, AI/model, SDK, or release-security boundary. | |
 
 ## Phase 0 — Research
 

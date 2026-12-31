@@ -1,33 +1,13 @@
 # Runtime Observability Rules
 
-Platform-neutral logging and debugging rules. The logging API, examples, and log-filtering commands
-are in the app files of split rule `OBS` (Android: `android.util.Log` + logcat;
-iOS: `os.Logger` + Console / `log stream`).
-
-## Log Format
-
-- Every log uses a consistent category prefixed with the application's root tag:
-  `<AppName>/<Component>` (e.g. `NotesApp/HomeScreen`). This is mandatory for filtering.
-- Never log PII (email, user ID, user-generated sensitive content) at any level.
-
-## Log Levels
-
-| Level | When to use | Example |
-|-------|-------------|---------|
-| `DEBUG` | Development-time detail — stripped in release | Parsed response body, ViewModel state snapshot |
-| `INFO` | Significant lifecycle events | Screen opened, user action confirmed |
-| `WARN` | Recoverable anomaly — worth investigating | Cache miss, retry attempt, empty API response |
-| `ERROR` | Non-recoverable failure — always investigate | Exception caught, API 5xx, DB write failed |
-
-## What to Check When Debugging
-
-| Area | Category | Look for | Common signals |
-|------|----------|----------|----------------|
-| API / Network | `<AppName>/ApiClient` | HTTP status, request URL, truncated body, retry count | `401` token expired · `404` wrong endpoint · timeout → connectivity |
-| Local database | `<AppName>/Dao` / store logs | statement/query executed, row count, transaction boundaries | `0 rows` query mismatch · constraint violation |
-| ViewModel / State | `<AppName>/<ViewModel>` | UI-state transitions, stream emissions, task launch/cancel | stuck in `Loading` → upstream never emits · `Error` → check cause |
-| Navigation | `<AppName>/Navigation` | route, argument values, stack depth | wrong argument type · blank screen → missing start destination |
-| Dependency injection | build/startup output | missing bindings/registrations | app crashes at startup |
-| Repository / Cache | `<AppName>/Repository` | cache hit/miss, data source chosen, sync trigger | stale data → no invalidation · repeated calls → no cache write |
-
-Filter device logs with the platform command in the app's `observability.md`.
+Common contract for OBS. Only add logs when the change needs operational evidence; use the platform's
+logging API, stable application/category conventions and redacted structured context.
+- Never log credentials, tokens, PII, sensitive identifiers, full user content, prompts/model output or
+  raw response bodies; truncation is not redaction. Apply SEC.
+- DEBUG: safe development diagnostics, stripped/disabled in release; INFO: significant lifecycle; WARN:
+  recoverable anomaly/retry; ERROR: unexpected/nonrecoverable failure. Keep technical failures out of UI;
+  map to safe user-facing errors.
+- Log enough safe context for diagnosis (status, route template, retry count, row count, state
+  transition); never log untrusted sensitive argument values.
+- Review failure and redaction behavior on affected code. For log filtering, database/DI troubleshooting
+  and other procedures invoke `runtime-debugging` only when needed.

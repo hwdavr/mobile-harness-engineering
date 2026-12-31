@@ -77,11 +77,10 @@ On Windows (using PowerShell or Command Prompt), run the native script launcher:
 harness\scripts\check-full-source-rules.cmd
 ```
 
-### 8. No Dummy Code
-```bash
-grep -rn "fatalError.*TODO\|#warning.*stub\|// dummy\|// placeholder\|// stub" <App>/ sharedContracts/
-```
-Must return zero matches.
+### 8. Implementation
+
+SwiftLint's IMPL custom rules own marker, stub and no-op detection.
+Review semantic requirement fulfillment per rule `IMPL`; compilation and lint alone are insufficient.
 
 ### 9. Rule Applicability Harness Contract
 ```bash
@@ -96,5 +95,5 @@ workflow, rule, skill, template, or gate sources change.
 - Build passes
 - SwiftLint passes
 - All custom rule check scripts exit 0
-- No dummy code found
+- Semantic implementation verified through the active workflow
 - Rule Applicability contract test passes when harness guidance changed

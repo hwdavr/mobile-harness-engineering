@@ -5,7 +5,7 @@ description: Record architecture decisions, delivery documentation, and reusable
 
 # Documentation and ADRs
 
-Use [product-documentation](../product-documentation/SKILL.md) for product requirements, change contracts and reconciliation. This skill owns technical decisions and engineering documentation.
+Use [product-docs-start](../product-docs-start/SKILL.md) for product requirements and change contracts, and [product-docs-close](../product-docs-close/SKILL.md) for reconciliation. This skill owns technical decisions and engineering documentation.
 
 ## Overview
 

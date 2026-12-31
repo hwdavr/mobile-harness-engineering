@@ -11,6 +11,7 @@ has() { grep -Fq -- "$2" "$1" || fail_test "$1 must contain: $2"; }
 lacks() { if grep -Eq -- "$2" "$1"; then fail_test "$1 must not contain: $2"; fi; }
 
 RULE="$REPO_ROOT/.agents/rules/testing-runtime-evidence.md"
+COMMON_RULE="$HARNESS_COMMON_ROOT/.agents/rules/testing-runtime-evidence.md"
 UIV="$REPO_ROOT/.agents/skills/ui-verification/SKILL.md"
 UX="$HARNESS_COMMON_ROOT/.agents/skills/ux-design/SKILL.md"
 UIL="$REPO_ROOT/.agents/skills/android-ui-layer/SKILL.md"
@@ -29,8 +30,8 @@ done
 
 # Policy text.
 has "$RULE" "## UI Conformance Evidence"
-has "$RULE" "never by a screenshot golden"
-has "$RULE" "Never resize a capture or"
+has "$COMMON_RULE" "never by a screenshot golden"
+has "$COMMON_RULE" "Never resize a capture or"
 has "$UIV" "Review capture"
 has "$UIV" "Structural check"
 has "$UIV" "Never record, commit, or compare a screenshot golden"

@@ -19,7 +19,7 @@ both apps; the record lists them and every platform item below applies to each.
 
 Load once: root `AGENTS.md`, each affected platform `AGENTS.md`, rules `ARCH` and `TEST`, and the
 affected capability files under `docs/product/requirements/`. Invoke
-[product-documentation](../skills/product-documentation/SKILL.md) for requirements and reconciliation.
+[product-docs-start](../skills/product-docs-start/SKILL.md) for requirements; `product-docs-close` reconciles them at the end.
 Load any other rule when its Rule
 Applicability row is `Required`, and the design system and `ui-verification` skill when `SUI` is
 `Required`. Skills (`impact-analysis` before the contract; `*-implementation`, `*-ui-layer`, `*-testing`, `ux-design`,
@@ -83,13 +83,14 @@ screenshot without assertions meets nothing.
    platform, tagged with it (`harness/scripts/lib/test_tags.py`); `## Verification` says what each
    checks and names no test; new behavior tests fail first, then pass. A bug fix records
    its root cause under Intent and a reproduction test at the lowest layer that shows the defect (UI or
-   device when needed), run as `RED:` before the fix and `GREEN:` after it. Rule `IMPL`: no stubs,
-   TODOs, or no-op branches.
+   device when needed), run as `RED:` before the fix and `GREEN:` after it. Rule `IMPL`:
+   verify semantic behavior; lint owns mechanical stub checks.
 2. **Gates**: from each app root, `bash harness/scripts/check-full-source-rules.sh` and the platform
    build, unit-test (non-zero executed count), and lint commands in its `AGENTS.md`. Add
    `-only-testing:<unit-test-target>` to the iOS unit-test command using `UNIT_TEST_TARGET` from
    the iOS platform adapter. Run the coverage gate
-   when a ViewModel or use case is added; every gate a `Required` row triggers (L10N checker, API
+   when a ViewModel or use case is added, passing `--min-file <path>=90` for each new ViewModel/use-case
+   file per rule `TEST` and recording each threshold in Result; every gate a `Required` row triggers (L10N checker, API
    contract checks, analytics validator, `check-journey-registry.sh` for a new route); the jscpd
    new-clone gate when jscpd is installed
    (`python3 harness/scripts/lib/duplication.py --platform <app> --new-since <app commit before the change>`).
@@ -113,7 +114,7 @@ screenshot without assertions meets nothing.
    the change is Blocked; self-review never substitutes for it.
 6. **Product docs**: `python3 harness/scripts/archive-change.py "$CHANGE_DIR"` merges the deltas into
    the living requirements and archives `intent.md`. With no `specs/` delta, the same command only
-   archives `intent.md`. Apply the product-documentation skill to keep the capability index current
+   archives `intent.md`. Apply the `product-docs-close` skill to keep the capability index current
    and run `python3 harness/scripts/check-product-docs.py`.
 
 Close: every `tasks.md` task is checked with its commit (when the file exists); record `Self-check: pass`

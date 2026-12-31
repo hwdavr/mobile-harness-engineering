@@ -23,7 +23,7 @@ limits; the record stays here).
 
 In addition to the L1 and L2 context required by `AGENTS.md`, load the
 `android-unit-test` / `ios-unit-test` skill. For `behavior`, `bug-fix`, and `screen`, invoke
-[product-documentation](../skills/product-documentation/SKILL.md) and read the one affected
+[product-docs-start](../skills/product-docs-start/SKILL.md) and read the one affected
 capability file. A change that edits or adds a screen also loads rule
 `SUI`, `UX/design-system/README.md` with its `components.md` (Component Registry) and
 `business-knowledge.md`, and the `ui-verification` skill, plus
@@ -120,7 +120,7 @@ screenshot without assertions meets nothing.
    - `refactor`: existing tests stay unchanged and pass before and after. `test-only`: new or fixed
      tests pass and no production file changes. `config`: the full build and unit-test gates below pass
      on the new versions or values.
-   - Rule `IMPL`: no stubs, TODOs, or no-op branches.
+   - Rule `IMPL`: implemented behavior proven by tests; mechanical stub checks run in lint.
 2. **Gates**: `check-quick-change.sh --platform <app>` from this repo root; from each app root
    `bash harness/scripts/check-full-source-rules.sh` plus Android
    `./gradlew testDebugUnitTest ktlintCheck detekt assembleDebug`, iOS `swiftlint` and the
@@ -129,7 +129,9 @@ screenshot without assertions meets nothing.
    test count on each affected platform. A
    `behavior` or `screen` change that adds a ViewModel or use case also runs the coverage gate (Android
    `./gradlew :app:koverXmlReportDebug` and `bash harness/scripts/check-coverage.sh app/build/reports/kover/reportDebug.xml`;
-   iOS `bash harness/scripts/check-coverage.sh <xcresult>`). A `screen` runs
+   iOS `bash harness/scripts/check-coverage.sh <xcresult>`); pass `--min-file <path>=90`
+   for each new ViewModel/use-case file per rule `TEST`, recording each threshold in Result.
+   A `screen` runs
    `bash harness/scripts/check-journey-registry.sh --platform <app> --run-one <journey-id>` on the
    declared runtime.
 3. **Runtime evidence**: An `appearance` change then runs the `ui-verification` skill with
@@ -146,7 +148,7 @@ screenshot without assertions meets nothing.
    `@State` in a SwiftUI view); a `screen` is still a low-risk new screen. Record `Self-check: pass`.
    Fast mode needs no review pass; the `*-code-review` and `*-test-review` skills apply when asked.
 6. **Product docs**: `behavior`, `screen`: `python3 harness/scripts/archive-change.py "$CHANGE_DIR"`
-   merges the delta and archives `intent.md`. Apply the product-documentation skill to update the
+   merges the delta and archives `intent.md`. Apply the `product-docs-close` skill to update the
    capability index if needed and run `python3 harness/scripts/check-product-docs.py`.
    Other kinds: set `**Status**: Archived — YYYY-MM-DD`; for `bug-fix`, confirm the existing
    capability contract remains correct.

@@ -18,11 +18,11 @@ roadmap item in the delivery flow below. A request to explore an installed app u
 - Resolve every path below from the consuming application's repository root.
   Common instructions live in this repo's `.agents/` and `harness/`; platform rules, skills,
   and gates live in each app folder (`android/`, `ios/`).
-- Read the root `AGENTS.md`, the platform `AGENTS.md`, the platform architecture rule (`android-architecture.md` / `ios-architecture.md` in each affected app), and
+- Read the root `AGENTS.md`, the platform `AGENTS.md`, rule `ARCH` for each affected app, and
   rule `TEST` once per session. The consuming project's
   explicit routing instructions take precedence over a shared harness index.
 - For product exploration, behavior or bug changes, and selected roadmap work, invoke
-  [product-documentation](../product-documentation/SKILL.md) to load relevant approved product
+  [product-docs-start](../product-docs-start/SKILL.md) to load relevant approved product
   context before routing. For a selected roadmap item, carry its ID, outcome, platforms, dependencies and
   relevant decisions into the owning workflow. Cite the roadmap ID in the feature intent and
   reuse it for a new workspace when applicable. Clarify only open decisions for that change.
@@ -187,7 +187,7 @@ requires a handoff. Apply the root `AGENTS.md` if this map becomes stale.
 | Plan and execute post-merge feature acceptance | `.agents/workflows/feature-acceptance.md` |
 | Explore an installed mobile app or run temporary QA scenarios/captures | `.agents/skills/exploratory-qa/SKILL.md`; use `.agents/skills/dogfood/SKILL.md` for UI-only exploration |
 | Harness instructions, gates, templates, fixtures, or evidence repair | `.agents/skills/harness-retrospective/SKILL.md` |
-| Product documentation or requirements edits without implementation | `.agents/skills/product-documentation/SKILL.md`; return to the owning planning stage if an approved change contract is affected |
+| Product documentation or requirements edits without implementation | `.agents/skills/product-docs-start/SKILL.md`, then `.agents/skills/product-docs-close/SKILL.md` for its checks; return to the owning planning stage if an approved change contract is affected |
 | Engineering documentation or ADRs | `.agents/skills/documentation-and-adrs/SKILL.md` |
 | Run existing checks without changing source | Use the named checks from `AGENTS.md` or the active contract; for static-analysis checks consult the app's `android-code-quality-checks` / `ios-code-quality-checks` skill |
 | Explore a product idea, start a fresh app, define or reconsider the roadmap or overall scope, or explore a significant product or architecture decision before delivery | `.agents/skills/product-explore/SKILL.md` (pre-delivery) |

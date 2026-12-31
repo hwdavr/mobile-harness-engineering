@@ -23,9 +23,7 @@ Used in two ways:
 - `UX/design-system/README.md` — mandatory project-wide visual tokens and component contracts
 - rule `ARCH` (skip if already loaded this session — L1 is session-scoped)
 - rule `SUI`
-- rule `NAV`
-- rule `ANL`
-- rule `L10N`
+- rules `NAV`, `ANL`, `L10N`, `OBS` only when Required, excepted, or newly triggered
 - rule `IMPL`
 - rule `SEC` when the change handles deep links, URI grants,
   permissions, WebView, exported entry points, AI/model output, or sensitive UI data
@@ -58,17 +56,22 @@ Used in two ways:
 5. Add `Modifier.testTag("stable_name")` to all interactive elements and key content areas
 6. Reuse semantic tokens from `LocalAppColors` and the registered components in the design-system Component Registry; never call a Material primitive that has a registered wrapper (the compose "Registered design-system components" rule enforces this), add raw colors, or create a parallel component style without an approved design exception
 
+For a new screen, wire the stateful entry with `hiltViewModel()` and
+`collectAsStateWithLifecycle()`, pass the immutable UiState and ViewModel
+method references into the stateless Content. When adding a theme token, define it in
+`AppColors.kt` and both light/dark palettes, using the existing composition-local provider.
+
 ### 4. Navigation wiring
 1. Update the navigation graph if new routes are added or arguments changed
 2. Pass only serializable types as navigation arguments
 3. Confirm back-stack behavior matches the design
 
 ### 5. Analytics
-Fire analytics events from the ViewModel — not from Composables.
-Follow rule `ANL` for daily log and payload rules.
+When ANL is Required, fire approved analytics from the ViewModel — not Composables.
+Use rule `OBS` for required safe diagnostics; do not add telemetry merely to satisfy a gate.
 
 ### 6. String resources
-Add all new user-visible text to `res/values/strings.xml` with descriptive keys following `rules/localization-rules.xml`.
+Add all new user-visible text to `res/values/strings.xml` following rule `L10N`.
 
 ---
 
@@ -92,13 +95,13 @@ the sliced lane; the stage itself is recorded by `android-implementation`): file
 **This stage is complete when all of the following are true — all must be mechanically verifiable:**
 - [ ] ViewModel does not import `retrofit2.*`, `androidx.room.*`, or any data-layer class
 - [ ] Composable screens do not contain business logic
-- [ ] All user-visible text uses `stringResource()` — no hardcoded strings (`grep -r '"[A-Z]' ui/`)
+- [ ] Localization source gate passes; review meaningful copy and accessibility.
 - [ ] All interactive elements have `Modifier.testTag(...)` with a stable name
 - [ ] UI uses `UX/design-system/README.md` semantic tokens and registered components, and documents every approved exception
 - [ ] `bash harness/scripts/check-compose-rules.sh` exits 0
 - [ ] UiState covers loading, success, empty, and error states
 - [ ] Navigation arguments are serializable types
-- [ ] No dummy code in UI-layer files — no `TODO()`, `NotImplementedError`, stub return values, no-op handlers (`{}` or log-only), or `// dummy implementation` comments in `ui/` sources; every ViewModel method, UiState branch, and Composable callback implements the actual requirement behavior. `@Preview` composables may use sample `UiState` values for tooling (see the rule's "Allowed exceptions"); production composables and `UiState` data classes are still in scope (see rule `IMPL`)
+- [ ] Detekt passes; rule `IMPL` semantic behavior is implemented and covered by the workflow's verification.
 - [ ] Build passes: `./gradlew assembleDebug`
 
 **APPROVED →** Return to the active workflow file and proceed to the next stage defined there.

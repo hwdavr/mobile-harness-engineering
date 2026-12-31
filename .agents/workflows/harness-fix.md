@@ -18,7 +18,7 @@ or run the [`sliced-lane-generator`](sliced-lane-generator.md) stages.
 
 Load once: root `AGENTS.md`, each affected platform `AGENTS.md`, rules `ARCH` and `TEST`,
 `review.md`, each slice's `### Tests` and `### Test Evidence` in `summary.md`, and the plan's Platform
-Capability Matrix when the feature is platform-bound. Invoke [product-documentation](../skills/product-documentation/SKILL.md) for affected requirements. The platform
+Capability Matrix when the feature is platform-bound. Invoke [product-docs-start](../skills/product-docs-start/SKILL.md) for affected requirements. The platform
 `*-implementation` and `*-testing` skills are capabilities to use when they fit; when the runtime has
 no skill tool, read the `SKILL.md` and apply it.
 
@@ -72,7 +72,7 @@ run `bash harness/scripts/check-feature-lifecycle.sh`. Show the user the updated
 
 ## Product Requirements Reconciliation
 
-Before closing, apply [product-documentation](../skills/product-documentation/SKILL.md#reconcile-verified-delivery) to the affected claims in place and record the summary's `## Product Requirement Reconciliation` table. Preserve unverified scope and pending review. Run `python3 harness/scripts/check-product-docs.py --summary "$FEATURE_DIR/summary.md"` and the lifecycle validator; for new change specs also use `--change-dir <active-workspace>`.
+Before closing, apply [product-docs-close](../skills/product-docs-close/SKILL.md) to the affected claims in place and record the summary's `## Product Requirement Reconciliation` table. Preserve unverified scope and pending review. Run `python3 harness/scripts/check-product-docs.py --summary "$FEATURE_DIR/summary.md"` and the lifecycle validator; for new change specs also use `--change-dir <active-workspace>`.
 
 ```text
 Status: harness-fix · <item and result>

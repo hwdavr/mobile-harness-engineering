@@ -122,20 +122,21 @@ Every change needs a description that stands alone in version control history.
 ### Step 0: Reconcile the Approved Rule Contract (Mandatory)
 
 Before looking at code, read the active specification's Rule Applicability matrix and the
-implementation/test plans. Load the L1 rules and all conditional rule files:
-the platform UI-framework rule (`compose-rules.md` / `swiftui-rules.md`), `localization-rules.md`, `navigation-rules.md`,
-`api-contract-rules.md`, `observability.md`, and `analytics-rules.md`; load
-the platform security rule (`android-security.md` / `ios-security.md`) when the diff touches a security boundary.
+implementation/test plans. Load L1 (rules `ARCH` and `TEST`), rule `IMPL` and rule
+`TEST-PRACTICES` for review. Resolve all ten applicability decisions against the diff;
+load the other rules only if Required, excepted or newly triggered, common first for split rules.
+Load rule `RUNTIME-EVIDENCE` when runtime, navigation or visual claims apply.
 
 | If the diff touches... | Load this rule file |
 |------------------------|--------------------|
-| Any UI view file | `compose-rules.md` (Android) / `swiftui-rules.md` (iOS) |
+| Any UI view file | rule `SUI` |
 | Any user-visible text | rule `L10N` |
-| Any layer boundary (ViewModel, Repository, etc.) | `android-architecture.md` / `ios-architecture.md` |
+| Any layer boundary (ViewModel, Repository, etc.) | rule `ARCH` |
 | Any navigation code | rule `NAV` |
 | Any API / data layer | rule `API` |
 | Any analytics event | rule `ANL` |
-| Authentication, sensitive storage, URI/IPC, exported component, network/TLS, WebView, AI/model, SDK, or release-security boundary | `android-security.md` / `ios-security.md` |
+| Network, persistence, or logging change | rule `OBS` |
+| Authentication, sensitive storage, URI/IPC, exported component, network/TLS, WebView, AI/model, SDK, or release-security boundary | rule `SEC` |
 
 For ARCH, IMPL, TEST, SUI, L10N, NAV, API, OBS, ANL, and SEC, independently inspect the
 diff for a trigger and record the approved decision, observed trigger, evidence, and
