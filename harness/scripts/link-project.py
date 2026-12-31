@@ -18,7 +18,7 @@ from pathlib import Path
 CORE = "harness-core"
 COMMON_LINKS = ("harness", ".agents", ".claude/agents", ".codex/agents")
 PLATFORM_LINKS = {
-    "android": (".agents", "harness/scripts", "harness/platform_adapter.py"),
+    "android": (".agents", "harness/scripts", "harness/platform_adapter.py", "harness/detekt-rules"),
     "ios": (".agents", "harness/scripts", "harness/platform_adapter.py", "harness/ast-checker"),
 }
 
