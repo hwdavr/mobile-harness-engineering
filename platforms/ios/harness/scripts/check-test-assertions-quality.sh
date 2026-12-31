@@ -17,6 +17,8 @@ set -e
 
 PROJECT_ROOT=""
 TEST_DIR=""
+UI_TEST_DIR=""
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -40,6 +42,11 @@ if [ -z "$TEST_DIR" ]; then
   else
     TEST_DIR="${IOS_UNIT_TEST_TARGET}"
   fi
+  # The full source gate checks both maintained test targets.
+  UI_TEST_DIR="${PROJECT_ROOT:+$PROJECT_ROOT/}${IOS_UI_TEST_TARGET}"
+  python3 "$SCRIPT_DIR/check-test-practices.py" "$TEST_DIR" "$UI_TEST_DIR"
+else
+  python3 "$SCRIPT_DIR/check-test-practices.py" "$TEST_DIR"
 fi
 
 fail() {
@@ -65,7 +72,11 @@ trap 'rm -f "$VIOLATIONS_FILE"' EXIT
 
 # Collect test files into a temp file to avoid pipe subshell
 FILE_LIST="${TMPDIR:-/tmp}/.test-file-list.$$"
-find "$TEST_DIR" -name "*.swift" -type f -print > "$FILE_LIST" 2>/dev/null
+test_roots=("$TEST_DIR")
+if [ -n "$UI_TEST_DIR" ]; then
+    test_roots+=("$UI_TEST_DIR")
+fi
+find "${test_roots[@]}" -name "*.swift" -type f -print > "$FILE_LIST" 2>/dev/null
 
 while IFS= read -r test_file; do
   [ -n "$test_file" ] || continue
