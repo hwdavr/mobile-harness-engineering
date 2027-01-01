@@ -257,16 +257,14 @@ def capability_matrix(ws: Path) -> str:
 # --- status from receipts -----------------------------------------------------------
 
 def status(ws: Path, sid: str) -> str:
-    receipts = [r for r in sp.read_receipts(ws) if r.get("scope") == sid]
-    if not receipts:
+    receipts = sp.read_receipts(ws)
+    stages = {stage: recs for (scope, stage), recs in sp.latest_receipts(receipts).items() if scope == sid}
+    if not stages:
         return "not_started"
-    latest: dict[tuple[str, str], dict] = {}
-    for r in receipts:
-        latest[(r["stage"], r.get("platform", ""))] = r
-    if any(r["status"] == "blocked" for r in latest.values()):
+    if any(r["status"] == "blocked" for recs in stages.values() for r in recs.values()):
         return "blocked"
-    platforms = {r.get("platform") for r in sp.read_receipts(ws) if r.get("platform")} or {""}
-    done = {p for (stage, p), r in latest.items() if stage == "Update State" and r["status"] in ("complete", "na")}
+    platforms = {r.get("platform") for r in receipts if r.get("platform")} or {""}
+    done = {p for p, r in stages.get("Update State", {}).items() if r["status"] in ("complete", "na")}
     if "" in done or platforms <= done:
         return "passing"
     return "in_progress"

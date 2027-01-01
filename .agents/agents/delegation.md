@@ -9,13 +9,15 @@ owns how the work is handed over and reported back.
 - The stage profile's `Role` column (`harness/templates/summary-profiles/`) names who runs each
   stage; `orchestrator` means the main session does it, with no subagent.
 - The orchestrator starts a **fresh** subagent for each stage the workflow assigns to a role (one
-  planner for Specify, a new planner for UX Design, another for Implementation Plan). It never
+  designer for UX Design, a new tester for Test). It never
   hands a finished subagent the next stage; close it once its report is in. Each round of the
   [Test-fix loop](#test-fix-loop) uses new subagents.
 - A two-platform Test stage, UI-verification captures included, uses one subagent per platform.
   Other two-platform stages may.
-- Keep each context small (about 100k tokens). When a stage outgrows it, the subagent records what is
-  done in `summary.md` and reports `Blocked` with the remaining rows; a fresh one finishes them.
+- **Finish the stage**: a subagent keeps working until its stage gate passes. It stops early only for a
+  real blocker, a user decision, or a context past about 150k tokens (aim for 100k). At the context
+  limit it records what is done in `summary.md` and reports `Unfinished` with the remaining rows; a
+  fresh one finishes them. Unfinished work is not `Blocked`: never record it with `--blocked`.
 - **Brief**: workflow, stage, `FEATURE_DIR`, platform(s), and the paths to read. Never paste file
   contents, earlier reports, or the conversation; the workspace on disk is the handoff. In Claude Code a
   hook adds the change's Required rules to implementer, tester, and evaluator briefs, so always name `FEATURE_DIR`.
@@ -23,7 +25,7 @@ owns how the work is handed over and reported back.
   stage's role the gate command, its exit code, and the log path. It does not open logs, source,
   or captures to diagnose. For a user decision on captures, it relays their paths.
 - **Waiting**: start the subagent or command, then wait for it to finish (`AGENTS.md`, "Wait once").
-  Do not message a running subagent for status.
+  Do not message a running subagent for status. Give a slow command one long wait, not repeated short polls.
 - If delegation or the requested model is unavailable, block the stage and report it; never
   silently substitute. Record requested and actual models in stage evidence when available.
 - The evaluator is fresh and independent: it neither implemented nor tested the change. If one is
@@ -45,7 +47,7 @@ to fix.
 The subagent writes details to `summary.md` and evidence files, then returns at most 15 lines:
 
 ```text
-Stage: <stage> — Complete | Blocked | Needs user input
+Stage: <stage> — Complete | Blocked | Unfinished | Needs user input
 Gate: <command> → exit <n>
 Artifacts: <paths written>
 Questions / blockers: <one line each, or none>

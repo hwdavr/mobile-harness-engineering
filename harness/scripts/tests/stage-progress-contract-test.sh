@@ -81,6 +81,19 @@ rec --stage "Code Quality Fix" --evidence summary.md >/dev/null
 rec --check --require-complete >/dev/null || fail "all stages recorded must pass --require-complete"
 grep -q '^\*\*Status\*\*: Complete$' "$WS/summary.md" || fail "a fully recorded workspace has Status Complete"
 
+# --- an all-platform block ends only when every platform is recorded after it ----
+new_ws 2026-01-01-unblocked feature
+rec --stage "Specify & Clarify" --platform android -- true >/dev/null
+rec --stage "Specify & Clarify" --platform ios -- true >/dev/null
+rec --stage "UX Design" --blocked "frames unfinished" >/dev/null
+row "UX Design" "—" Blocked
+rec --stage "UX Design" --platform android -- true >/dev/null
+row "UX Design" "—" Blocked
+rec --stage "UX Design" --platform ios -- true >/dev/null
+row "UX Design" "—" Complete
+rec --stage "UX Design" --platform ios --blocked "font missing" >/dev/null
+row "UX Design" "—" Blocked
+
 # --- a feature before feature_list.json shows only the planning rows ----------
 new_ws 2026-01-01-planning feature
 rec --render >/dev/null

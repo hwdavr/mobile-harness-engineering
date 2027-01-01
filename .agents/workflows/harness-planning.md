@@ -4,8 +4,8 @@ description: Rigorous mode — plan a high-risk or uncertain feature: specify, d
 
 # Workflow: Harness Planning (rigorous mode)
 
-Use a fresh `planner` for each of Specify and Implementation Plan, and a fresh `designer` for UX Design.
-Delegate one fresh subagent per stage and follow [delegation](../agents/delegation.md).
+The main session runs Specify and Implementation Plan itself; one `designer` runs UX Design until its gates pass.
+For UX Design: Delegate one fresh subagent per stage and follow [delegation](../agents/delegation.md).
 
 Invoke [product-docs-start](../skills/product-docs-start/SKILL.md) for affected requirements and change contracts.
 
@@ -100,8 +100,8 @@ This command records the `Approval` stage when it exits 0; never mark it by hand
 
 ## Hand-off
 
-Planning is complete only when the Stage 3 gate exits 0. Then continue in
-[`sliced-lane-generator`](sliced-lane-generator.md); the tracker stays at
+Planning is complete only when the Stage 3 gate exits 0. Then stop and have the user start a fresh session
+for [`sliced-lane-generator`](sliced-lane-generator.md), which reads the workspace from disk; the tracker stays at
 `Awaiting implementation approval` and the generator executes the slices.
 
 ## Rollback routes

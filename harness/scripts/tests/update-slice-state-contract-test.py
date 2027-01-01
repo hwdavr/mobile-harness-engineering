@@ -1,5 +1,6 @@
 """update-slice-state.py checks off a slice's tasks with commit hashes and moves the tracker row, and
 refuses to run without the slice's commit record or complete exit-gate receipts."""
+import json
 import os
 import importlib.machinery
 import importlib.util
@@ -14,6 +15,8 @@ loader = importlib.machinery.SourceFileLoader("update_slice_state", str(SCRIPT))
 spec = importlib.util.spec_from_loader("update_slice_state", loader)
 uss = importlib.util.module_from_spec(spec)
 loader.exec_module(uss)
+sys.path.insert(0, str(SCRIPT.parent / "lib"))
+import slice_plan  # noqa: E402
 
 TASKS = """# Tasks
 
@@ -37,6 +40,34 @@ PRODUCT = """# Product
 | other | Other | [w](w) | Complete | 2026-01-01 | note |
 <!-- HARNESS_TRACKER_END -->
 """
+
+
+class SliceStatusTest(unittest.TestCase):
+    """A slice's status follows the receipts still in force, as the Stage Progress table does."""
+
+    def status(self, *receipts):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "evidence" / "stage-receipts.jsonl"
+            path.parent.mkdir()
+            path.write_text("".join(json.dumps({
+                "stage": stage, "scope": "US-1", "platform": platform, "status": status,
+                "source": "gate", "time": f"2026-01-01T00:00:{i:02d}Z"}) + "\n"
+                for i, (stage, platform, status) in enumerate(receipts)))
+            return slice_plan.status(Path(tmp), "US-1")
+
+    def test_all_platform_block_ends_when_every_platform_is_recorded_after_it(self):
+        start = [("Orient", "android", "complete"), ("Orient", "ios", "complete"), ("Update State", "", "blocked")]
+        android = ("Update State", "android", "complete")
+        ios = ("Update State", "ios", "complete")
+        self.assertEqual(self.status(*start), "blocked")
+        self.assertEqual(self.status(*start, android), "blocked")
+        self.assertEqual(self.status(*start, android, ios), "passing")
+
+    def test_a_newer_block_holds(self):
+        done = [("Update State", "android", "complete"), ("Update State", "ios", "complete")]
+        self.assertEqual(self.status(*done), "passing")
+        self.assertEqual(self.status(*done, ("Update State", "", "blocked")), "blocked")
+        self.assertEqual(self.status(*done, ("Update State", "ios", "blocked")), "blocked")
 
 
 class UpdateSliceStateTest(unittest.TestCase):
