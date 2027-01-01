@@ -55,6 +55,16 @@ class SliceCommitTest(unittest.TestCase):
             for stage in ("Update State", "Clean Exit"):
                 with self.assertRaises(ProgressError):
                     append_receipt(ws, stage, "complete", scope="US-1")
+            own_record = ws / "evidence" / "commits" / "US-1.json"
+            own_record.parent.mkdir()
+            own_record.write_text("{}\n")
+            refused = subprocess.run(
+                [sys.executable, str(SCRIPTS / "commit-slice.py"), str(ws), "--slice", "US-1",
+                 "--repository", "common", "--message", "slice", "--path", own_record.relative_to(root).as_posix()],
+                capture_output=True, text=True)
+            self.assertNotEqual(refused.returncode, 0)
+            self.assertIn("cannot list itself", refused.stderr)
+            own_record.unlink()
             for name in ("common", "android", "ios"):
                 repo = root if name == "common" else root / name
                 (repo / "owned.txt").write_text("after")

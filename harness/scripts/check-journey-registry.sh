@@ -356,6 +356,30 @@ def check_coverage(journeys):
 
     print("======================================================")
 
+def preflight():
+    """Stop before a device run that would have to be repeated."""
+    problems = []
+    workspace, scope = os.environ.get("FEATURE_DIR", ""), os.environ.get("SLICE", "")
+    if workspace:
+        import stage_progress
+
+        platform = os.environ["HARNESS_PLATFORM"]
+        ws = Path(workspace).resolve()
+        current = stage_progress.source_fingerprint(ws.parent.parent / platform)
+        if current:
+            problem = stage_progress.fresh_gate_problem(ws, scope, platform, "Implement", current)
+        else:
+            problem = f"cannot fingerprint {platform}/ (not a git checkout)"
+        if problem:
+            problems.append(f"{problem}. Journeys run only on source that has passed Implement.")
+    check = getattr(adapter, "journey_preflight_errors", None)
+    if check:
+        problems += check()
+    for problem in problems:
+        print(f"FAIL: {problem}", file=sys.stderr)
+    if problems:
+        sys.exit(1)
+
 def run_journey_command(cmd, expected_methods):
     import time
 
@@ -421,6 +445,7 @@ elif mode == "run-one":
         print("[DRY-RUN] Command would be executed successfully.")
         sys.exit(0)
 
+    preflight()
     sys.exit(0 if run_journey_command(cmd, expected_methods) == 0 else 1)
 
 elif mode in ("run-all", "run-affected"):
@@ -467,6 +492,7 @@ elif mode in ("run-all", "run-affected"):
         print("[DRY-RUN] Command would be executed successfully.")
         sys.exit(0)
 
+    preflight()
     for cmd, expected_methods in commands:
         result = run_journey_command(cmd, expected_methods)
         if result != 0:

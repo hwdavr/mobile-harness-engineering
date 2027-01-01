@@ -43,24 +43,11 @@ TAIL = 15
 EXIT_GATES = ("Implement", "Test", "Code Quality Fix")
 
 
-def fresh_gate_problem(ws: Path, slice_id: str, platform: str, stage: str, current: str) -> str | None:
-    # A slice may have a later aggregate receipt after platform-specific receipts.
-    # That receipt has no source fingerprint, so it must not supersede this platform's evidence.
-    recs = [r for r in sp.read_receipts(ws)
-            if r["stage"] == stage and r.get("scope") == slice_id and r.get("platform") == platform]
-    if not recs or recs[-1].get("status") != "complete":
-        return f"no complete {stage} receipt for {slice_id} ({platform}); run the {stage} gate"
-    if recs[-1].get("source_sha256") != current:
-        return (f"{platform} source changed since {stage} was recorded at {recs[-1]['time']}; rerun the "
-                f"{stage} gate and every exit gate after it")
-    return None
-
-
 def fresh_gate_problems(ws: Path, slice_id: str, platform: str) -> list[str | None]:
     current = sp.source_fingerprint(ws.parent.parent / platform)
     if not current:
         return [f"cannot fingerprint {platform}/ (not a git checkout); exit-gate freshness is unproven"]
-    return [fresh_gate_problem(ws, slice_id, platform, stage, current) for stage in EXIT_GATES]
+    return [sp.fresh_gate_problem(ws, slice_id, platform, stage, current) for stage in EXIT_GATES]
 
 
 def run(cmd: list[str], cwd: Path) -> str | None:
