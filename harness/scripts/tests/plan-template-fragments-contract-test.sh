@@ -21,6 +21,7 @@ OWNED=(
   "IME Production Boundary|test-plan-fragments/ime.md"
   "Root Cause & Reproduction|implementation-plan-fragments/bug.md"
   "Screen States|implementation-plan-fragments/bug.md"
+  "Project Structure|implementation-plan-fragments/bug.md"
 )
 
 CORE=("$T/test-plan-template.md" "$T/implementation-plan-template.md")
@@ -62,9 +63,15 @@ for retired in test-plan-fragments/sliced.md test-plan-fragments/bug.md feature_
   summary-profiles/api-contract-update.md; do
   [ ! -e "$T/$retired" ] || fail "$retired must not exist (no workspace writes test-plan.md or feature_list.json)"
 done
-for heading in "Rule Verification" "Acceptance Coverage"; do
+for heading in "Design Decisions" "Acceptance Coverage"; do
   grep -Eq "^### $heading\$" "$T/implementation-plan-template.md" \
     || fail "implementation-plan-template.md lost '### $heading'"
+done
+# Each fact has one owner: the rule table holds verification, UI_contract.md the UI states.
+for heading in "Rule Verification" "UI State Stages"; do
+  if has_heading "$T/implementation-plan-template.md" "$heading"; then
+    fail "implementation-plan-template.md must not repeat '### $heading'"
+  fi
 done
 for heading in "Tests" "Production Journey" "Test Evidence"; do
   grep -Eq "^### $heading( |\$)" "$T/summary-template.md" || fail "summary-template.md slice section lost '### $heading'"

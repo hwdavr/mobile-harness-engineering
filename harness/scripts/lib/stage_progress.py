@@ -260,15 +260,29 @@ def append_receipt(ws: Path, stage: str, status: str, *, scope: str = FEATURE_SC
 
 # --- table --------------------------------------------------------------------
 
-def rows_with_status(ws: Path) -> list[dict]:
-    receipts = read_receipts(ws)
-    required = sorted({r["platform"] for r in receipts if r.get("platform") and r.get("source") != "legacy"})
+def required_platforms(receipts: list[dict]) -> list[str]:
+    return sorted({r["platform"] for r in receipts if r.get("platform") and r.get("source") != "legacy"})
+
+
+def latest_receipts(receipts: list[dict]) -> dict[tuple[str, str], dict[str, dict]]:
+    """{(scope, stage): {platform: receipt}} holding only the receipts still in force ("" = every platform)."""
+    required = set(required_platforms(receipts))
     latest: dict[tuple[str, str], dict[str, dict]] = {}
     for r in receipts:
         per_platform = latest.setdefault((r.get("scope") or FEATURE_SCOPE, r["stage"]), {})
         if not r.get("platform"):
             per_platform.clear()  # a receipt for every platform replaces earlier per-platform ones
         per_platform[r.get("platform") or ""] = r
+    for per_platform in latest.values():
+        if per_platform.get("", {}).get("status") == "blocked" and required and required <= set(per_platform):
+            del per_platform[""]  # every platform was recorded after the block, so the block is over
+    return latest
+
+
+def rows_with_status(ws: Path) -> list[dict]:
+    receipts = read_receipts(ws)
+    required = required_platforms(receipts)
+    latest = latest_receipts(receipts)
     rows = []
     for scope, stage in expected_rows(ws, receipts):
         recs = latest.get((scope, stage), {})

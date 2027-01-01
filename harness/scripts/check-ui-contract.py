@@ -31,6 +31,8 @@ import harness_platform  # noqa: E402  (harness/scripts/lib/harness_platform.py)
 import design_variants  # noqa: E402  (harness/scripts/lib/design_variants.py)
 import ui_report  # noqa: E402  (harness/scripts/lib/ui_report.py)
 import test_tags  # noqa: E402  (harness/scripts/lib/test_tags.py)
+import stage_gates  # noqa: E402  (harness/scripts/lib/stage_gates.py)
+import stage_progress  # noqa: E402  (harness/scripts/lib/stage_progress.py)
 sys.path.insert(0, str(Path(os.path.abspath(__file__)).parent / "design_adapters"))
 import claude_design_source as claude_design  # noqa: E402  (harness/scripts/design_adapters/claude_design_source.py)
 
@@ -508,7 +510,8 @@ def validate(contract, spec, plan, report, test_plan=None, runtime=False, projec
         spec_states = {(row["Screen"], row["State ID"]) for row in spec_rows}
         if len(spec_states) != len(spec_rows) or states != spec_states:
             fail(f"UI contract states differ from spec: missing {sorted(spec_states - states)}, extra {sorted(states - spec_states)}")
-    if plan:
+    # UI_contract.md owns the states; only earlier plans repeat them, and then the copies must agree.
+    if plan and heading_index(plan.read_text(encoding="utf-8").splitlines(), "UI State Stages") is not None:
         plan_rows = table(plan, "UI State Stages", PLAN_COLUMNS)
         plan_stages = {row["Stage ID"] for row in plan_rows}
         all_stage_set = set(all_stages)
@@ -525,7 +528,10 @@ def validate(contract, spec, plan, report, test_plan=None, runtime=False, projec
     if plan and test_plan and not tagged:
         verification = verification_targets(test_plan, stages, project_root)
     if plan and runtime:
-        validate_component_usage(plan, reused_by_stage, project_root)
+        if heading_index(plan.read_text(encoding="utf-8").splitlines(), "Project Structure") is not None:
+            validate_component_usage(plan, reused_by_stage, project_root)
+        else:
+            validate_changed_component_usage(contract.parent, reused_by_stage, project_root)
     if report and tagged:
         verification = tagged_targets(rows, project_root) if runtime else None
         validate_report(report, rows, verification, runtime, project_root, evidence_root, contract.parent)
@@ -557,6 +563,23 @@ def validate_variants(contract, rows):
         design_variants.validate(variant_rows, by_id)
     except design_variants.VariantError as exc:
         fail(str(exc))
+
+
+def validate_changed_component_usage(workspace, reused_by_stage, project_root):
+    """Each reused registered component is called from an app source file changed since the workspace's first receipt."""
+    try:
+        changed = stage_gates.changed_files(workspace.resolve(), stage_progress.FEATURE_SCOPE, PLATFORM)
+    except stage_progress.ProgressError as exc:
+        fail(str(exc))
+    suffixes = {"android": (".kt", ".java"), "ios": (".swift",)}[PLATFORM]
+    sources = "\n".join((project_root / name).read_text(encoding="utf-8") for name in sorted(set(changed))
+                        if name.startswith(ADAPTER.MAIN_SOURCE_DIR + "/") and name.endswith(suffixes)
+                        and (project_root / name).is_file())
+    for stage, components in sorted(reused_by_stage.items()):
+        for component in sorted(components):
+            # A changed declaration (`fun Name(`) is not a use.
+            if not re.search(rf"(?<!fun )\b{re.escape(component)}\s*\(", sources):
+                fail(f"UI state {stage} lists {component}, but no changed {PLATFORM} source file calls it")
 
 
 def validate_component_usage(plan, reused_by_stage, project_root):

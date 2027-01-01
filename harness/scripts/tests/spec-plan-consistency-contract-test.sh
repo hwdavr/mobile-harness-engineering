@@ -777,6 +777,40 @@ replace "$REF_PLAN" '| AC-099 | `note-sharing.md`' '| AC-001 | `note-sharing.md`
 replace "$INTENT" '**Kind**: refactor' '**Kind**: feature'
 expect_failure 'has no requirement delta'
 
+# New plan format: requirement IDs grouped by story and layer, and no Rule Verification table.
+group_coverage() {
+  python3 - "$FEATURE_DIR/implementation-plan.md" <<'PY'
+from pathlib import Path
+import sys
+
+path = Path(sys.argv[1])
+text = path.read_text()
+start, end = text.index("### Rule Verification"), text.index("## Platform Capability & Environment Contract")
+path.write_text(text[:start] + """### Acceptance Coverage
+
+| User story | Test layer | Requirements |
+|---|---|---|
+| US-1 | JVM integration | `note-sharing#FR-002, AC-002` |
+| US-1 | Instrumented UI | `intent#SC-001` |
+| US-2 | JVM integration | `note-sharing#FR-003, AC-003` |
+
+""" + text[end:])
+PY
+}
+write_slice_layout
+group_coverage
+expect_success "validator rejected grouped Acceptance Coverage without a Rule Verification table"
+python3 "$SLICE_PLAN" test-plan "$FEATURE_DIR" | grep -F '| FR-003 | note-sharing.md |' >/dev/null ||
+  fail_test "the test-plan view lost a grouped requirement"
+replace "$FEATURE_DIR/implementation-plan.md" 'note-sharing#FR-003, AC-003' 'note-sharing#FR-003'
+expect_failure "Acceptance Coverage is missing note-sharing.md#AC-003"
+replace "$FEATURE_DIR/implementation-plan.md" 'note-sharing#FR-003' 'note-sharing#FR-003, AC-002–003'
+expect_failure "lists note-sharing.md#AC-002 more than once"
+replace "$FEATURE_DIR/implementation-plan.md" 'note-sharing#FR-003, AC-002–003' 'FR-003, AC-003'
+expect_failure "cannot read 'FR-003'"
+replace "$FEATURE_DIR/implementation-plan.md" '| US-2 | JVM integration | `FR-003, AC-003`' '| — | Out of scope | `note-sharing#FR-003, AC-003`'
+expect_failure "out-of-scope handling needs a reason"
+
 write_slice_layout
 printf '# Test Plan\n' > "$FEATURE_DIR/test-plan.md"
 expect_failure "remove test-plan.md"

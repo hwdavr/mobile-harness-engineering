@@ -24,7 +24,7 @@ revised in place; do not create `_v<N>` copies. `intent.md` and the `specs/` del
 **Conditional fragments** — add only when triggered; copy headings verbatim from
 [`implementation-plan-fragments/`](implementation-plan-fragments/): bug-fixing lane →
 [`bug.md`](implementation-plan-fragments/bug.md) (Root Cause & Reproduction, Reproduction Test,
-Screen States, Verification);
+Project Structure, Screen States, Verification);
 platform-bound change → [`platform.md`](implementation-plan-fragments/platform.md) (real boundary
 tests and the Platform Capability Matrix).
 
@@ -68,8 +68,8 @@ The project's rules gate and the canonical matrix for this change. Keep all ten 
 vocabulary, default triggers, and guardrails are in
 `harness/templates/rule-applicability-template.md`. Decide every row before
 Phase 0 and re-check after Phase 1. Every `Required` row states planned work and evidence
-(sliced lane: tag its tasks in `tasks.md` with the rule ID) and has a planned verification
-(sliced lane: `### Rule Verification`; bug fix: its "Planned work and evidence" cell).
+(sliced lane: tag its tasks in `tasks.md` with the rule ID). Its "Planned work and evidence" cell is the
+planned verification; no other table repeats it.
 
 | Rule ID | Rule document | Decision | Feature-specific trigger or reason | Planned work and evidence |
 |---|---|---|---|---|
@@ -96,17 +96,14 @@ Write long findings to `research.md` in the workspace and link it; otherwise rec
 
 ## Phase 1 — Design
 
-### Project Structure
+### Design Decisions
 
-| Layer | Files affected | Change type |
-|---|---|---|
-| UI | `path/to/Screen.kt` / `path/to/ScreenView.swift` | new / modify / delete |
-| Presentation | `path/to/ViewModel.kt` | |
-| Domain | `path/to/UseCase.kt` | |
-| Data | `path/to/Repository.kt`, `path/to/Dto.kt` | |
-| Navigation | `path/to/NavGraph.kt` | |
-| Test infrastructure | `path/to/FixtureServer.kt` | |
-| Tests | `path/to/ViewModelTest.kt` | |
+Name no file list: files are decided while implementing. (Bug fix: use the bug fragment's
+`### Project Structure` instead.) One row per choice a reviewer should approve; skip the obvious.
+
+| Concern | Decision |
+|---|---|
+| <layer ownership / new module / boundary / reuse> | <what owns it and why> |
 
 ### Data Model & Persistence
 
@@ -133,16 +130,6 @@ data class ExampleUiState(
 
 States covered: Loading · Content · Empty · Error · Retry · Permission/Auth (if applicable)
 
-### UI State Stages *(UI scope; remove otherwise)*
-
-Copy each Plan stage ID from `UI_contract.md` and name the registered design-system Composables
-the state reuses. Each state is verified by tests tagged `state:<State ID>` (review capture and
-layout check); no plan or summary names them (bug fix: `## Verification` names the states).
-
-| Stage ID | Reused registered components | Implementation |
-|---|---|---|
-| UI-01 | `NoteCard`, `TopActionBar` | <state-specific change> |
-
 ## Slices *(sliced lane)*
 
 One row per `intent.md` user story, in delivery order. Each slice is implemented, tested, and
@@ -164,30 +151,24 @@ accepted on its own through an existing entry point.
 
 *(Bug fix: replace this section with the bug fragment's `## Verification`.)*
 
-What is proven, in which slice, at which test layer. No plan or summary names test files, methods,
-or commands: each slice's `summary.md` lists test rows by ID (`### Tests`, `### Production Journey`)
+What is proven, in which slice, at which test layer. Required rules are verified as their Rule
+Applicability rows say, and `UI_contract.md` owns the UI states and the components they reuse. No plan
+or summary names test files, methods, or commands: each slice's `summary.md` lists test rows by ID (`### Tests`, `### Production Journey`)
 and each test is tagged with what it covers (`harness/scripts/lib/test_tags.py`).
-
-### Rule Verification
-
-One row per `Required` rule.
-
-| Required Rule ID | Planned verification |
-|---|---|
-| TEST | <test layers and coverage gate> |
 
 ### Acceptance Coverage
 
-Every ADDED or MODIFIED `FR-###` and `AC-###` in the `specs/` deltas (Capability file =
-`<capability>.md`) and every `SC-###` in `intent.md` (Capability file = `intent.md`), exactly once.
-Every `AC-###` that is In scope gets one primary automated test in its slice. A fallback, error,
-boundary, or compatibility outcome needs its own `AC-###`.
+One row per user story and test layer, listing IDs only; the requirement text stays in `specs/` and
+`intent.md`. Every ADDED or MODIFIED `FR-###` and `AC-###` in the `specs/` deltas and every `SC-###`
+in `intent.md` appears exactly once. Write `<capability>#AC-001, AC-003–005; <capability>#FR-002`:
+a capability applies until the next one, and `–` is a range. Every in-scope `AC-###` gets one primary
+automated test in its slice. A fallback, error, boundary, or compatibility outcome needs its own `AC-###`.
 
-| Source requirement | Capability file | Requirement summary | User story | Test layer | Handling |
-|---|---|---|---|---|---|
-| FR-### | `<capability>.md` | <concise text> | US-1 | JVM unit / JVM integration / Instrumented UI | In scope |
-| AC-### | `<capability>.md` | <concise text> | US-1 | Instrumented UI | In scope |
-| SC-### | `intent.md` | <concise text> | US-1 | Instrumented UI | In scope / Out of scope — <reason> |
+| User story | Test layer | Requirements |
+|---|---|---|
+| US-1 | JVM unit | `<capability>#AC-###, AC-###–###` |
+| US-1 | Instrumented UI | `<capability>#FR-###, AC-###; intent#SC-###` |
+| — | Out of scope — <reason> | `<capability>#AC-###` |
 
 ## Platform Capability & Environment Contract *(sliced lane)*
 

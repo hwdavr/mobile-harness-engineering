@@ -123,8 +123,8 @@ Keyboard behavior is exactly one of:
 
 ## Planning Handoff
 
-Copy every Plan stage ID into `### UI State Stages` in `implementation-plan.md` (with the same
-reused components). No plan names the tests of a state: the tests are tagged
+This file owns the states, their Plan stage IDs and reused components; the plan does not repeat them.
+No plan names the tests of a state: the tests are tagged
 `state:<State ID>` (`harness/scripts/lib/test_tags.py`), one review capture and at least one layout
 check per state (iOS: a `#Preview` named by the state ID is the capture).
 

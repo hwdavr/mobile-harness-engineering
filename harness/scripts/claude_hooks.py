@@ -283,7 +283,7 @@ def role_decision(rel: str, event: dict) -> tuple[str, str] | None:
                         "implementation plan for the implementer.")
     if role == "designer" and not (rel.startswith(".scratch/") or rel.startswith("UX/")):
         return "deny", (f"The designer writes only the UI contract, design evidence under .scratch/, and "
-                        f"candidate design files under UX/, not {rel}. Route spec or plan changes to the planner.")
+                        f"candidate design files under UX/, not {rel}. Route spec or plan changes to the main agent.")
     if role == "tester" and any(rel.startswith(src) for src in main_source_dirs().values()):
         return "deny", (f"The tester writes tests and evidence, not production source ({rel}). Report the "
                         "defect for the implementer instead.")

@@ -49,14 +49,24 @@ grep -q 'no feature-level RED/TDD' "$GENERATOR" && fail "the generator must not 
 grep -q '^### Stage 4 — Build the slice$' "$GENERATOR" || fail "the generator must let the slice be built in any order"
 grep -q 'check-slice-passing.py' "$GENERATOR" || fail "the generator must end on the Strict Verification Gate"
 
-grep -q 'Use a fresh `planner` for each of Specify and Implementation Plan, and a fresh `designer` for UX Design.' \
+grep -q 'The main session runs Specify and Implementation Plan itself; one `designer` runs UX Design until its gates pass.' \
   "$PROJECT_ROOT/.agents/workflows/harness-planning.md" ||
-  fail "harness-planning must assign a fresh planner per planning stage and a fresh designer for UX Design"
+  fail "harness-planning must keep Specify and Implementation Plan in the main session and give UX Design to one designer"
+grep -q 'have the user start a fresh session' "$PROJECT_ROOT/.agents/workflows/harness-planning.md" ||
+  fail "harness-planning must hand off to a fresh implementation session"
+grep -q 'Unfinished work is not `Blocked`' "$CONTRACT" || fail "delegation.md must keep unfinished work apart from Blocked"
+for stage in 'Specify & Clarify' 'Implementation Plan & Analyze'; do
+  grep -q "^| $stage | .* | orchestrator |\$" "$PROJECT_ROOT/harness/templates/summary-profiles/harness-planning.md" ||
+    fail "the harness-planning profile must run $stage in the main session"
+done
 grep -q '^| UX Design | .* | designer |$' "$PROJECT_ROOT/harness/templates/summary-profiles/harness-planning.md" ||
   fail "the harness-planning profile must run UX Design as designer"
 grep -q '^model: sonnet$' "$PROJECT_ROOT/.claude/agents/designer.md" &&
   grep -q '^effort: medium$' "$PROJECT_ROOT/.claude/agents/designer.md" ||
   fail "the designer runs on sonnet at medium effort"
+grep -q '^model = "gpt-6.2-sol"$' "$PROJECT_ROOT/.codex/agents/designer.toml" &&
+  grep -q '^model_reasoning_effort = "medium"$' "$PROJECT_ROOT/.codex/agents/designer.toml" ||
+  fail "the Codex designer runs on gpt-6.2-sol at medium effort"
 
 for f in "$PROJECT_ROOT"/.agents/agents/{planner,designer,generator,tester,evaluator}.md; do
   grep -q '](delegation.md#report)' "$f" || fail "$(basename "$f") must link delegation.md#report"
@@ -108,7 +118,7 @@ CODEX_HOME="$T/empty-codex" python3 "$REPORT" "$T/claude/main.jsonl" --json > "$
   fail "Claude subagents are found with their agentType: $(field "$T/c.json" 'd["subagents"]')"
 [ "$(field "$T/c.json" 'd["subagents"][0]["stages"]')" = '["Specify & Clarify", "UX Design"]' ] ||
   fail "gate slugs map to receipt stage names: $(field "$T/c.json" 'd["subagents"][0]["stages"]')"
-[ "$(field "$T/c.json" 'd["subagents"][0]["flags"]')" = '["touched 2 stages", "report 20 lines (max 15)", "UX Design run by planner; profile assigns designer"]' ] ||
+[ "$(field "$T/c.json" 'd["subagents"][0]["flags"]')" = '["touched 2 stages", "report 20 lines (max 15)", "Specify & Clarify run by planner; profile assigns orchestrator", "UX Design run by planner; profile assigns designer"]' ] ||
   fail "a planner on two stages, one of them the designer's, with a long report is flagged: $(field "$T/c.json" 'd["subagents"][0]["flags"]')"
 [ "$(field "$T/c.json" '(d["subagents"][1]["stages"], d["subagents"][1]["flags"])')" = '[["Testing"], []]' ] ||
   fail "a gate and its receipt name count as one stage; a short report is ok: $(field "$T/c.json" 'd["subagents"][1]')"

@@ -6,9 +6,9 @@ Owners (workspaces planned on or after 2026-12-08):
   implementation-plan.md
     ## Slices                               one row per user story: title, priority, dependencies,
                                             independent test, UI and visual ownership, journey decision
+    ## Rule Applicability                   Required rule -> planned work and evidence
     ## Verification Strategy
-      ### Rule Verification                 Required rule -> planned verification
-      ### Acceptance Coverage               requirement -> user story -> test layer
+      ### Acceptance Coverage               user story and test layer -> requirement IDs
     ## Platform Capability & Environment Contract
                                             platform-bound declaration; real boundary tests; matrix
   tasks.md                                  `## US-n — <title>` sections of `- [ ] T### ...` tasks
@@ -59,6 +59,8 @@ SLICE_COLUMNS = ["Slice", "Title", "Priority", "Depends on", "Independent test",
                  "Visual verification", "Journey required", "Journey reason"]
 COVERAGE_COLUMNS = ["Source requirement", "Capability file", "Requirement summary", "User story",
                     "Test layer", "Handling"]
+# A plan groups its requirement IDs by story and layer; earlier plans have one COVERAGE_COLUMNS row per ID.
+GROUPED_COVERAGE_COLUMNS = ["User story", "Test layer", "Requirements"]
 ACCEPTANCE_HEADER = ("| Test ID | Covers AC | Test layer | Test file and method | Shared scenario(s) "
                      "| Setup and action | Required assertions | Exact command |")
 # A workspace dated test_tags.TAGGED_FROM or later: tests are found by the AC tag in their comments.
@@ -257,16 +259,14 @@ def capability_matrix(ws: Path) -> str:
 # --- status from receipts -----------------------------------------------------------
 
 def status(ws: Path, sid: str) -> str:
-    receipts = [r for r in sp.read_receipts(ws) if r.get("scope") == sid]
-    if not receipts:
+    receipts = sp.read_receipts(ws)
+    stages = {stage: recs for (scope, stage), recs in sp.latest_receipts(receipts).items() if scope == sid}
+    if not stages:
         return "not_started"
-    latest: dict[tuple[str, str], dict] = {}
-    for r in receipts:
-        latest[(r["stage"], r.get("platform", ""))] = r
-    if any(r["status"] == "blocked" for r in latest.values()):
+    if any(r["status"] == "blocked" for recs in stages.values() for r in recs.values()):
         return "blocked"
-    platforms = {r.get("platform") for r in sp.read_receipts(ws) if r.get("platform")} or {""}
-    done = {p for (stage, p), r in latest.items() if stage == "Update State" and r["status"] in ("complete", "na")}
+    platforms = {r.get("platform") for r in receipts if r.get("platform")} or {""}
+    done = {p for p, r in stages.get("Update State", {}).items() if r["status"] in ("complete", "na")}
     if "" in done or platforms <= done:
         return "passing"
     return "in_progress"
@@ -440,20 +440,62 @@ def _plan_part(ws: Path, heading: str) -> str:
     return section(body, heading, level=3) or ""
 
 
+def _requirement_ids(cell: str) -> list[tuple[str, str]]:
+    """`notes#FR-001, AC-002–004; intent#SC-001` -> [("notes", "FR-001"), ("notes", "AC-002"), ...]."""
+    out = []
+    capability = None
+    for part in (p.strip() for p in re.split(r"[,;]", cell.replace("`", ""))):
+        m = re.fullmatch(r"(?:([a-z0-9][a-z0-9-]*)#)?(FR|AC|SC)-(\d{3,})(?:[–-](?:\2-)?(\d{3,}))?", part)
+        capability = (m and m.group(1)) or capability
+        if not m or not capability:
+            raise PlanError(f"cannot read '{part}'; write <capability>#AC-001, AC-003–005 or intent#SC-001")
+        first, last = int(m.group(3)), int(m.group(4) or m.group(3))
+        if last < first:
+            raise PlanError(f"range '{part}' ends before it starts")
+        out += [(capability, f"{m.group(2)}-{n:0{len(m.group(3))}d}") for n in range(first, last + 1)]
+    return out
+
+
+def coverage_rows(ws: Path) -> list[dict[str, str]]:
+    """Acceptance Coverage as one COVERAGE_COLUMNS row per requirement, for both plan formats."""
+    body = _plan_part(ws, "Acceptance Coverage")
+    header = next((ln for ln in body.splitlines() if ln.startswith("|")), "")
+    if [c.strip() for c in header.strip().strip("|").split("|")] != GROUPED_COVERAGE_COLUMNS:
+        return table(body, COVERAGE_COLUMNS)
+    out = []
+    for row in table(body, GROUPED_COVERAGE_COLUMNS):
+        layer = row["Test layer"]
+        excluded = layer.startswith("Out of scope")
+        for capability, rid in _requirement_ids(row["Requirements"]):
+            out.append({"Source requirement": rid, "Capability file": f"{capability}.md",
+                        "Requirement summary": f"see {capability}#{rid}", "User story": row["User story"],
+                        "Test layer": "" if excluded else layer, "Handling": layer if excluded else "In scope"})
+    return out
+
+
+def rule_verification(ws: Path) -> dict[str, str]:
+    """{rule: planned verification}: the Rule Applicability row, or an earlier plan's Rule Verification table."""
+    plan = _read(ws, "implementation-plan.md")
+    if section(section(plan, "Verification Strategy") or "", "Rule Verification", level=3) is not None:
+        return {_strip(r[0]): _strip(r[1]) for r in table(_plan_part(ws, "Rule Verification")) if len(r) > 1}
+    required = required_rules(ws)
+    return {_strip(r[0]): _strip(r[-1]) for r in table(section(plan, "Rule Applicability"))
+            if len(r) > 4 and _strip(r[0]) in required}
+
+
 def test_plan(ws: Path, tested_only: bool = True) -> str:
     """test-plan.md-shaped view: rule mapping and coverage from the plan; tests from the slice sections."""
     plan = _read(ws, "implementation-plan.md")
     sections = slice_sections(ws)
     rows = slices(ws)
-    coverage = table(_plan_part(ws, "Acceptance Coverage"), COVERAGE_COLUMNS)
+    coverage = coverage_rows(ws)
     refactor = spec_change.is_rigorous_refactor(ws)
     out = ["# Test Plan — generated view (slice_plan.py); edit implementation-plan.md or summary.md slice sections", ""]
     nav = re.search(r"^\|\s*NAV\s*\|.*$", plan, re.M)
     out += ["## Rule Applicability Test Mapping", "",
             "Rule decisions: implementation-plan.md#rule-applicability", "",
             "| Required Rule ID | Planned verification |", "|---|---|"]
-    out += [ln for ln in _plan_part(ws, "Rule Verification").splitlines()
-            if ln.startswith("|") and not ln.startswith("| Required Rule ID") and not ln.startswith("|---")]
+    out += [f"| {rule} | {planned} |" for rule, planned in rule_verification(ws).items()]
     if nav:
         out += ["", "| Rule ID | Decision |", "|---|---|", nav.group(0)]
     out.append("")
@@ -550,14 +592,11 @@ def required_rules(ws: Path) -> list[str]:
 def _plan_decision_problems(ws: Path, rows: list[dict[str, str]]) -> list[str]:
     """Approved verification decisions: rule verification, journey ownership, visual ownership."""
     problems = []
-    mapped = {}
-    for r in table(_plan_part(ws, "Rule Verification")):
-        if r and len(r) > 1:
-            mapped[_strip(r[0])] = _strip(r[1])
+    mapped = rule_verification(ws)
     required = required_rules(ws)
     for rule in required:
         if not mapped.get(rule) or mapped[rule].startswith("<"):
-            problems.append(f"implementation-plan.md '### Rule Verification' has no planned verification for Required rule {rule}")
+            problems.append(f"implementation-plan.md has no planned verification for Required rule {rule}")
     if "NAV" in required and not any(_yes(r["Journey required"]) for r in rows):
         problems.append("NAV is Required, but no slice in '## Slices' has Journey required = Yes")
     ui = [_strip(r["Slice"]) for r in rows if _yes(r["Affects UI"])]
@@ -593,7 +632,7 @@ def check(ws: Path, planning: bool = False) -> list[str]:
     for sid in sorted(set(task_map) - set(ids)):
         problems.append(f"tasks.md section {sid} is not a slice in implementation-plan.md '## Slices'")
     try:
-        coverage = table(_plan_part(ws, "Acceptance Coverage"), COVERAGE_COLUMNS)
+        coverage = coverage_rows(ws)
     except PlanError as exc:
         return problems + [f"implementation-plan.md '### Acceptance Coverage': {exc}"]
     for c in coverage:
