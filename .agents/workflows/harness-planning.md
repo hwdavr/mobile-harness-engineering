@@ -40,14 +40,14 @@ that once in stage evidence. Approval evidence lives on disk, never in memory.
 **Workspace**: `FEATURE_DIR=.scratch/<YYYY-MM-DD>-<feature-id>/` — one per feature, never versioned.
 
 ```text
-Specify & Clarify → [UX Design] → Implementation Plan & Analyze → ⛔ Approval → sliced-lane-generator
+Specify & Clarify → [UI contract + data check] → ⛔ → [UX Design] → ⛔ → Implementation Plan & Analyze → ⛔ → sliced-lane-generator
 ```
 
 Every feature is a sliced-lane package: one slice per user story, one or more stories.
 
 | | One story (one slice) | Two or more stories |
 |---|---|---|
-| Approvals | One: block + design + plans, after Stage 3 | Block; design (UI); plans + slices |
+| Approvals | UI: block + screen list; then design + plans. No UI: one, after Stage 3 | Block (+ screen list for UI); design (UI); plans + slices |
 | Artifacts | `implementation-plan.md` (Slices, Verification Strategy), `tasks.md`, `summary.md` with a `## Slice <ID>` section per slice holding its tests and evidence (+ `UI_contract.md`) | same |
 | Execution | [`sliced-lane-generator`](sliced-lane-generator.md) / `harness-evaluation` / `harness-fix` | same |
 
@@ -65,23 +65,31 @@ a stage with no UI scope records `--na`. Execution stages follow the selected ge
 the workspace, `summary.md`, and the tracker row.
 
 Gate: `bash harness/scripts/check-stage-artifacts.sh --platform <android|ios> harness-planning specify "$FEATURE_DIR"`.
-Two or more stories: ⛔ STOP for specification approval. One story: continue; approval comes at Stage 3.
+
+**UI scope**: then **INVOKE** `ux-design` steps 1–2 in the main session. They write
+`$FEATURE_DIR/UI_contract.md`: every state, viewport = design frame size, controls, fixtures, IME
+behavior, the Frame Plan (new, generated, and reused frames, with the total), and Data Needs (the source
+of everything a state shows or submits, and each gap). Design references and reused components may be
+`Pending`. Draw nothing in this stage. Gate:
+`check-stage-artifacts.sh --platform <android|ios> harness-planning ui-contract "$FEATURE_DIR"`.
+
+UI scope, or two or more stories: ⛔ STOP for specification approval. For UI scope the same approval
+confirms the screen list and the data gaps. One story without UI scope: continue; approval comes at Stage 3.
 
 ### Stage 2 — UX Design *(UI scope; otherwise record N/A)*
 
-**INVOKE** `ux-design`. Input: the `intent.md` UI scope, stories, and navigation, supplied visual inputs, and
+**INVOKE** `ux-design` steps 3–4. Input: the approved `UI_contract.md` (**Screen list** `Confirmed`), the
+`intent.md` UI scope, stories, and navigation, supplied visual inputs, and
 `UX/design-system/README.md` with its `components.md` (Component Registry) and `business-knowledge.md`.
 
-1. Write `$FEATURE_DIR/UI_contract.md` (every state, viewport = design frame size, controls, fixtures,
-   IME behavior; design references and reused components may be `Pending`). Gate:
-   `check-stage-artifacts.sh --platform <android|ios> harness-planning ui-contract "$FEATURE_DIR"`.
+1. Draw only the frames in the confirmed Frame Plan. A frame to add or remove goes back to the user.
 2. **INVOKE** `ui-design-tool` with that contract; it drives the tool set in `UX/design-tool.json`
    (pen.dev, OpenPencil or Claude Design). Follow the `ux-design` common-component reuse rule; record each state's design node,
    export, and reused components. Gate:
    `check-stage-artifacts.sh --platform <android|ios> harness-planning ux-design "$FEATURE_DIR"`.
 
 Two or more stories: ⛔ STOP for design approval. One story: continue; the design is approved with
-the plans. Visual feedback updates only design artifacts; a behavior or state-inventory change returns
+the plan at Stage 3. Visual feedback updates only design artifacts; a behavior or state-inventory change returns
 to Stage 1.
 
 For OpenPencil, the designer returns the verified candidate and its hashes in the
@@ -92,7 +100,7 @@ using that handoff. Route further visual feedback to the designer.
 ### Stage 3 — Implementation Plan & Analyze ⛔ STOP FOR APPROVAL
 
 **INVOKE** `implementation-plan`. It writes `implementation-plan.md` (Slices, Verification Strategy,
-platform contract) and `tasks.md`, runs the `analyze` gate, presents the
+platform contract) and `tasks.md`, resolves every Data Needs gap in its API and data design, runs the `analyze` gate, presents the
 package, and on approval records the artifact SHA-256 values as specified by the `product-docs-start` skill, sets Status, moves the tracker, and runs:
 
 ```bash
@@ -113,11 +121,13 @@ for [`sliced-lane-generator`](sliced-lane-generator.md), which reads the workspa
 
 | Failure | Return to |
 |---|---|
-| Behavior, scope, data, navigation, or state-inventory change | Stage 1 for re-approval |
+| Behavior, scope, data, navigation, state-inventory, or Frame Plan change | Stage 1 for re-approval |
 | Visual design feedback | Stage 2 |
 | Plan-only feedback or analyze inconsistency | Stage 3 |
 
 ## Human-in-the-loop confirmation points
 
-1. **One story**: one approval after Stage 3 (block + design + plans and the slice).
-2. **Two or more stories**: block after Stage 1, design after Stage 2, plans and slices after Stage 3.
+1. **One story, no UI**: one approval after Stage 3 (block + plans and the slice).
+2. **One story with UI**: block and screen list after Stage 1; design, plans, and the slice after Stage 3.
+3. **Two or more stories**: block (and screen list for UI) after Stage 1, design after Stage 2 (UI), plans and
+   slices after Stage 3.

@@ -62,6 +62,9 @@ Follow the template exactly. In particular:
 - **Phase 1**: Design Decisions (ownership, new modules, boundaries, reuse; no file list), data model
   and migrations, API contract changes against `sharedContracts/openapi.yaml`, and UiState. A bug fix
   writes the fragment's Project Structure (every file the fix touches) instead of Design Decisions.
+- **Data Needs gaps** (UI scope): resolve every gap listed in `UI_contract.md` `## Data Needs` under API
+  Contract Changes or Data Model & Persistence, citing its state ID. A gap that would change approved
+  behavior or a frame returns to `feature-specification`.
 - **Do not repeat approved artifacts**: cite `FR-###`/`AC-###`, state and stage IDs instead of copying
   requirement text, UI states, or reused components; `specs/` and `UI_contract.md` own them. A needed
   component that is not registered is added to the design-system Component Registry with approval first.
@@ -131,10 +134,11 @@ The passing `analyze` gate records the stage; add its evidence in `summary.md`.
 
 Present the package and wait for explicit approval. Do not create or edit source files before it.
 
-- **One story**: one review covers `intent.md`, the `specs/` deltas, the visual design
-  (UI scope), and `implementation-plan.md` (Slices, Verification Strategy, platform contract);
-  `tasks.md` is shown but not approved.
-- **Two or more stories**: the specification was approved earlier; this review covers
+- **One story**: one review covers `implementation-plan.md` (Slices, Verification Strategy, platform
+  contract) and, for UI scope, the visual design; the specification and screen list were approved
+  earlier. Without UI scope it also covers `intent.md` and the `specs/` deltas. `tasks.md` is shown but
+  not approved.
+- **Two or more stories**: the specification and any design were approved earlier; this review covers
   `implementation-plan.md` (Slices, Verification Strategy, platform contract); `tasks.md` is shown
   but not approved.
 - **Bug fix**: the Fix Plan (`implementation-plan.md`), as `bug-fixing` describes.
@@ -144,7 +148,7 @@ navigation, or state-inventory changes → `feature-specification`; plan-only fe
 
 On approval:
 
-1. Set the `intent.md` **Status** to `Approved — <user>, <YYYY-MM-DD>` (one story; a bug fix has no `intent.md`) and set the plan **Status** to Approved. Apply [product-docs-start](../product-docs-start/SKILL.md) for artifact hashes in Product Requirements (`python3 harness/scripts/tests/change_fixture.py "$FEATURE_DIR"` prints the rows). These fields are the approval record.
+1. Set the `intent.md` **Status** to `Approved — <user>, <YYYY-MM-DD>` (one story without UI scope; otherwise it is already approved, and a bug fix has no `intent.md`) and set the plan **Status** to Approved. Apply [product-docs-start](../product-docs-start/SKILL.md) for artifact hashes in Product Requirements (`python3 harness/scripts/tests/change_fixture.py "$FEATURE_DIR"` prints the rows). These fields are the approval record.
 2. Move the tracker and run `bash harness/scripts/check-feature-lifecycle.sh`:
    - **Feature**: `Awaiting implementation approval`, then stop. The generator picks up the
      row, moves it to `In Progress`, and starts the first slice without receipts
