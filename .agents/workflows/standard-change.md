@@ -11,7 +11,7 @@ subagents or run independent work in parallel when that helps, and it is never b
 subagent mechanism is unavailable.
 
 ```text
-impact-analysis → intent.md (+ specs/, + UI_contract.md) ⛔ one approval → [tasks.md] implement and verify in any order → completion checklist → close
+impact-analysis → intent.md (+ specs/) → [UI_contract.md → ⛔ screen list, if frames are drawn → frames] → ⛔ approval → [tasks.md] implement and verify in any order → completion checklist → close
 ```
 
 **Workspace**: `CHANGE_DIR=.scratch/<YYYY-MM-DD>-<change-id>/` (its review record is committed). **Platforms**: one or
@@ -36,7 +36,13 @@ has no skill tool, read the `SKILL.md` and apply it.
    Behavior changes add `specs/<capability>.md` deltas
    ([`spec-delta-template.md`](../../harness/templates/spec-delta-template.md)); the living capability
    files stay the authoritative behavior. A new screen or new screen state gets its design through the
-   `ux-design` skill (`UI_contract.md`, frame) before approval.
+   `ux-design` skill before approval, once the questions in step 2 are resolved:
+   - Write `UI_contract.md` with its Frame Plan and Data Needs, and check it with
+     `python3 harness/scripts/check-ui-contract.py --platform <app> "$CHANGE_DIR/UI_contract.md" --inventory`.
+     Record each data gap and its resolution under `## Impact` Contracts.
+   - When the Frame Plan has a new or generated frame, ⛔ STOP for the user to confirm the screen list and
+     its total before drawing. When every state reuses an approved design, skip this stop.
+   - Then complete the design references.
 2. Resolve every open question through the router's
    [Clarify](../skills/harness-router/SKILL.md#clarify) protocol: look up technical facts, ask product
    decisions in rounds with a recommended answer each, and re-check the mode after every round. Until

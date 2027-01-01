@@ -22,8 +22,8 @@ Rigorous mode. If the change now looks lower-risk, stop and return to the router
 mode.
 
 Describe WHAT and WHY only. Do not choose libraries, classes, or files; do not write code; do not
-plan slices or tasks; do not invent product decisions; do not create visual designs (UX Design
-owns `UI_contract.md` and the Pen design).
+plan slices or tasks; do not invent product decisions; do not create visual designs. For UI scope, the
+`ux-design` contract step writes `UI_contract.md` at the end of this stage; UX Design draws the frames after approval.
 
 ## Load
 
@@ -96,7 +96,7 @@ For a behavior change, write one delta per affected capability.
 - Add **Key Entities** when data is involved and **User Flow and Navigation** when routes or the
   back stack change.
 - Record each product choice and its rejected alternatives under **Product Decisions**.
-- Do not list screen states: UX Design enumerates them in `UI_contract.md`.
+- Do not list screen states here: the UI contract step enumerates them in `UI_contract.md`.
 
 ### 6. Clarify — resolve the open questions
 
@@ -123,13 +123,21 @@ bash harness/scripts/check-stage-artifacts.sh --platform <android|ios> harness-p
 The `specify` gate records the stage when it passes. Add the artifact paths and a one-line excerpt
 in `summary.md`.
 
+### 8. UI contract and data check *(UI scope)*
+
+Invoke [`ux-design`](../ux-design/SKILL.md) steps 1–2 only: the state inventory, Frame Plan, Data Needs,
+and the `ui-contract` gate. Draw nothing. A missing state or data item that changes behavior is a
+specification gap: fix it in `intent.md` or the deltas, then rerun both gates.
+
 ## Approval
 
-- **Two or more stories**: present `intent.md` and any required `specs/` deltas now. On explicit approval
-  set the `intent.md` **Status** to `Approved — <user>, <YYYY-MM-DD>` and the tracker to
-  `Awaiting specification approval` → UX Design (UI) or Implementation Plan.
-- **One story**: do not stop here. The change is approved together with the visual design and
-  the plans in one review at the end of the Implementation Plan stage.
+- **UI scope, or two or more stories**: ⛔ STOP. Set the tracker to `Awaiting specification approval` and
+  present `intent.md` and any required `specs/` deltas now. For UI scope, also show the Frame Plan with
+  its total, and the Data Needs gaps. On explicit approval set the `intent.md` **Status** to
+  `Approved — <user>, <YYYY-MM-DD>` and, for UI scope, the `UI_contract.md` **Screen list** to
+  `Confirmed — <user>, <YYYY-MM-DD>`. Continue with UX Design (UI) or Implementation Plan.
+- **One story without UI scope**: do not stop here. The change is approved together with the plans in
+  one review at the end of the Implementation Plan stage.
 
 After approval, scope changes return to this skill for re-approval. Record SHA-256 values where
 required by the owning workflow.
@@ -143,3 +151,4 @@ required by the owning workflow.
 - [ ] `intent.md` has one or more user stories, each listing its requirements.
 - [ ] `## Invariants` lists each invariant with its scope, criteria, and stories, or `None — <reason>`.
 - [ ] Workspace, `summary.md`, and tracker row exist; the `specify` gate exits 0.
+- [ ] UI scope: `UI_contract.md` has its Frame Plan total and Data Needs, and the `ui-contract` gate exits 0.

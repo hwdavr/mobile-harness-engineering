@@ -4,6 +4,8 @@
 **Related spec**: `intent.md` (UI scope, stories, flow) and `specs/<capability>.md` in this workspace
 **Reference status**: Inventory / Pen design in progress / Awaiting approval / Approved — <user, YYYY-MM-DD> (the approval record; no separate approval file)
 
+**Screen list**: Awaiting confirmation / Confirmed — <user, YYYY-MM-DD> / Not required — <reason> (confirmed before any frame is drawn)
+
 ## Research Decisions
 
 - Existing runtime screens, controls, and transitions inspected: <paths and observations>
@@ -69,6 +71,33 @@ Delete this section when no state is a variant.
 | State ID | Base state | Changes |
 |---|---|---|
 | <variant-state> | <screen-state> | hide <layer path>; text <layer path>=<value> |
+
+## Frame Plan
+
+Settle this before drawing: it tells the user how many frames will be drawn. One row per Screen States
+row. **Design** is exactly one of `New frame`, `Generated from <base State ID>` (also a Variant States
+row), or `Reused from <approved design>`. **Also covers** names the scenarios that share the
+reference and get no frame of their own.
+
+| State ID | Design | Also covers |
+|---|---|---|
+| <screen-state> | New frame / Generated from <base State ID> / Reused from <approved design> | <scenarios, or None> |
+
+**Total**: <n> new, <n> generated, <n> reused
+
+## Data Needs
+
+Check that every state can get its data before drawing it. One row per state and data item shown or
+submitted, including sort order, counts, paging, and error codes the state depends on. **Source** is a
+`sharedContracts/openapi.yaml` operation and field, a local store, or a derivation from named fields.
+**Gap** is `None` or what the source lacks. Name the need here; the plan designs the API change. When
+no state shows or submits data, replace the table with `None — <reason>`.
+
+| State ID | Data shown or submitted | Source | Gap |
+|---|---|---|---|
+| <screen-state> | <data item> | <operation and field / local store / derived from …> | None / <missing field, order, or error> |
+
+- Feasibility: None / <technical unknown that decides whether the UI is possible → finding>
 
 ## System Chrome
 
@@ -139,7 +168,8 @@ check per state (iOS: a `#Preview` named by the state ID is the capture).
 
 ## Verification Quickstart
 
-1. Before Pen: run the `ui-contract` stage gate (`--inventory` checks the state contract).
+1. Before Pen: run the `ui-contract` stage gate (`--inventory` checks the state contract), then get the
+   Frame Plan and Data Needs confirmed and record it in **Screen list**.
 2. Generate/edit Pen frames from those rows following `ux-design` common-component reuse, render and inspect them,
    then complete the reference fields and Reused components.
 3. Run the `ux-design` gate (validates components against the registry) and obtain design approval.

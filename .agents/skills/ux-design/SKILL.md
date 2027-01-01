@@ -7,10 +7,14 @@ description: Define UI_contract states, reuse applicable registered common compo
 
 ## Purpose and entry
 
-Run the separate UX stage after Specify & Clarify and before the implementation plan. Use the
-`intent.md` UI scope, user stories, and navigation, the `specs/` scenarios, supplied visual inputs, and the design system with its
-Component Registry. UI_contract.md owns the UI
-state inventory and behavior-to-reference mapping; the design-tool source file owns the actual visual design.
+This skill has two parts, separated by the user's confirmation of the screen list:
+
+- **Contract** (steps 1–2): after the requirements are clarified and before they are approved. It
+  writes `UI_contract.md` and draws nothing.
+- **Drawing** (steps 3–4): after the confirmation and before the implementation plan.
+
+Use the `intent.md` UI scope, user stories, and navigation, the `specs/` scenarios, supplied visual
+inputs, and the design system with its Component Registry. UI_contract.md owns the UI state inventory and behavior-to-reference mapping; the design-tool source file owns the actual visual design.
 Do not write visual design or states into `intent.md`; it only declares the UI scope.
 
 ## Artifact ownership
@@ -90,6 +94,17 @@ Classify supplied images as approved references or defect evidence. Preserve app
 unchanged and keep defect evidence separate. Existing approved references can fill completed rows.
 Do not create an implementation screenshot baseline.
 
+#### Frame plan and data needs
+
+Fill `## Frame Plan` with how each state gets its design (new, generated, or reused) and the total, and
+`## Data Needs` with the source of everything each state shows or submits, checked against
+`sharedContracts/openapi.yaml` and the local stores. Research any technical unknown that decides whether
+the UI is possible and record it under Feasibility. Resolve each gap by kind:
+
+- It changes behavior, scope, or the state inventory: return to the specification before continuing.
+- It needs only an API, schema, or mapping change: list it in the Gap column. The implementation plan
+  (rigorous) or `## Impact` Contracts in `intent.md` (standard) resolves it.
+
 ### 2. Validate the inventory before generating visuals
 
 Run the calling workflow's pre-design gate:
@@ -104,6 +119,19 @@ This gate does not approve a visual design or satisfy a planning/runtime gate.
 When generating mockups, optionally derive a `visual-target.json` from this inventory (same state
 IDs and viewports) and run `visual-target-prompt.sh --target <manifest> --state <state_id>` per state.
 It is a generation aid only; nothing compares the implementation against it pixel for pixel.
+
+#### Confirm the screen list
+
+Show the user the Frame Plan with its total, the Data Needs gaps, and the feasibility findings. ⛔ Draw
+nothing until the user confirms; they may merge, add, or remove frames. Then set `**Screen list**:
+Confirmed — <user>, <YYYY-MM-DD>` in `UI_contract.md`. Where the confirmation happens:
+
+- **Rigorous**: together with the specification approval that ends Stage 1, for any number of stories.
+- **Standard**: its own short stop, only when the plan has a new or generated frame. Otherwise record
+  `Not required — every state reuses an approved design`.
+- **Other callers**: follow the caller's approval stops and record `Not required — <caller>`.
+
+A frame added or removed after the confirmation needs a new confirmation of the changed rows.
 
 ### 3. Complete the design references
 
@@ -157,8 +185,9 @@ Run the caller's full UX gate after every reference is completed:
 The full gate rejects pending references and components, verifies source/node/image mappings, and
 checks every reused component against the Component Registry.
 
-Sliced lane: present the contract and verified design exports for explicit design approval. Single
-lane: continue to the implementation plan; the design is approved with the plans in one review. Visual feedback
+Two or more stories: present the contract and verified design exports for explicit design approval. One
+story: continue to the implementation plan; the design is approved with the plan in one review. Standard:
+the design is approved with `intent.md`. Visual feedback
 updates the design and affected contract references within this stage. On approval, set `UI_contract.md` `**Reference status**: Approved — <user>, <YYYY-MM-DD>`; that
 line is the approval record, so write no separate approval file. Then follow
 the design-tool adapter's finalization contract and retain approved review images. Record stage evidence
@@ -171,4 +200,5 @@ once, then return to planning when implementation is requested.
 - The actual design is retained in the canonical design-tool source file, with verified review PNGs mapped per state.
 - Every editable input has complete IME coverage and explicit keyboard behavior.
 - Every state names the registered components it reuses; new shared components are approved registry entries.
+- The Frame Plan total and Data Needs are confirmed before the first frame is drawn.
 - Inventory and full UX gates pass at their respective phases; design approval precedes implementation.

@@ -4,7 +4,8 @@ Write `intent.md` at the root of the change workspace `.scratch/<YYYY-MM-DD>-<fe
 is the change's product specification, in the originator's terms: what is wanted, why, for whom,
 under which constraints, delivered as which user stories. Requirement deltas live in
 `specs/<capability>.md` (`spec-delta-template.md`). The screen-state inventory lives in
-`UI_contract.md` (UX Design); this file only says whether the change has UI scope. Approval covers
+`UI_contract.md`, written at the end of Specify & Clarify and confirmed with this file; this file only
+says whether the change has UI scope. Approval covers
 `intent.md` and every file in `specs/`; `implementation-plan.md` records each SHA-256, so a later
 edit requires re-approval. The `**Status**` line is excluded from the hash.
 
