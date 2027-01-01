@@ -471,6 +471,51 @@ def journey_commands(entries):
     return [(cmd, [entry["test_method"] for entry in entries])]
 
 
+def hardware_keyboard_errors(udids, preferences):
+    """Errors for simulators whose saved Simulator.app setting connects the Mac's keyboard.
+
+    With it connected the software keyboard does not appear, and keyboard journeys fail. A device
+    without a saved setting is not reported: new and headless simulators have none.
+    """
+    devices = preferences.get("DevicePreferences", {})
+    return [f"simulator {udid} has Connect Hardware Keyboard on, so the software keyboard will not appear. "
+            "Untick Simulator > I/O > Keyboard > Connect Hardware Keyboard, then run again."
+            for udid in udids if devices.get(udid, {}).get("ConnectHardwareKeyboard")]
+
+
+def named_udids(listing, name):
+    """The booted simulators with the name, or every installed one when none is booted.
+
+    With none booted, xcodebuild boots one of them and we cannot tell which, so all are checked.
+    """
+    devices = [device for runtime in listing["devices"].values() for device in runtime
+               if device["name"] == name]
+    booted = [device for device in devices if device.get("state") == "Booted"]
+    return [device["udid"] for device in booted or devices]
+
+
+def destination_udids(destination):
+    """The simulators a destination may run on: the one it names by id, or those with its name."""
+    fields = dict(part.split("=", 1) for part in destination.split(",") if "=" in part)
+    if fields.get("platform") != "iOS Simulator":
+        return []
+    if "id" in fields:
+        return [fields["id"]]
+    listing = subprocess.run(["xcrun", "simctl", "list", "devices", "available", "--json"],
+                             capture_output=True, text=True, check=True).stdout
+    return named_udids(json.loads(listing), fields.get("name"))
+
+
+def journey_preflight_errors():
+    try:
+        exported = subprocess.run(["defaults", "export", "com.apple.iphonesimulator", "-"],
+                                  capture_output=True, check=True).stdout
+        udids = destination_udids(XCODEBUILD_DESTINATION[-1])
+        return hardware_keyboard_errors(udids, plistlib.loads(exported))
+    except (OSError, subprocess.CalledProcessError, ValueError, ExpatError) as error:
+        return [f"cannot read the simulator keyboard setting: {error}"]
+
+
 def journey_methods_executed(project_root, start_ns, output, expected_methods):
     """Registered methods xcodebuild did not report as passed test cases.
 

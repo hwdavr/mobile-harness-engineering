@@ -121,6 +121,21 @@ class JourneyImpactContract(unittest.TestCase):
                 missing = self.selection(platform, "--feature-dir", str(workspace), "--slice", "US-3")
                 self.assertIn("Full journey suite", missing)
 
+    def test_journeys_do_not_start_before_implement_passes(self):
+        workspace = self.root / ".scratch" / "fixture"
+        write(workspace, "evidence/stage-receipts.jsonl", "")
+        for platform in EDITOR:
+            with self.subTest(platform=platform):
+                result = subprocess.run(
+                    ["bash", str(self.root / RUNNER), "--platform", platform, "--run-affected",
+                     "--feature-dir", str(workspace), "--slice", "US-2"],
+                    cwd=self.root, text=True, capture_output=True,
+                    env={**os.environ, "HARNESS_PROJECT_ROOT": str(self.root / platform),
+                         "HARNESS_IOS_DESTINATION": "platform=macOS"},
+                )
+                self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+                self.assertIn("no complete Implement receipt", result.stderr)
+
     def test_staged_rename_covers_both_mapped_areas(self):
         for platform in EDITOR:
             with self.subTest(platform=platform):

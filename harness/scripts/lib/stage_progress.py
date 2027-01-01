@@ -223,6 +223,19 @@ def source_fingerprint(app: Path) -> str:
     return digest.hexdigest()
 
 
+def fresh_gate_problem(ws: Path, slice_id: str, platform: str, stage: str, current: str) -> str | None:
+    # A slice may have a later aggregate receipt after platform-specific receipts.
+    # That receipt has no source fingerprint, so it must not supersede this platform's evidence.
+    recs = [r for r in read_receipts(ws)
+            if r["stage"] == stage and r.get("scope") == slice_id and r.get("platform") == platform]
+    if not recs or recs[-1].get("status") != "complete":
+        return f"no complete {stage} receipt for {slice_id} ({platform}); run the {stage} gate"
+    if recs[-1].get("source_sha256") != current:
+        return (f"{platform} source changed since {stage} was recorded at {recs[-1]['time']}; rerun the "
+                f"{stage} gate and every exit gate after it")
+    return None
+
+
 def append_receipt(ws: Path, stage: str, status: str, *, scope: str = FEATURE_SCOPE, platform: str = "",
                    command: str = "", note: str = "", evidence: str = "", source: str = "record") -> dict:
     if status not in ("complete", "na", "blocked"):
