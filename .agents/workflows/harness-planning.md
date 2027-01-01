@@ -84,6 +84,11 @@ Two or more stories: ⛔ STOP for design approval. One story: continue; the desi
 the plans. Visual feedback updates only design artifacts; a behavior or state-inventory change returns
 to Stage 1.
 
+For OpenPencil, the designer returns the verified candidate and its hashes in the
+[approval handoff](../skills/ui-design-tool/references/openpencil.md#promote-after-approval).
+After explicit approval, the main session runs mechanical promotion and checks the final exports
+using that handoff. Route further visual feedback to the designer.
+
 ### Stage 3 — Implementation Plan & Analyze ⛔ STOP FOR APPROVAL
 
 **INVOKE** `implementation-plan`. It writes `implementation-plan.md` (Slices, Verification Strategy,

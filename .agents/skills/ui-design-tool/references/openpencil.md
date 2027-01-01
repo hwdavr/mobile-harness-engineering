@@ -104,8 +104,34 @@ numbers; map them to the design system.
 
 ## Promote after approval
 
-Replace the `.fig` source with the approved candidate, export the final screen-frames once more to
-`design/mockup_<screen_state>.png`, and delete only the run's own candidate and temporary files.
+Outside `harness-planning`, follow the owning workflow's approval stop, replace the canonical source
+with the exact approved candidate, then reopen it, re-export the final frames, and re-extract their layouts.
+
+For `harness-planning`, use the handoff below.
+
+At design review, record the canonical source path and its baseline SHA-256, the reviewed candidate
+path and SHA-256, and the applicable platforms in the feature evidence. Present that exact candidate
+for approval. On approval, record the approver and date in `UI_contract.md` and use the recorded
+hashes from review:
+
+```bash
+python3 harness/scripts/design_adapters/promote_openpencil.py "$FEATURE_DIR" \
+  --source UX/<App>.fig --source-sha256 <baseline-sha256> \
+  --candidate UX/<App>.candidate.fig --candidate-sha256 <reviewed-sha256> \
+  --platform android --platform ios
+```
+
+Pass `--platform` once per affected platform. The runner checks the hashes, promotes the exact
+archive, reopens it, regenerates the canonical state exports and layouts, and runs the UX gates.
+It returns a short result and keeps complete command logs under `evidence/openpencil-promotion/`.
+The export log records which final PNGs exactly match the reviewed PNG bytes. Reuse the existing
+visual inspection for matching images and inspect each differing or missing reference before
+continuing. After successful review and gates, delete only the run's own candidate and temporary files.
+
+If the baseline or candidate changed, review the mismatch before attempting promotion again.
+If the runner stops after replacing the canonical file, fix the reported export, layout or gate
+failure and rerun with the same paths and hashes. A resume requires the canonical bytes to match
+the approved candidate exactly. The candidate is kept for retry.
 
 ## Not yet verified for this project
 
