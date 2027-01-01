@@ -40,7 +40,7 @@ opens a design file.
   and `business-knowledge.md` (pattern choice and behavior) in the common harness.
 - `$FEATURE_DIR/UI_contract.md`, the approved design images and their `*.layout.json`, the previews
   named by state ID and the tests tagged `state:<State ID>` (`harness/scripts/lib/test_tags.py`;
-  plans name no test), and `implementation-plan.md` → UI State Stages.
+  plans name no test).
 - Rule `RUNTIME-EVIDENCE`; rules `SUI`, `L10N`, `NAV` and `SEC` only when Required, excepted, or diff-triggered.
 
 ## Execute

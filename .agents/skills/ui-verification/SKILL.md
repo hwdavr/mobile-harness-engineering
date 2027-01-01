@@ -43,8 +43,7 @@ error to fix. A feature that ships on both platforms runs this review once per p
 - `UX/design-system/README.md` and its `visual-rules.md` (tokens), `components.md` (components, Component Registry)
   and `business-knowledge.md` (pattern choice and behavior).
 - `$FEATURE_DIR/UI_contract.md`, the approved design images and their `*.layout.json`, the tests tagged
-  `state:<State ID>` (`harness/scripts/lib/test_tags.py`; plans name no test),
-  and `implementation-plan.md` → UI State Stages.
+  `state:<State ID>` (`harness/scripts/lib/test_tags.py`; plans name no test).
 - rule `RUNTIME-EVIDENCE`; UI-framework, localization, navigation, and security
   rules only when Required, excepted, or diff-triggered.
 - `harness/templates/ui-verification-template.json`.

@@ -14,7 +14,7 @@ Every Required rule has planned work and a planned verification. In the sliced l
 rule other than the standing ARCH/IMPL/TEST also tags at least one task in tasks.md.
 
 Sliced lane (one or more user stories), planned on or after 2026-12-08: implementation-plan.md owns
-the `## Slices` table and the `## Verification Strategy` (Rule Verification; Acceptance Coverage:
+the `## Slices` table and the `## Verification Strategy` (Acceptance Coverage:
 every ADDED/MODIFIED FR/AC and every SC in exactly one row, In scope rows owned by a slice with a
 test layer). The slices match the user stories; tasks.md has one `## US-n — <title>` section per
 slice; NAV Required needs a slice with a journey; the last UI slice alone owns visual verification.
@@ -714,7 +714,7 @@ def check_sliced_plan(r: Report, spec: Spec, workspace: Path, decisions: dict[st
         r.fail(problem)
 
     try:
-        coverage = slp.table(slp._plan_part(workspace, "Acceptance Coverage"), slp.COVERAGE_COLUMNS)
+        coverage = slp.coverage_rows(workspace)
     except slp.PlanError:
         coverage = []  # reported by slp.check
     if not coverage:

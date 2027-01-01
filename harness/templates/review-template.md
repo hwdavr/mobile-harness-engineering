@@ -236,8 +236,8 @@ Never label recorded, up-to-date, skipped, or unexecuted evidence as a fresh pas
 
 ## Rule Applicability Test Reconciliation
 
-Reconcile all ten rules against the diff and the planned verification (rigorous: the plan's
-`### Rule Verification`; bug fix: each row's "Planned work and evidence" cell). Confirm the planned test, static, or review
+Reconcile all ten rules against the diff and the planned verification (each row's
+"Planned work and evidence" cell; an older plan has `### Rule Verification`). Confirm the planned test, static, or review
 evidence exists, uses a real production trigger, and is still valid. A triggered `Not applicable`
 rule or an unapproved exception is **REVISION REQUIRED**; do not invent logging or analytics tests
 when the trigger is absent.

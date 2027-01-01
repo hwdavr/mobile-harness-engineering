@@ -277,4 +277,27 @@ expect_failure "was not rendered at the contract viewport 430x932" full
 png "$W/evidence/ui/crop.png" 860 1864
 full >/dev/null
 
+
+# A plan with no file list or UI State Stages: the contract owns the states, and the reused components
+# must be called from an app source file changed since the workspace's first receipt.
+cp "$W/implementation-plan.md" "$FIXTURE/plan.orig"
+printf '# Implementation Plan\n\n## Phase 1 — Design\n\n### Design Decisions\n' > "$W/implementation-plan.md"
+ln -s . "$FIXTURE/ios"  # the gate lists changes in <workspace root>/<platform>
+fixture_git() { git -C "$FIXTURE" -c user.name=t -c user.email=t@example.invalid "$@"; }
+SCREEN="$FIXTURE/${APP_TARGET}/Views/TransformScreen.swift"
+printf 'func TransformScreen() {\n    ActionChip(label)\n}\n' > "$SCREEN"
+fixture_git init -q && fixture_git add -A && fixture_git commit -qm base
+printf '{"stage": "Specify", "status": "complete", "platform": "ios", "app_commit": "%s"}\n' \
+  "$(fixture_git rev-parse HEAD)" > "$W/evidence/stage-receipts.jsonl"
+visual_gate() {
+  HARNESS_PROJECT_ROOT="$FIXTURE" bash "$HARNESS_COMMON_ROOT/harness/scripts/check-visual-evidence-contract.sh" \
+    --platform ios "$W" --evaluate
+}
+expect_failure "UI state UI-01 lists ActionChip, but no changed ios source file calls it" full
+printf 'func TransformScreen() {\n    ToolDial(value)\n    ActionChip(label)\n}\n' > "$SCREEN"
+full >/dev/null
+visual_gate >/dev/null
+printf 'func TransformScreen() {\n    ActionChip(label) // no dial\n}\n' > "$SCREEN"
+expect_failure "UI state UI-01 lists ToolDial, but no changed ios source file calls it" visual_gate
+
 echo "PASS: UI contract gates reject incomplete, duplicate, unmapped, unregistered, and unreviewed UI states."

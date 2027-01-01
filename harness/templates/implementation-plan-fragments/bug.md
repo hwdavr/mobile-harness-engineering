@@ -29,6 +29,21 @@ bug is.
 - Report: `.qa-artifacts/<run-id>/report.json`
 - Finding: `<finding-id>`
 
+### Project Structure
+
+Under `## Phase 1 — Design`, in place of `### Design Decisions`: the files of the minimal fix. The UI
+row lists the screen files; the component check reads them.
+
+| Layer | Files affected | Change type |
+|---|---|---|
+| UI | `path/to/Screen.kt` / `path/to/ScreenView.swift` | new / modify / delete |
+| Presentation | `path/to/ViewModel.kt` | |
+| Domain | `path/to/UseCase.kt` | |
+| Data | `path/to/Repository.kt`, `path/to/Dto.kt` | |
+| Navigation | `path/to/NavGraph.kt` | |
+| Test infrastructure | `path/to/FixtureServer.kt` | |
+| Tests | `path/to/ViewModelTest.kt` | |
+
 ## Screen States *(UI bug only; the screen/state pairs the fix touches)*
 
 | Screen | State ID | Requirement | Acceptance Criteria |

@@ -2,7 +2,9 @@
 """Cross-platform UI verification tables must select and require the correct platform."""
 import os
 import importlib.util
+import json
 from pathlib import Path
+import subprocess
 import tempfile
 import unittest
 
@@ -78,6 +80,30 @@ class CrossPlatformTables(unittest.TestCase):
 
             with self.assertRaisesRegex(ValueError, 'contains no ios source files'):
                 module.validate_component_usage(plan, {'UI-01': {'SheetHeading'}}, root)
+
+    def test_component_usage_reads_changed_files_when_the_plan_lists_none(self):
+        module.UI = module.ADAPTER = Adapter
+        module.PLATFORM = 'ios'
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp).resolve()
+            workspace, app = root / '.scratch' / '2027-01-02-demo', root / 'ios'
+            screens = app / Adapter.MAIN_SOURCE_DIR
+            workspace.joinpath('evidence').mkdir(parents=True)
+            screens.mkdir(parents=True)
+            git = ['git', '-C', str(app), '-c', 'user.name=t', '-c', 'user.email=t@example.invalid']
+            (screens / 'Old.swift').write_text('let old = SheetHeading("Old")')
+            for args in (['init', '-q'], ['add', '-A'], ['commit', '-qm', 'base']):
+                subprocess.run(git + args, check=True)
+            base = subprocess.run(git + ['rev-parse', 'HEAD'], capture_output=True, text=True, check=True).stdout.strip()
+            (workspace / 'evidence' / 'stage-receipts.jsonl').write_text(json.dumps(
+                {'stage': 'Specify', 'status': 'complete', 'platform': 'ios', 'app_commit': base}) + '\n')
+
+            # An unchanged file that calls the component does not count.
+            (screens / 'New.swift').write_text('let new = Text("New")')
+            with self.assertRaisesRegex(ValueError, 'no changed ios source file calls it'):
+                module.validate_changed_component_usage(workspace, {'UI-01': {'SheetHeading'}}, app)
+            (screens / 'New.swift').write_text('let new = SheetHeading("New")')
+            module.validate_changed_component_usage(workspace, {'UI-01': {'SheetHeading'}}, app)
 
 if __name__ == '__main__':
     unittest.main()

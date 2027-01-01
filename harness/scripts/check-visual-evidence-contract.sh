@@ -102,5 +102,10 @@ args=("$CONTRACT" --test-plan "$TEST_PLAN" --report "$REPORT" --evidence-root "$
 DESIGN_SYSTEM="$(harness_product_root "$ROOT_DIR")/UX/design-system/components.md"
 [ -f "$DESIGN_SYSTEM" ] || fail "missing $DESIGN_SYSTEM (the Component Registry reused components are checked against)"
 args+=(--design-system "$DESIGN_SYSTEM")
+# A plan without a file list: reused components are checked in the source files the feature changed.
+PLAN="$FEATURE_DIR/implementation-plan.md"
+if [ -f "$PLAN" ] && ! grep -Eq '^### (Project Structure|UI State Stages)' "$PLAN"; then
+  args+=(--plan "$PLAN")
+fi
 python3 "$SCRIPT_DIR/check-ui-contract.py" "${args[@]}"
 echo "PASS: every UI state has an approved conformance review."

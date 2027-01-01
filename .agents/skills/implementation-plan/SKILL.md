@@ -54,16 +54,17 @@ Follow the template exactly. In particular:
   capabilities by `docs/product/requirements/<capability>.md` in this section where applicable.
 - **Rule Applicability** is the rules gate: decide all ten rows before Phase 0 and re-check them
   after Phase 1. A deviation is an `Exception — approved by <user/date>` row stating its boundary.
-  Every `Required` row needs planned work and a planned verification (sliced lane: `### Rule
-  Verification`; bug fix: the row's "Planned work and evidence" cell); in the sliced lane also tag a task with the
+  Every `Required` row states its planned work and verification in its "Planned work and evidence"
+  cell, and nowhere else; in the sliced lane also tag a task with the
   rule ID (`ARCH`, `IMPL`, `TEST` are standing rules, exempt). Do not add analytics events or logs
   only because a row exists.
 - **Phase 0** resolves every `NEEDS RESEARCH` unknown (decision, rationale, alternatives).
-- **Phase 1**: Project Structure (every file created, modified, deleted — the UI row lists the
-  screen files), data model and migrations, API contract changes against
-  `sharedContracts/openapi.yaml`, UiState, and for UI scope **UI State Stages**: one row per
-  `UI_contract.md` Plan stage ID naming the registered components it reuses. A needed component
-  that is not registered is added to the design-system Component Registry with approval first.
+- **Phase 1**: Design Decisions (ownership, new modules, boundaries, reuse; no file list), data model
+  and migrations, API contract changes against `sharedContracts/openapi.yaml`, and UiState. A bug fix
+  writes the fragment's Project Structure (every file the fix touches) instead of Design Decisions.
+- **Do not repeat approved artifacts**: cite `FR-###`/`AC-###`, state and stage IDs instead of copying
+  requirement text, UI states, or reused components; `specs/` and `UI_contract.md` own them. A needed
+  component that is not registered is added to the design-system Component Registry with approval first.
 - Classify each verification item as maintained regression or ephemeral exploration; temporary
   WireMock/device exploration belongs to `exploratory-qa` with `agent-device`, never to an
   `androidTest` class or CI dependency.
@@ -83,9 +84,8 @@ internal outcomes. Retain all applicable security checks.
   - **Journey required** is Yes when any AC of the slice crosses a destination, back stack, saved
     state, recreation, or post-return persistence boundary; `NAV: Required` needs at least one Yes.
 - **Verification Strategy**:
-  - `### Rule Verification` maps every `Required` rule to tests, checks, or review evidence.
-  - `### Acceptance Coverage` lists every ADDED/MODIFIED `FR-###`/`AC-###` and every `SC-###`
-    exactly once: its user story and test layer, or `Out of scope — <reason>`. Each In scope
+  - `### Acceptance Coverage` has one row per user story and test layer (or `Out of scope — <reason>`)
+    and lists IDs only: every ADDED/MODIFIED `FR-###`/`AC-###` and every `SC-###` exactly once. Each In scope
     `AC-###` gets one primary automated test in its slice; a fallback, error, boundary, or
     compatibility outcome gets its own AC.
   - In a rigorous refactor, keep all intent success criteria in scope. For each in-scope regression
