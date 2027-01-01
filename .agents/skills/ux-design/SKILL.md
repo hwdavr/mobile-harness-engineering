@@ -41,15 +41,21 @@ evidence at stage completion, approval, or blockers. Design approval does not au
 ### 1. Define the contract before design
 
 Create `UI_contract.md` from the template in `$FEATURE_DIR`.
-Inspect relevant screens/controls on each affected platform and the clarified requirements. Enumerate every required
-screen/state before creating or editing design frames: loading, empty, ready, error, selected,
-disabled, overlay, and keyboard variants where applicable.
+Inspect relevant screens, controls, and approved references on each affected platform. Before the
+inventory gate, walk every in-scope flow, acceptance scenario, and invariant. Identify which outcomes
+need a visual reference and which are verified through behavior checks alone. Consider loading,
+empty, ready, error, selected, disabled, overlay, and keyboard outcomes where applicable.
 
-Review approved UI contracts and design frames for the affected screens before deciding what to draw.
-Group scenarios under one state row when they share the same viewport, visible content and controls,
-and visual outcome. List the covered scenarios in State Details and keep their behavior checks.
-Multiple inputs may reference the same keyboard-closed or dismissed state when that screen is
-visually equivalent. Give distinct visual outcomes their own review reference.
+Group scenarios under one Screen States row when they share the viewport, layout and control model.
+Use one representative fixture in the row. In State Details, list the covered scenarios and
+UI-relevant invariants, their fixtures, and what each must verify. Treat wording, data values, and
+optional content governed by the same layout rules as shared cases by default. Record how optional
+content reflows and which controls stay reachable. Preserve every applicable behavior check,
+including checks for invariants with no visible outcome.
+
+Use a separate reference when a distinct layout, control or accessibility presentation, overlay,
+keyboard relationship, or viewport needs visual review. Multiple inputs can share an equivalent
+keyboard-closed or dismissed reference. Keep the required keyboard-open coverage for each input.
 
 A theme such as Dark that only changes token values is not a distinct visual outcome. Do not draw dark
 frames: record in `UI_contract.md` that those states follow the design system's Dark values. If a role has no
@@ -68,10 +74,10 @@ anchors, and explicit approved design-system exceptions. Keep design source, nod
 and image all `Pending` until that state's visual reference exists. These four fields and Reused
 components are the only deferred fields; user behavior and keyboard coverage cannot be deferred.
 
-Mark a state as a variant in `## Variant States` when its frame is its base state's frame with only
-text changes and hidden layers whose parent uses auto-layout. Loading, empty, error, overlay,
-keyboard, selection, and any state that adds, moves, or resizes layers, or uses another viewport, is
-a full design. A variant's base must be a designed state, not another variant.
+After grouping, use `## Variant States` only for a separately required reference that the design
+tool can generate from a designed base frame with text overrides or by hiding layers whose parent
+uses auto-layout. Give different layouts, overlays, keyboard relationships, and viewports a full
+design. A variant's base must be a designed state.
 
 Inventory every editable input in `## IME State Coverage`, including closed, open, and dismissed
 states at the same full-window viewport. Declare resize/pan/overlay and the keyboard behavior:
@@ -90,8 +96,8 @@ Run the calling workflow's pre-design gate:
 
 - `bash harness/scripts/check-stage-artifacts.sh --platform <android|ios> harness-planning ui-contract "$FEATURE_DIR"`
 
-The gate checks complete state behavior, one-to-one spec/state mappings when supplied, unique
-fixtures/stage IDs, viewports, controls, and IME coverage. It accepts `Pending` only for the four
+The gate checks the visual inventory, agreement with any legacy spec screen inventory, unique
+reference fixtures and stage IDs, viewports, controls, and IME coverage. It accepts `Pending` only for the four
 design-reference fields and Reused components. Resolve missing states or product questions before design generation.
 This gate does not approve a visual design or satisfy a planning/runtime gate.
 
@@ -160,7 +166,8 @@ once, then return to planning when implementation is requested.
 
 ## Output and completion
 
-- `UI_contract.md` defines every UI state before design generation and links the clarified spec and design system.
+- `UI_contract.md` defines the consolidated visual inventory before design generation and traces
+  each reference to behavior scenarios, applicable invariants, and the design system.
 - The actual design is retained in the canonical design-tool source file, with verified review PNGs mapped per state.
 - Every editable input has complete IME coverage and explicit keyboard behavior.
 - Every state names the registered components it reuses; new shared components are approved registry entries.

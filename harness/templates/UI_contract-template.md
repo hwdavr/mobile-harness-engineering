@@ -16,18 +16,20 @@
 
 Create and validate this inventory after requirements clarification and before Pen generation.
 UI_contract.md is the UI state contract for both ad-hoc and complex workflows. The actual visual
-design lives in the Pen file. This table is the change's only screen-state inventory.
+design lives in the Pen file. This table is the change's only visual reference inventory.
+Use one row per distinct reference after the scenario grouping pass in
+[`ux-design`](../../.agents/skills/ux-design/SKILL.md#define-the-contract-before-design).
 
 For a cross-platform change, optionally add a first `Platform` column with `both`, `android`, or
 `ios`. Record equivalent states once as `both`; use platform-specific rows only for visible
 differences. Add the same column to IME State Coverage when keyboard states differ. Each platform
 gate checks its own rows and shared rows, and requires its own runtime evidence.
 
-Define every screen/state, viewport, visible regions, named controls, reused registered components,
-deterministic fixture, and plan stage. The Viewport is the Pen frame's logical size in dp; the
-review capture is rendered at exactly that size and density. Loading, empty, error, selected, disabled, overlays, and keyboard
-variants must be settled before generating visuals. Use globally unique State IDs for complex
-runtime targets.
+For each reference, define its viewport, visible regions, named controls, reused registered
+components, one representative runtime fixture, and plan stage. The Viewport is the Pen frame's
+logical size in dp. The review capture uses that size and density. Record additional scenario
+fixtures and assertions under State Details. Use globally unique State IDs for complex runtime
+targets.
 
 Set all four design-reference fields to `Pending` for a state whose Pen reference is not yet
 created. The inventory gate allows only those fields to be deferred. As each Pen screen is
@@ -55,7 +57,8 @@ reuse rule in `ux-design`. This field may stay `Pending` only at the inventory g
 
 ## Variant States
 
-Optional. List a state here when its frame is generated from a designed base state's frame
+Optional. After grouping scenarios, list a separately required reference here when its frame is
+generated from a designed base state's frame
 (OpenPencil, `design_adapters/make_variants.py`) instead of designed separately. It stays a full
 Screen States row with its own frame, image, and layout file. Changes are `;`-separated and limited
 to `text <layer path>=<value>` (an existing text layer) and `hide <layer path>` (an existing layer
@@ -111,6 +114,7 @@ Keyboard behavior is exactly one of:
 ### UI-01 — <screen-state>
 
 - Requirements: <FR/AC references in the clarified spec, and each UI-scope INV-# of intent.md this state shows>
+- Shared scenario checks, when several scenarios use this reference: <scenario and fixture → observable outcome, including entry, controls, or content that varies>
 - Entry/exit and selected controls: <actions and navigation boundaries>
 - Primary content and deterministic values: <image, canvas, list, document, or other content>
 - State controls: <buttons, menus, labels, selection, disabled/validation/error behavior>
@@ -120,6 +124,11 @@ Keyboard behavior is exactly one of:
 - Visual anchors and icon identities: <relationships to verify against the Pen design>
 - Design-system exception: None / <explicit approval>
 - Pen export check: Pending / <render viewed, icon identities checked, no missing glyphs>
+
+For example, one saved-card reference can cover page title and description, title only, host with
+description, and host only. Name the fixtures and expected content for each outcome. When the
+description is absent, verify that its row collapses and the address and action reflow without a
+gap. Give the card one visual reference and keep the scenario-specific checks.
 
 ## Planning Handoff
 
