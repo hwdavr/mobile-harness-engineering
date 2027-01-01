@@ -15,6 +15,10 @@ Each event reads the hook JSON on stdin. Codex edits arrive as `apply_patch` wit
                  Codex hooks cannot ask, so "ask" becomes deny there.
   pre-shell      PreToolUse  (Codex: Bash) — commands naming an app secrets file → deny
                  (Claude Code denies those reads through settings.json and its sandbox)
+  pre-agent      PreToolUse  (Claude: Agent) — adds the text of the change's Required and excepted rules to
+                 the brief of an implementer, tester or evaluator. A subagent starts with an empty context,
+                 so rules the main agent read do not reach it. The brief names the workspace; its Rule
+                 Applicability table selects the rules. Codex has no such event here.
   post-shell     PostToolUse (Claude and Codex: Bash) — after a command that records a stage
                  (record-stage.py, check-stage-artifacts.sh), runs the fixed gate that stage triggers
                  (lib/stage_gates.py): Code Quality Fix after the stage before it, Verify Baseline after
@@ -35,7 +39,7 @@ Each event reads the hook JSON on stdin. Codex edits arrive as `apply_patch` wit
 Unattended means permission_mode bypassPermissions or dontAsk, or HARNESS_UNATTENDED=1 (set by the
 generator launchers): nobody can answer an "ask", so the hook denies instead.
 
-Usage: claude_hooks.py <pre-edit|pre-shell|post-shell|post-edit|stop|session-start> [--agent claude|codex]
+Usage: claude_hooks.py <pre-edit|pre-shell|pre-agent|post-shell|post-edit|stop|session-start> [--agent claude|codex]
        (hook JSON on stdin; project root = $CLAUDE_PROJECT_DIR, $HARNESS_PROJECT_DIR, or this repo)
 """
 
@@ -204,6 +208,56 @@ def pre_decision(decision: str, reason: str) -> int:
         "permissionDecision": decision,
         "permissionDecisionReason": reason,
     }})
+
+
+# --- pre-agent ----------------------------------------------------------------
+
+RULE_ROLES = ("implementer", "tester", "evaluator")
+RULE_MARKER = "===== Project rules for this change ====="
+ALWAYS_RULES = ["ARCH", "IMPL", "TEST"]
+WORKSPACE = re.compile(r"\.scratch/(\d{4}-\d{2}-\d{2}-[A-Za-z0-9_-]+)")
+
+
+def active_rules(ws: Path) -> list[str]:
+    """IDs the workspace's Rule Applicability table marks Required or excepted (plan first, then intent)."""
+    for name in ("implementation-plan.md", "intent.md"):
+        path = ws / name
+        text = path.read_text(encoding="utf-8", errors="replace") if path.is_file() else ""
+        m = re.search(r"^## Rule Applicability\s*$(.*?)(?=^## |\Z)", text, re.M | re.S)
+        ids = []
+        for line in (m.group(1) if m else "").splitlines():
+            cells = [c.strip() for c in line.strip().strip("|").split("|")]
+            # The decision is the second cell, or the third when the table also names the rule document.
+            if re.fullmatch(r"[A-Z0-9]+", cells[0]) and any(
+                    c.startswith(("Required", "Exception — approved by ")) for c in cells[1:3]):
+                ids.append(cells[0])
+        if ids:
+            return ids
+    return []
+
+
+def pre_agent(event: dict) -> int:
+    tool_input = event.get("tool_input") or {}
+    prompt = str(tool_input.get("prompt") or "")
+    if tool_input.get("subagent_type") not in RULE_ROLES or RULE_MARKER in prompt:
+        return 0
+    ids = []
+    for name in dict.fromkeys(WORKSPACE.findall(prompt)):
+        ids += active_rules(ROOT / ".scratch" / name)
+    source = "the change's Rule Applicability table" if ids else "the always-required rules; no table was found"
+    ids = list(dict.fromkeys((ids or ALWAYS_RULES) + ["TEST-PRACTICES"]))
+    platforms = [p for p in PLATFORMS if re.search(rf"\b{p}\b", prompt, re.I)] or list(PLATFORMS)
+    paths: list[str] = []
+    for platform in platforms:
+        code, out = run([sys.executable, "harness/scripts/resolve-rules.py", "--platform", platform, *ids], ROOT)
+        if code:
+            return emit({"systemMessage": f"Rules were not added to the {tool_input['subagent_type']} brief: {out}"})
+        paths += [p for p in out.splitlines() if p not in paths]
+    rules = "\n\n".join(f"===== {p} =====\n\n{(ROOT / p).read_text(encoding='utf-8').strip()}" for p in paths)
+    brief = (f"{prompt}\n\n{RULE_MARKER}\nAdded by the harness from {source}: {', '.join(ids)}. "
+             f"The full text follows, so these files do not need to be opened.\n\n{rules}\n")
+    return emit({"hookSpecificOutput": {"hookEventName": "PreToolUse",
+                                        "updatedInput": {**tool_input, "prompt": brief}}})
 
 
 SEVERITY = {"allow": 0, "ask": 1, "deny": 2}
@@ -612,7 +666,7 @@ def session_start(_event: dict) -> int:
     return 0
 
 
-EVENTS = {"pre-edit": pre_edit, "pre-shell": pre_shell, "post-shell": post_shell, "post-edit": post_edit, "stop": stop,
+EVENTS = {"pre-edit": pre_edit, "pre-shell": pre_shell, "pre-agent": pre_agent, "post-shell": post_shell, "post-edit": post_edit, "stop": stop,
           "session-start": session_start}
 
 if __name__ == "__main__":

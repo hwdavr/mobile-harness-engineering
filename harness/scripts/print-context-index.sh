@@ -3,7 +3,8 @@
 set -euo pipefail
 
 usage() {
-  echo "Usage: bash harness/scripts/print-context-index.sh --platform android|ios --feature-dir <path> --slice <id>" >&2
+  echo "Usage: bash harness/scripts/print-context-index.sh --platform android|ios --feature-dir <path> --slice <id> [--json]" >&2
+  echo "Prints the text of the slice's Required and excepted rules, then the index. --json prints the index only." >&2
   exit 2
 }
 
@@ -25,6 +26,7 @@ sha256_file() {
 FEATURE_DIR=""
 SLICE_ID=""
 PLATFORM=""
+JSON_ONLY=0
 
 while [ "$#" -gt 0 ]; do
   case "$1" in
@@ -42,6 +44,10 @@ while [ "$#" -gt 0 ]; do
       [ "$#" -ge 2 ] || usage
       PLATFORM="$2"
       shift 2
+      ;;
+    --json)
+      JSON_ONLY=1
+      shift
       ;;
     *)
       usage
@@ -176,6 +182,17 @@ if [ "$(printf '%s' "$SLICE_JSON" | jq -r '.affects_ui // false')" = "true" ] \
   STAGE_TESTING_FILES="${STAGE_TESTING_FILES}$(rule_file_for_id RUNTIME-EVIDENCE)\n"
 fi
 STAGE_TESTING_FILES_JSON=$(to_json_array "$STAGE_TESTING_FILES")
+
+# The rules come first: a shortened output then loses the index, which the agent cannot continue without.
+if [ "$JSON_ONLY" -eq 0 ]; then
+  COMMON_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+  echo "# Rules for slice $SLICE_ID. Read all of this output; do not shorten it with head, tail, or grep."
+  printf '%b' "$ACTIVE_RULE_FILES" | sed '/^$/d' | while IFS= read -r RULE_FILE; do
+    printf '\n===== %s =====\n\n' "$RULE_FILE"
+    cat "$COMMON_ROOT/$RULE_FILE" || fail "cannot read $RULE_FILE"
+  done
+  printf '\n===== Context index =====\n\n'
+fi
 CONTRACT_HASH=$(sha256_file "$CONTRACT")
 if [ "$LEGACY" -eq 0 ]; then
   TASKS_HASH=$(sha256_file "$TASKS")

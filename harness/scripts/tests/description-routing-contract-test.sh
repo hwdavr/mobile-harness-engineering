@@ -134,8 +134,7 @@ for f in AGENTS.md .agents/workflows/quick-change.md .agents/workflows/harness-p
   assert_file_not_contains "$f" 'choose-the-lane'
 done
 for f in AGENTS.md .agents/workflows/harness-planning.md .agents/skills/feature-specification/SKILL.md \
-  .agents/skills/context-management/SKILL.md .agents/skills/design-to-ui/SKILL.md \
-  android/.agents/skills/android-ui-layer/SKILL.md; do
+  .agents/skills/context-management/SKILL.md .agents/skills/design-to-ui/SKILL.md; do
   assert_file_not_contains "$f" 'quick-change.{0,20}entry check|entry check passes'
 done
 assert_file_contains .agents/skills/bug-fixing/SKILL.md 'RED'
@@ -152,7 +151,7 @@ for removed in .agents/workflows/create-ui-and-verify.md .agents/workflows/featu
 done
 assert_file_contains .agents/workflows/quick-change.md 'appearance'
 assert_file_contains .agents/skills/design-to-ui/SKILL.md 'quick-change'
-for f in AGENTS.md README.md .agents/skills/harness-router/SKILL.md android/.agents/skills/android-ui-layer/SKILL.md \
+for f in AGENTS.md README.md .agents/skills/harness-router/SKILL.md \
   .agents/skills/context-management/SKILL.md .agents/workflows/harness-planning.md .agents/skills/design-to-ui/SKILL.md; do
   assert_file_not_contains "$f" 'direct[- ]lane'
 done

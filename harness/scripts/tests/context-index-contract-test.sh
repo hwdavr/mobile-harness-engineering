@@ -59,7 +59,7 @@ cat > "$FEATURE_DIR/feature_list.json" <<'EOF'
 }
 EOF
 
-INDEX_OUTPUT="$(bash "$INDEX_SCRIPT" --platform android --feature-dir "$FEATURE_DIR" --slice US-1)"
+INDEX_OUTPUT="$(bash "$INDEX_SCRIPT" --platform android --feature-dir "$FEATURE_DIR" --slice US-1 --json)"
 printf '%s\n' "$INDEX_OUTPUT" | jq -e '
   .slice == "US-1" and
   .rule_context.required == ["ARCH", "IMPL", "TEST", "SEC"] and
@@ -84,10 +84,24 @@ printf '%s\n' "$INDEX_OUTPUT" | jq -e '
   (.authority.feature_list_sha256 | length == 64)
 ' >/dev/null || fail "context index did not preserve the authoritative slice metadata"
 
+# Without --json the text of every active rule comes first, complete and in order, then the same index.
+for APP in android ios; do
+  FULL_OUTPUT="$(bash "$INDEX_SCRIPT" --platform "$APP" --feature-dir "$FEATURE_DIR" --slice US-1)"
+  JSON_OUTPUT="$(bash "$INDEX_SCRIPT" --platform "$APP" --feature-dir "$FEATURE_DIR" --slice US-1 --json)"
+  EXPECTED_RULES="$(printf '%s\n' "$JSON_OUTPUT" | jq -r '.rule_context.files[]' | while IFS= read -r FILE; do
+    printf '\n===== %s =====\n\n' "$FILE"
+    cat "$PROJECT_ROOT/$FILE"
+  done)"
+  [ "$(printf '%s\n' "$FULL_OUTPUT" | sed -e 1d -e '/^===== Context index =====$/,$d')" = "$EXPECTED_RULES" ] \
+    || fail "$APP context index did not print exactly the active rules"
+  [ "$(printf '%s\n' "$FULL_OUTPUT" | sed '1,/^===== Context index =====$/d' | jq -S .)" = "$(printf '%s\n' "$JSON_OUTPUT" | jq -S .)" ] \
+    || fail "$APP context index changed when the rules were printed"
+done
+
 jq '.features[0].affects_ui = true | .features[0].requires_visual_verification = true' \
   "$FEATURE_DIR/feature_list.json" > "$FEATURE_DIR/feature_list.json.tmp"
 mv "$FEATURE_DIR/feature_list.json.tmp" "$FEATURE_DIR/feature_list.json"
-RUNTIME_INDEX_OUTPUT="$(bash "$INDEX_SCRIPT" --platform android --feature-dir "$FEATURE_DIR" --slice US-1)"
+RUNTIME_INDEX_OUTPUT="$(bash "$INDEX_SCRIPT" --platform android --feature-dir "$FEATURE_DIR" --slice US-1 --json)"
 printf '%s\n' "$RUNTIME_INDEX_OUTPUT" | jq -e '
   .stage_context.testing == [
     ".agents/rules/testing-practices.md",
@@ -96,7 +110,7 @@ printf '%s\n' "$RUNTIME_INDEX_OUTPUT" | jq -e '
   ]
 ' >/dev/null || fail "context index did not select conditional runtime testing guidance"
 
-IOS_INDEX_OUTPUT="$(bash "$INDEX_SCRIPT" --platform ios --feature-dir "$FEATURE_DIR" --slice US-1)"
+IOS_INDEX_OUTPUT="$(bash "$INDEX_SCRIPT" --platform ios --feature-dir "$FEATURE_DIR" --slice US-1 --json)"
 printf '%s\n' "$IOS_INDEX_OUTPUT" | jq -e '
   .rule_context.files == [
     ".agents/rules/architecture.md",

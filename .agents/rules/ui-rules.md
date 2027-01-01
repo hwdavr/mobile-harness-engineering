@@ -1,6 +1,6 @@
 # UI View Rules
 
-Common contract for split rule SUI. Use the approved UI contract, design system and platform UI-layer skill.
+Common contract for split rule SUI. Use the approved UI contract, design system and platform SUI file.
 
 - Screen wrappers bind the single ViewModel state/effects; stateless Content renders state and dispatches
   callbacks. No business logic, use cases, repository access or data-layer imports in views (ARCH).

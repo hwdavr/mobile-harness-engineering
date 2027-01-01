@@ -58,9 +58,9 @@ Before any task, identify its type and platform(s), then read the matching workf
 ## Skills Index (`.agents/skills/`; platform skills: platform indexes)
 - **Planning & Requirements**: `product-explore`, `impact-analysis`, `spec-driven-development`, `feature-specification`, `implementation-plan`
 - **UX & Design**: `ux-design`, `ui-design-tool`, `design-to-ui`
-- **Implementation**: platform `*-implementation`, `*-ui-layer`
+- **Implementation**: no skill; follow the change's `Required` rules
 - **Bug Fixing**: `bug-fixing`, `runtime-debugging`
-- **Testing & Verification**: `test-design`, `ui-verification`, `shared-json-scenarios` + platform `*-testing`, `*-unit-test`
+- **Testing & Verification**: `test-design`, `ui-verification`, `shared-json-scenarios` + platform `*-testing`, `ios-ui-test`
 - **Review & Quality**: `code-quality-fix`, `code-review-and-quality` + platform `*-code-review`, `*-test-review`, `*-code-quality-checks`
 - **Session & Knowledge**: `context-management`, `knowledge-capture`, `product-docs-start`, `product-docs-close`, `documentation-and-adrs`, `karpathy-guidelines`
 

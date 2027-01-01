@@ -8,7 +8,9 @@ iOS mechanics for rule `ARCH`. Resolve and read its common contract first; it ow
   Domain. Heavy processing off main actor.
 - One `@Observable` ViewModel and primary state enum/struct per screen; no scattered `@State` business flags.
   Separate closure/async stream one-off effects from persistent state.
+  Cover loading, success, empty, error and retry where the screen can reach them.
 - Keep DTOs and decoding/mapping in Data; map domain models to UI models in ViewModel layer.
+- A SwiftData schema change uses a new `VersionedSchema` and ships a migration.
 
 ## File structure and coverage boundary
 

@@ -21,8 +21,8 @@ platform item below applies to each. The scope gate is the common `check-quick-c
 <app>`, run from this repo root once per affected app (it diffs that app repo against the kind's
 limits; the record stays here).
 
-In addition to the L1 and L2 context required by `AGENTS.md`, load the
-`android-unit-test` / `ios-unit-test` skill. For `behavior`, `bug-fix`, and `screen`, invoke
+In addition to the L1 and L2 context required by `AGENTS.md`, load rules
+`TEST` and `TEST-PRACTICES`. For `behavior`, `bug-fix`, and `screen`, invoke
 [product-docs-start](../skills/product-docs-start/SKILL.md) and read the one affected
 capability file. A change that edits or adds a screen also loads rule
 `SUI`, `UX/design-system/README.md` with its `components.md` (Component Registry) and

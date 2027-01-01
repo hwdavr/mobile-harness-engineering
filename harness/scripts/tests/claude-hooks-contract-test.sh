@@ -126,6 +126,48 @@ role_decision tester android/app/src/test/x/FooTest.kt allow "the tester writes 
 role_decision implementer "$ANDROID_SRC" allow "the implementer follows the approval gate only"
 rm -rf "$P/.scratch/2026-01-01-feat"
 
+# --- pre-agent: a subagent's brief carries the rules of its change ------------
+R="$TEST_ROOT/rules"; make_project "$R"
+for d in .agents android ios; do ln -s "$PROJECT_ROOT/$d" "$R/$d"; done
+RULE_WS=.scratch/2026-01-01-rules; mkdir -p "$R/$RULE_WS"
+agent_event() {  # agent_event <subagent_type> <prompt>
+  python3 -c 'import json,sys; print(json.dumps({"tool_name":"Agent","tool_input":{"subagent_type":sys.argv[1],"description":"d","prompt":sys.argv[2],"run_in_background":True}}))' "$1" "$2"
+}
+expect_rules() {  # expect_rules <label> <prompt> <rule id>... : exactly these rules, complete, other input kept
+  local label="$1" prompt="$2"; shift 2
+  printf '%s' "$OUT" > "$TEST_ROOT/agent.json"
+  python3 - "$PROJECT_ROOT" "$TEST_ROOT/agent.json" "$prompt" "$@" <<'PY' || fail "$label"
+import json, re, subprocess, sys
+from pathlib import Path
+root, out, prompt, ids = Path(sys.argv[1]), sys.argv[2], sys.argv[3], sys.argv[4:]
+new = json.load(open(out))["hookSpecificOutput"]["updatedInput"]
+assert new["description"] == "d" and new["run_in_background"] is True, "other input must be kept"
+assert new["prompt"].startswith(prompt), "the brief must be kept"
+want = subprocess.run([sys.executable, "harness/scripts/resolve-rules.py", "--platform", "android", *ids],
+                      cwd=root, capture_output=True, text=True, check=True).stdout.split()
+got = re.findall(r"^===== (\S+\.md) =====$", new["prompt"], re.M)
+assert got == want, f"{got} != {want}"
+for p in want:
+    assert (root / p).read_text().strip() in new["prompt"], f"{p} is incomplete"
+PY
+}
+BRIEF="Build slice US-1, platform android. FEATURE_DIR=$RULE_WS"
+printf '# Plan\n\n## Rule Applicability\n\n| Rule ID | Rule document | Decision for this change | Why |\n|---|---|---|---|\n| ARCH | x | Required | Required |\n| SUI | x | Exception — approved by user, 2026-01-01 | x |\n| SEC | x | Not applicable — no trigger | Required |\n\n## Next\n\n| NAV | x | Required | x |\n' > "$R/$RULE_WS/implementation-plan.md"
+for role in implementer tester evaluator; do
+  hook "$R" pre-agent "$(agent_event "$role" "$BRIEF")"
+  expect_rules "the $role brief must carry exactly the plan's active rules" "$BRIEF" ARCH SUI TEST-PRACTICES
+done
+hook "$R" pre-agent "$(agent_event planner "$BRIEF")"
+[ "$CODE" -eq 0 ] && [ -z "$OUT" ] || fail "a planner decides the rules; its brief is unchanged"
+hook "$R" pre-agent "$(agent_event tester "$BRIEF ===== Project rules for this change =====")"
+[ -z "$OUT" ] || fail "rules must not be added twice"
+rm "$R/$RULE_WS/implementation-plan.md"
+printf '# Intent\n\n## Rule Applicability\n\n| Rule ID | Decision | Why |\n|---|---|---|\n| ARCH | Required | x |\n| L10N | Required | x |\n| API | Not applicable — none | x |\n' > "$R/$RULE_WS/intent.md"
+hook "$R" pre-agent "$(agent_event evaluator "$BRIEF")"
+expect_rules "a standard change uses the table in intent.md" "$BRIEF" ARCH L10N TEST-PRACTICES
+hook "$R" pre-agent "$(agent_event tester "Test the android app")"
+expect_rules "without a workspace the always-required rules are added" "Test the android app" ARCH IMPL TEST TEST-PRACTICES
+
 # --- post-edit: syntax feedback goes back to the model (exit 2 + stderr) -----
 printf 'if then fi\n' > "$P/bad.sh"
 hook "$P" post-edit "$(edit_event "$P" bad.sh default)"
@@ -228,6 +270,8 @@ want = {"SessionStart": "session-start", "PreToolUse": "pre-edit", "PostToolUse"
 for event, arg in want.items():
     cmds = [h["command"] for m in s["hooks"][event] for h in m["hooks"]]
     assert any("claude_hooks.py" in c and c.endswith(arg) for c in cmds), event
+assert any(m.get("matcher") == "Agent" and m["hooks"][0]["command"].endswith("pre-agent")
+           for m in s["hooks"]["PreToolUse"]), "pre-agent"
 # git push is never pre-approved: an interactive session asks the user, and the headless launcher
 # (--permission-prompts none) refuses anything that would ask. A deny rule is the user's choice.
 def pre_approves_push(rule):

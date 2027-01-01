@@ -69,11 +69,12 @@ python3 harness/scripts/check-ui-contract.py --platform <android|ios> "$WS/UI_co
 
 ## 3. Implement
 
-Invoke the app's UI-layer skill and follow its View, string, and resource steps plus the Done When
-items that apply to them:
+Follow the app's view, string, and resource guidance:
 
-- Android: `android-ui-layer` (Execute step 3, Composable, and step 6, string resources).
-- iOS: `ios-ui-layer` (Execute step 3, SwiftUI View, and step 4 item 2, strings).
+- Android: rules `SUI` and `L10N`; `check-compose-rules.sh`, `check-localization-rules.sh`, and
+  `./gradlew assembleDebug` pass.
+- iOS: rules `SUI` and `L10N`; `check-swiftui-rules.sh`, `check-localization-rules.sh`, and the
+  `xcodebuild` build pass.
 
 ViewModel, mapper, navigation, and analytics steps are out of scope; record UiState coverage as not
 applicable (no state change).

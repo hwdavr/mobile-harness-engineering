@@ -22,7 +22,7 @@ affected capability files under `docs/product/requirements/`. Invoke
 [product-docs-start](../skills/product-docs-start/SKILL.md) for requirements; `product-docs-close` reconciles them at the end.
 Load any other rule when its Rule
 Applicability row is `Required`, and the design system and `ui-verification` skill when `SUI` is
-`Required`. Skills (`impact-analysis` before the contract; `*-implementation`, `*-ui-layer`, `*-testing`, `ux-design`,
+`Required`. Skills (`impact-analysis` before the contract; `*-testing`, `ux-design`,
 `*-code-review`, `*-test-review`) are capabilities to use when they fit, not stages; when the runtime
 has no skill tool, read the `SKILL.md` and apply it.
 

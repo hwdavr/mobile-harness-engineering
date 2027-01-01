@@ -1,7 +1,6 @@
 # SwiftUI Rules
 
-iOS mechanics for rule `SUI`. Resolve and read its common UI invariants first. Use the `ios-ui-layer`
-skill for implementation.
+iOS mechanics for rule `SUI`. Resolve and read its common UI invariants first.
 
 - Stateful Screen owns `@Observable` ViewModel with `@State` or injected environment; stateless Content takes
   state and action closures. No legacy `ObservableObject`/`@StateObject`/`@ObservedObject` pattern. One

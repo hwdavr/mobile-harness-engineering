@@ -62,6 +62,7 @@ Orient → Setup → Verify Baseline ⛔ → Build the slice (any order) → Exi
 **INVOKE** `feature-orient`. Run `bash harness/scripts/check-feature-lifecycle.sh`, select the
 approved workspace from the Harness Feature Tracker by status, and run
 `bash harness/scripts/print-context-index.sh --platform <android|ios> --feature-dir "$FEATURE_DIR" --slice "$FEATURE_ID"`.
+It prints the slice's Required and excepted rules in full, then the index: read all of it.
 `implementation-plan.md` and the slice's `tasks.md` section are the change-scope and execution
 authorities; linked capability requirements give product intent. Load only the slice's
 `## Slice $FEATURE_ID` section of `summary.md`; it records their paths and hashes as Context
@@ -98,9 +99,10 @@ A broken baseline is `Blocked`: fix the existing regressions before the slice st
 ### Stage 4 — Build the slice
 
 Implement and test the slice in whatever order suits it: test-first, implementation-first, or
-interleaved. **INVOKE** the platform `implementation` and `testing` skills (`android-implementation` /
-`ios-implementation`, `android-testing` / `ios-testing`) for the work they cover; they are tools here,
-not stages. Nothing is recorded during the build. The build is done when every item below holds:
+interleaved, following the rules printed in Orient. A subagent does not inherit
+them: its brief names `FEATURE_DIR` so the hook can add them ([delegation](../agents/delegation.md)). Before writing tests, **INVOKE**
+`android-testing` / `ios-testing`. Nothing is recorded
+during the build. The build is done when every item below holds:
 
 - **Scope**: only the layers and conditional rules the slice selects, including test-target
   infrastructure when the slice owns a deterministic loopback boundary. UI follows

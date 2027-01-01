@@ -10,7 +10,7 @@ simulator services.
 | Layer | Location and framework |
 |---|---|
 | Unit | `<App>Tests/`, Swift Testing `@Test`/`#expect`, `*Tests` |
-| Integration | `<App>Tests/`, Swift Testing/XCTest async, SwiftData in-memory |
+| Integration | `<App>Tests/`, Swift Testing/XCTest async, `URLProtocol` subclass for network traffic, SwiftData in-memory |
 | Shipped app/network boundary | `<App>UITests/`, real app and URLSession with deterministic loopback |
 | On-device UI | `<App>UITests/`, XCUITest |
 

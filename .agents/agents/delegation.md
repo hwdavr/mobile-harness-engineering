@@ -17,7 +17,8 @@ owns how the work is handed over and reported back.
 - Keep each context small (about 100k tokens). When a stage outgrows it, the subagent records what is
   done in `summary.md` and reports `Blocked` with the remaining rows; a fresh one finishes them.
 - **Brief**: workflow, stage, `FEATURE_DIR`, platform(s), and the paths to read. Never paste file
-  contents, earlier reports, or the conversation; the workspace on disk is the handoff.
+  contents, earlier reports, or the conversation; the workspace on disk is the handoff. In Claude Code a
+  hook adds the change's Required rules to implementer, tester, and evaluator briefs, so always name `FEATURE_DIR`.
 - **The orchestrator does not do a role's work.** When a gate fails, it hands a fresh subagent of that
   stage's role the gate command, its exit code, and the log path. It does not open logs, source,
   or captures to diagnose. For a user decision on captures, it relays their paths.

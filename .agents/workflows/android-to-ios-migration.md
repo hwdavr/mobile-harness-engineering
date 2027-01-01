@@ -89,7 +89,7 @@ Gate: `check-stage-artifacts.sh --platform ios harness-planning analyze "$FEATUR
 **STOP — no tests or production code until the user approves the plan.**
 
 ### Stage 4 — Implementation
-**INVOKE** `ios-implementation`: data-layer gap fixes, framework-free domain helpers, ViewModel projections
+Follow the plan's `Required` rules: data-layer gap fixes, framework-free domain helpers, ViewModel projections
 and actions (no data-layer imports), then UI that preserves semantic tokens, registered components, and
 identifiers. Gate: `xcodebuild … build` passes.
 

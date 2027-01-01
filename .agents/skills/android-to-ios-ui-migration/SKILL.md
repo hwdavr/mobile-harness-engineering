@@ -99,7 +99,7 @@ anchors where selection, focus, sheet presentation, or navigation can shift layo
 
 ### 5. Hand off implementation and verification
 
-Implement through `ios-ui-layer` under the iOS architecture, SwiftUI, localization, navigation,
+Implement under the iOS architecture, SwiftUI, localization, navigation,
 observability, analytics, implementation, and testing rules. Preserve behavior in ViewModels/
 domain layers; do not move Android UI/business logic or analytics calls into SwiftUI Views.
 

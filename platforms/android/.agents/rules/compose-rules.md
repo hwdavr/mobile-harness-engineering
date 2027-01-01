@@ -1,7 +1,6 @@
 # Compose Rules
 
-Android mechanics for rule `SUI`. Resolve and read its common UI invariants first. Use the
-`android-ui-layer` skill for implementation.
+Android mechanics for rule `SUI`. Resolve and read its common UI invariants first.
 
 - Stateful Screen uses `hiltViewModel`/`collectAsStateWithLifecycle`; stateless Content takes immutable
   UiState and callbacks. One `<Feature>Screen.kt` per destination with its private helpers; extract

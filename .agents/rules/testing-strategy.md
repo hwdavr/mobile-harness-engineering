@@ -72,3 +72,6 @@ feature-owned test-target JSON resource for an on-device loopback boundary. Do n
 bodies in tests. A typed fixture-server adapter may supply UI-only variants if payloads have boundary
 coverage. Assert `expected.ui` when the ViewModel owns the endpoint or `expected.domain` for
 repository/use-case ownership; both platforms share scenarios.
+
+Cover six cases per new or changed endpoint: success, 4xx, 5xx, malformed payload, timeout, and unknown
+enum fallback.

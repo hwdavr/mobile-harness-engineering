@@ -19,9 +19,9 @@ At a new session, load L1: the platform `AGENTS.md` and rule `ARCH` for each aff
 rule `TEST` is auto-loaded as a system rule — do not re-read.
 
 After selecting the slice, run `bash harness/scripts/print-context-index.sh
---platform <android|ios> --feature-dir "$FEATURE_DIR" --slice "$FEATURE_ID"`. Load the exact paths in
-`rule_context.files`; do not translate rule IDs into a second hand-maintained list. During the
-Test stage load `stage_context.testing`. The index includes the platform security rule when
+--platform <android|ios> --feature-dir "$FEATURE_DIR" --slice "$FEATURE_ID"`. It
+prints the full text of every Required and excepted rule (`rule_context.files`), then the index: read
+all of it, never through `head`, `tail`, or `grep`. Before writing tests load `stage_context.testing`. The index includes the platform security rule when
 the approved `SEC` decision is Required or excepted. Load
 `UX/design-system/README.md`, `UI_contract.md`, and its Pen/reference mappings only when `affects_ui` is
 true. The index is derived from the approved contract; it does not replace it.

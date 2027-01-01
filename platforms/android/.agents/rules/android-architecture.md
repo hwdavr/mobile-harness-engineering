@@ -9,8 +9,10 @@ responsibilities.
   thread.
 - One immutable UiState data class exposed via StateFlow per screen; sealed class only for truly distinct
   modes. No scattered business booleans; separate one-off Channel/SharedFlow events.
+  Cover loading, success, empty, error and retry where the screen can reach them.
 - DTOs/mappers live in Data, Domain-to-UI mapping in Presentation. No Retrofit/Room or implementation
   types in ViewModel/UI.
+- A Room schema change increments the `AppDatabase` version and ships a migration.
 - Use explicit sorted imports, no wildcard or inline fully qualified class names in production or tests
   (ktlint/architecture checks).
 

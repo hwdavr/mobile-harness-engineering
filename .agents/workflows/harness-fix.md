@@ -18,8 +18,8 @@ or run the [`sliced-lane-generator`](sliced-lane-generator.md) stages.
 
 Load once: root `AGENTS.md`, each affected platform `AGENTS.md`, rules `ARCH` and `TEST`,
 `review.md`, each slice's `### Tests` and `### Test Evidence` in `summary.md`, and the plan's Platform
-Capability Matrix when the feature is platform-bound. Invoke [product-docs-start](../skills/product-docs-start/SKILL.md) for affected requirements. The platform
-`*-implementation` and `*-testing` skills are capabilities to use when they fit; when the runtime has
+Capability Matrix when the feature is platform-bound. Invoke [product-docs-start](../skills/product-docs-start/SKILL.md) for affected requirements. The
+platform `*-testing` skills are capabilities to use when they fit; when the runtime has
 no skill tool, read the `SKILL.md` and apply it.
 
 ## Definition of done
