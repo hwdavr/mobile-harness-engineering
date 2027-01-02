@@ -127,6 +127,8 @@ during the build. The build is done when every item below holds:
   structural check, side-by-side review, and the user's decision in `$FEATURE_DIR/ui_verification.json`.
   No screenshot golden is recorded or compared. Then run
   `bash harness/scripts/check-visual-evidence-contract.sh --platform <android|ios> "$FEATURE_DIR" --evaluate`.
+  The implementer builds what a capture needs: the state tags, the review previews or capture fixtures in
+  app source, and the capture tests. The tester renders, compares and reports; it cannot edit app source.
 - **Rendered output**: an acceptance claim that rich text or an inline mark is visibly rendered needs a
   test that asserts style runs through the semantics/accessibility tree and passes
   `bash harness/scripts/check-rendered-output-contract.sh --platform <android|ios>`; a model assertion

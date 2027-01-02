@@ -575,11 +575,35 @@ def validate_changed_component_usage(workspace, reused_by_stage, project_root):
     sources = "\n".join((project_root / name).read_text(encoding="utf-8") for name in sorted(set(changed))
                         if name.startswith(ADAPTER.MAIN_SOURCE_DIR + "/") and name.endswith(suffixes)
                         and (project_root / name).is_file())
+    main_sources = [path.read_text(encoding="utf-8") for path in sorted((project_root / ADAPTER.MAIN_SOURCE_DIR).rglob("*"))
+                    if path.suffix in suffixes and path.is_file()]
     for stage, components in sorted(reused_by_stage.items()):
         for component in sorted(components):
-            # A changed declaration (`fun Name(`) is not a use.
-            if not re.search(rf"(?<!fun )\b{re.escape(component)}\s*\(", sources):
+            # A registry display name ("Sheet cancel button") names the symbol SheetCancelButton.
+            names = {component, "".join(word[:1].upper() + word[1:] for word in component.split())}
+            if not any(calls(name, sources) for name in names | wrappers_of(names, main_sources)):
                 fail(f"UI state {stage} lists {component}, but no changed {PLATFORM} source file calls it")
+
+
+def calls(name, sources):
+    """A call of `name`; its own declaration (`fun Name(`) is not a use."""
+    return re.search(rf"(?<!fun )(?<!func )\b{re.escape(name)}\s*\(", sources) is not None
+
+
+# A function or view declaration, used to find whose body a call sits in.
+DECLARATION = re.compile(r"^[ \t]*(?:[@\w()]+[ \t]+)*?(?:fun|func|struct)[ \t]+(?:<[^>\n]*>[ \t]+)?(?:\w+\.)?(\w+)", re.M)
+
+
+def wrappers_of(names, sources):
+    """Functions and views whose body calls one of `names`, e.g. a shared button row around a button."""
+    found = set()
+    for text in sources:
+        declarations = list(DECLARATION.finditer(text))
+        for index, declaration in enumerate(declarations):
+            end = declarations[index + 1].start() if index + 1 < len(declarations) else len(text)
+            if any(calls(name, text[declaration.end():end]) for name in names):
+                found.add(declaration.group(1))
+    return found - names
 
 
 def validate_component_usage(plan, reused_by_stage, project_root):

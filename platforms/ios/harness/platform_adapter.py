@@ -155,7 +155,13 @@ def acceptance_command_error(test_id, test_file, test_method, command, root):
 
 
 def acceptance_evidence_matches(test_file, test_method, command, root):
-    return re.search(_only_testing(root, test_file, test_method), command) is not None
+    if re.search(_only_testing(root, test_file, test_method), command):
+        return True
+    # The targeted UI runner selects by class: --test <Class> or <Class>/<method>. It runs only the UI test target.
+    if not test_file.startswith(f"{UI_TEST_TARGET}/") or "run-ios-ui-tests.sh" not in command:
+        return False
+    selected = rf"--test\s+{re.escape(Path(test_file).stem.split('+')[0])}(?:/{re.escape(test_method)}(?![\w])|(?![\w/]))"
+    return re.search(selected, command) is not None
 
 
 def _method_line(lines, method):

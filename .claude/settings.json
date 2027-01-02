@@ -44,11 +44,13 @@
         "hooks": [
           { "type": "command", "command": "python3 \"$CLAUDE_PROJECT_DIR/harness/scripts/claude_hooks.py\" pre-edit", "timeout": 15 }
         ]
-      },
+      }
+    ],
+    "SubagentStart": [
       {
-        "matcher": "Agent",
+        "matcher": "implementer|tester|evaluator",
         "hooks": [
-          { "type": "command", "command": "python3 \"$CLAUDE_PROJECT_DIR/harness/scripts/claude_hooks.py\" pre-agent", "timeout": 15 }
+          { "type": "command", "command": "python3 \"$CLAUDE_PROJECT_DIR/harness/scripts/claude_hooks.py\" subagent-start", "timeout": 15 }
         ]
       }
     ],

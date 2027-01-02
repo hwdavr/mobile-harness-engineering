@@ -45,6 +45,17 @@ case "$*" in
       echo 'INSTRUMENTATION_CODE: -1'
       exit 0
     fi
+    # One passing record for each selected class outside ExampleTest, unless it is to match nothing.
+    extra=0
+    for selector in $(printf '%s' "$*" | sed -n 's/.*-e class \([^ ]*\) .*/\1/p' | tr ',' ' '); do
+      class=${selector%%#*}
+      case "$class" in *.ExampleTest) continue ;; esac
+      [ "$class" != "${FAKE_UNMATCHED_CLASS:-}" ] || continue
+      echo "INSTRUMENTATION_STATUS: class=$class"
+      echo "INSTRUMENTATION_STATUS: test=${selector#*#}"
+      echo 'INSTRUMENTATION_STATUS_CODE: 0'
+      extra=$((extra + 1))
+    done
     echo 'INSTRUMENTATION_STATUS: class=com.example.notesapp.ExampleTest'
     echo 'INSTRUMENTATION_STATUS: test=firstCase'
     echo 'INSTRUMENTATION_STATUS_CODE: 0'
@@ -56,7 +67,7 @@ case "$*" in
       echo 'Tests run: 2,  Failures: 1'
     else
       echo 'INSTRUMENTATION_STATUS_CODE: 0'
-      echo 'INSTRUMENTATION_RESULT: stream=\nOK (2 tests)'
+      echo "INSTRUMENTATION_RESULT: stream=\nOK ($((extra + 2)) tests)"
     fi
     echo 'INSTRUMENTATION_CODE: -1'
     ;;
@@ -131,13 +142,13 @@ for index in $(seq 1 12); do
 done
 long_output="$FIXTURE_ROOT/long-selectors"
 bash "$RUNNER" "${long_args[@]}" --output-dir "$long_output" > "$FIXTURE_ROOT/long.out"
-grep -Fq 'PASS: 2 instrumented test(s)' "$FIXTURE_ROOT/long.out" \
+grep -Fq 'PASS: 14 instrumented test(s)' "$FIXTURE_ROOT/long.out" \
   || { echo 'FAIL: grouped selectors did not complete' >&2; exit 1; }
 grep -Fq 'Journey12InstrumentedTest#returnsToDestination' "$FAKE_ADB_LOG" \
   || { echo 'FAIL: grouped selectors were truncated in the runner invocation' >&2; exit 1; }
 long_xml=$(find "$long_output" -name 'TEST-*.xml' -print)
 [ -f "$long_xml" ] || { echo 'FAIL: grouped run did not produce JUnit XML' >&2; exit 1; }
-grep -Fq 'tests="2" failures="0"' "$long_xml" \
+grep -Fq 'tests="14" failures="0"' "$long_xml" \
   || { echo 'FAIL: grouped run XML does not contain its test results' >&2; exit 1; }
 grep -Fq 'Journey1InstrumentedTest#returnsToDestination' "$long_output"/*.log \
   || { echo 'FAIL: grouped log omitted the first selector' >&2; exit 1; }
@@ -175,6 +186,16 @@ if FAKE_EMPTY_TESTS=true bash "$RUNNER" --class com.example.notesapp.ExampleTest
 fi
 grep -Fq 'non-zero test count' "$FIXTURE_ROOT/empty.out" \
   || { echo 'FAIL: empty run did not report the missing non-zero test count' >&2; exit 1; }
+
+for unmatched in 'com.example.notesapp.GoneTest' 'com.example.notesapp.ExampleTest#goneCase'; do
+  if FAKE_UNMATCHED_CLASS="${unmatched%%#*}" bash "$RUNNER" --class com.example.notesapp.ExampleTest \
+    --class "$unmatched" --output-dir "$FIXTURE_ROOT/unmatched" > "$FIXTURE_ROOT/unmatched.out" 2>&1; then
+    echo "FAIL: runner accepted a selector that ran nothing: $unmatched" >&2
+    exit 1
+  fi
+  grep -Fq "no test ran for selector '$unmatched'" "$FIXTURE_ROOT/unmatched.out" \
+    || { echo "FAIL: unmatched selector was not named: $unmatched" >&2; cat "$FIXTURE_ROOT/unmatched.out" >&2; exit 1; }
+done
 
 missing_package_log="$FIXTURE_ROOT/missing-package"
 if FAKE_APP_MISSING=true bash "$RUNNER" --class com.example.notesapp.ExampleTest --output-dir "$missing_package_log" \

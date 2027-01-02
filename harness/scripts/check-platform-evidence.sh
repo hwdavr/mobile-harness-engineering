@@ -242,6 +242,18 @@ done <<EOF
 $REAL_TEST_IDS
 EOF
 
+# A UI test may reach the app through its base class, so the signal can sit in a superclass declared beside it.
+has_real_signal() {
+  local file="$1" parent _depth
+  for _depth in 1 2 3 4; do
+    grep -Eiq -- "$REAL_SIGNAL" "$file" && return 0
+    parent=$(sed -nE 's/^[^/]*class [A-Za-z0-9_]+ *(\(\))? *: *([A-Za-z0-9_]+).*/\2/p' "$file" | head -n 1)
+    [ -n "$parent" ] || return 1
+    file=$(grep -lE "class $parent([^A-Za-z0-9_]|$)" "$(dirname "$file")"/*."${file##*.}" 2>/dev/null | head -n 1)
+    [ -n "$file" ] || return 1
+  done
+  return 1
+}
 while IFS= read -r test_file; do
   [ -n "$test_file" ] || continue
   harness_platform call real_boundary_test_file_error "$test_file" || exit 1
@@ -252,7 +264,7 @@ while IFS= read -r test_file; do
     fi
   done
   [ -f "$test_file" ] || fail "declared real platform test file is missing: $test_file"
-  grep -Eiq "$REAL_SIGNAL" "$test_file" \
+  has_real_signal "$test_file" \
     || fail "real platform test $test_file has no real-platform signal ($REAL_SIGNAL); fake-only tests cannot satisfy the gate"
   if grep -Eiq 'FakeTranscriptRecognizer|FakeSpeechRecognizer|fake[[:space:]_-]*recogn' "$test_file" \
       && ! grep -Eiq "$REAL_SIGNAL" "$test_file"; then

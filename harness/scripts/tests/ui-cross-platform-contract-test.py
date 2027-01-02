@@ -105,5 +105,22 @@ class CrossPlatformTables(unittest.TestCase):
             (screens / 'New.swift').write_text('let new = SheetHeading("New")')
             module.validate_changed_component_usage(workspace, {'UI-01': {'SheetHeading'}}, app)
 
+            # A registry display name stands for its symbol.
+            module.validate_changed_component_usage(workspace, {'UI-01': {'Sheet heading'}}, app)
+            # A call through an unchanged wrapper counts; another function in the wrapper's file does not.
+            (screens / 'Row.swift').write_text(
+                'struct ButtonRow: View { var body: some View { SheetCancelButton(x) } }\n'
+                'struct Other: View { var body: some View { Text("x") } }\n')
+            subprocess.run(git + ['add', '-A'], check=True)
+            subprocess.run(git + ['commit', '-qm', 'row'], check=True)
+            (workspace / 'evidence' / 'stage-receipts.jsonl').write_text(json.dumps(
+                {'stage': 'Specify', 'status': 'complete', 'platform': 'ios', 'app_commit': subprocess.run(
+                    git + ['rev-parse', 'HEAD'], capture_output=True, text=True, check=True).stdout.strip()}) + '\n')
+            (screens / 'New.swift').write_text('let new = Other()')
+            with self.assertRaisesRegex(ValueError, 'no changed ios source file calls it'):
+                module.validate_changed_component_usage(workspace, {'UI-01': {'Sheet cancel button'}}, app)
+            (screens / 'New.swift').write_text('let new = ButtonRow()')
+            module.validate_changed_component_usage(workspace, {'UI-01': {'Sheet cancel button'}}, app)
+
 if __name__ == '__main__':
     unittest.main()

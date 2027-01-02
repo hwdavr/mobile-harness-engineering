@@ -103,6 +103,19 @@ class EvidenceCommandTest(unittest.TestCase):
         self.assertTrue(rendered["order"].endswith("/PinTests/order(_:named:by:)'"), rendered["order"])
         self.assertTrue(rendered["testFormula"].endswith(f" -only-testing:{UI}/ReviewTests/testFormula"))
 
+    def test_targeted_ui_runner_counts_as_evidence_for_what_it_selects(self):
+        file = f"{UI}/ReviewTests.swift"
+
+        def matches(selected, test_file=file):
+            return IOS.acceptance_evidence_matches(
+                test_file, "testFormula", f"run-ios-ui-tests.sh --test {selected}", self.root)
+
+        self.assertTrue(matches("ReviewTests"))
+        self.assertTrue(matches("ReviewTests/testFormula"))
+        for selected in ("ReviewTests/testFormulaMore", "ReviewTests/testOther", "ReviewTestsMore"):
+            self.assertFalse(matches(selected), selected)
+        self.assertFalse(matches("PinChecks", PINS))
+
 
 if __name__ == "__main__":
     unittest.main()
