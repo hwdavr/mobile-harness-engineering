@@ -1,5 +1,7 @@
 # Mobile Harness Engineering
 
+[![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
+
 **Build, verify, and maintain reliable Android and iOS applications with AI coding agents.**
 
 Mobile Harness Engineering is a reusable engineering framework for AI-driven mobile development. It combines
@@ -263,3 +265,10 @@ quality of the requirements, tests, policies, available environments, and projec
 
 **Explore the [reference Android and iOS application](https://github.com/hwdavr/mobile-harness-demo-app) to see how
 the framework is applied to real features.**
+
+## License
+
+Unless otherwise noted, this framework is licensed under the [Apache License, Version 2.0](LICENSE)
+(SPDX: `Apache-2.0`). Existing third-party license notices and terms remain applicable. The
+separately maintained demo application and other linked repositories are governed by their own
+license terms.
