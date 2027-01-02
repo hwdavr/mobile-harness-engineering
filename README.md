@@ -134,9 +134,17 @@ review evidence.
 The demo uses Robolectric for Android and Swiftshot for iOS where applicable, with real-runtime captures for states
 that cannot be rendered off-device.
 
-[![Approved design compared with the rendered iOS search failure state](https://github.com/hwdavr/mobile-harness-demo-app/blob/main/docs/assets/readme/compare-ios-home-search-failed.png?raw=true)](https://github.com/hwdavr/mobile-harness-demo-app#ui-from-intent-to-verified-screens)
+The following comparison boards supplied for this framework show representative paired UI states from the notes app. Click either image to inspect the full-resolution capture.
 
-*Example from the reference application: approved design (left) and rendered iOS implementation (right).*
+[![Paired light-mode note-editor UI states: code blocks, language selection, copied feedback, read-only and options sheets, conflict draft and insert-block panel](website/assets/ui/editor-code-states.webp)](website/assets/ui/editor-code-states.webp)
+
+*Code-block editor verification: nine paired screen states, including language selection, copy feedback, read-only and disabled options.*
+
+[![Paired dark-mode notes app UI states: home, note options, rename and description dialogs, failure, move destination, collection and editor options](website/assets/ui/dark-mode-states.webp)](website/assets/ui/dark-mode-states.webp)
+
+*Dark-mode verification: eight paired states across home, folders, dialogs, movement and editor actions.*
+
+Visual comparisons are review evidence, not a substitute for structural assertions, executed tests, or recorded approval. Explore the [demo UI verification workflow](https://github.com/hwdavr/mobile-harness-demo-app#ui-from-intent-to-verified-screens) and [documentation gallery](https://hwdavr.github.io/mobile-harness-engineering/quality-gates/#ui-verification-gallery).
 
 ### Preventing code duplication
 

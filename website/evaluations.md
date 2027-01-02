@@ -7,6 +7,8 @@ description: Evaluate mobile coding-agent harnesses through contract tests, beha
 
 A reusable harness should improve from observed engineering failures. The objective is not to accumulate an ever-growing set of prompts, but to make effective constraints and verification reusable.
 
+![Continuous improvement loop: observe failure, classify root cause, improve rule or gate, add regression evidence, evaluate and share updated harness](assets/diagrams/improvement-loop.png)
+
 ## Failure-to-improvement loop
 
 1. Capture a real failure and identify its root cause.

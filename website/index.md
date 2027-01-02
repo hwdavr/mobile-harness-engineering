@@ -19,6 +19,14 @@ Instead of treating generated code as the finished result, the harness connects 
 
 Passing the defined gates is evidence of those checks, not a guarantee that a change is defect-free.
 
+![Delivery workflow: route by risk, approve intent, implement with context, run gates, review and feed findings back](assets/diagrams/delivery-flow.png)
+
+## See the real app
+
+[![Approved iOS search failure design beside the rendered failure state from the demo](assets/ui/compare-ios-home-search-failed.png)](assets/ui/compare-ios-home-search-failed.png)
+
+*Reference notes app, iOS search failure: approved design (left), rendered application (right). See the [UI verification gallery](quality-gates.md#ui-verification-gallery) and [demo app](demo-app.md).*
+
 ## Explore the framework
 
 | Learn about | What you will find |

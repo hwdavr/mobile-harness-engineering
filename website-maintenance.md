@@ -42,3 +42,17 @@ MkDocs generates a sitemap and canonical link tags using `site_url`. Keep direct
 ## Maintenance
 
 Material for MkDocs is in maintenance mode, with upstream support scheduled to end 2027-05-05. See the [upstream changelog](https://squidfunk.github.io/mkdocs-material/changelog/). Review the [Zensical successor](https://zensical.org/) before that date. Keep Markdown pages portable, avoid unnecessary theme-specific plugins, and maintain stable URLs if migrating.
+
+## Visual assets
+
+The original comparison boards are supplied by the maintainer. Demo UI assets under `website/assets/ui/` are copied unchanged from the [demo README asset directory](https://github.com/hwdavr/mobile-harness-demo-app/tree/main/docs/assets/readme); see the page captions for context. Keep meaningful alt text and avoid treating screenshots alone as passing gate evidence.
+
+Diagram sources live in `website-diagrams/`. To regenerate their PNGs after editing a source, install Graphviz and run from the repository root:
+
+```sh
+for f in website-diagrams/*.dot; do
+  dot -Tpng "$f" -o "website/assets/diagrams/$(basename "$f" .dot).png"
+done
+```
+
+The PNGs are committed so the documentation build needs no extra renderer or third-party JavaScript.
