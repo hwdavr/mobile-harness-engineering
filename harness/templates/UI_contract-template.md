@@ -76,7 +76,8 @@ Delete this section when no state is a variant.
 
 Settle this before drawing: it tells the user how many frames will be drawn. One row per Screen States
 row. **Design** is exactly one of `New frame`, `Generated from <base State ID>` (also a Variant States
-row), or `Reused from <approved design>`. **Also covers** names the scenarios that share the
+row), or `Reused from <approved design>`. For a changed runtime fixture in an unchanged shared shell,
+use `Reused from shared shell <approved design>` and complete Shared Shell Reuse below. **Also covers** names the scenarios that share the
 reference and get no frame of their own.
 
 | State ID | Design | Also covers |
@@ -84,6 +85,20 @@ reference and get no frame of their own.
 | <screen-state> | New frame / Generated from <base State ID> / Reused from <approved design> | <scenarios, or None> |
 
 **Total**: <n> new, <n> generated, <n> reused
+
+## Shared Shell Reuse
+
+Required only for a Frame Plan row marked `Reused from shared shell <approved design>`. Delete this
+section otherwise. Keep the approved full-screen source and node in Screen States; the runtime
+fixture may contain new content. Name the actual existing shared implementation on every applicable
+platform, the prior approval date and evidence, the unchanged viewport, controls and content-flow
+rules, and the new fixture with assertions. The runtime fixture must match Screen States; verify the
+new content's render, controls and behavior on every applicable platform. No new drawing or duplicate
+component is needed when the approved shell covers those rules; a changed shell is not eligible.
+
+| State ID | Shared implementation | Prior approval | Unchanged shell | Runtime fixture | Content assertions |
+|---|---|---|---|---|---|
+| <screen-state> | <existing component per platform> | <YYYY-MM-DD and approval evidence> | <why the existing viewport, controls and content-flow rules apply> | <same fixture as Screen States> | <new content and expected behavior assertions> |
 
 ## Data Needs
 

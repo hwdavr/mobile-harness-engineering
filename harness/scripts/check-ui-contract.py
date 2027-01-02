@@ -502,6 +502,7 @@ def validate(contract, spec, plan, report, test_plan=None, runtime=False, projec
         stages.add(stage)
 
     validate_variants(contract, all_rows)
+    validate_shared_shell_reuse(contract, all_rows)
     inventory = ime_states(contract, rows)
     ime_runtime(inventory, test_plan, runtime, project_root, contract.parent)
     # A legacy spec (design.md) listed Screen States; UI_contract.md is now the only inventory.
@@ -563,6 +564,52 @@ def validate_variants(contract, rows):
         design_variants.validate(variant_rows, by_id)
     except design_variants.VariantError as exc:
         fail(str(exc))
+
+
+def validate_shared_shell_reuse(contract, rows):
+    """A content-only fixture change can reuse an approved shell, not waive its runtime checks."""
+    lines = contract.read_text(encoding="utf-8").splitlines()
+    reuse_heading = heading_index(lines, "Shared Shell Reuse")
+    plan_heading = heading_index(lines, "Frame Plan")
+    if plan_heading is None:
+        if reuse_heading is not None:
+            fail("Shared Shell Reuse requires a Frame Plan")
+        return
+    prefix = "Reused from shared shell"
+    if reuse_heading is None and not any(prefix in line for line in lines[plan_heading + 1:]):
+        return
+    plans = table(contract, "Frame Plan", ["State ID", "Design", "Also covers"])
+    marked = [r for r in plans if r["Design"].startswith(prefix)]
+    if not marked and reuse_heading is None:
+        return
+    if reuse_heading is None:
+        fail("Reused from shared shell requires a Shared Shell Reuse declaration")
+    declarations = table(contract, "Shared Shell Reuse", [
+        "State ID", "Shared implementation", "Prior approval", "Unchanged shell",
+        "Runtime fixture", "Content assertions",
+    ])
+    expected = {r["State ID"] for r in marked}
+    declared = {r["State ID"] for r in declarations}
+    if len(marked) != len(expected) or len(declarations) != len(declared) or expected != declared:
+        fail("Shared Shell Reuse must map exactly once to each marked Frame Plan state")
+    by_id = {r["State ID"]: r for r in rows}
+    for item in declarations:
+        state = item["State ID"]
+        if state not in by_id or sum(r["State ID"] == state for r in rows) != 1:
+            fail(f"shared shell {state} needs a unique Screen States row")
+        row = by_id[state]
+        if any(row[column] == "Pending" for column in DESIGN_COLUMNS):
+            fail(f"shared shell {state} needs its approved full-screen reference, not Pending")
+        if item["Runtime fixture"] != row["Runtime fixture"]:
+            fail(f"shared shell {state} runtime fixture differs from Screen States")
+        if not re.search(r"\b\d{4}-\d{2}-\d{2}\b", item["Prior approval"]):
+            fail(f"shared shell {state} needs dated prior approval evidence")
+        for field in ("Shared implementation", "Prior approval", "Unchanged shell", "Content assertions"):
+            value = item[field].strip()
+            if len(value) < 8 or value.lower() in {"pending", "not applicable", "same as before"}:
+                fail(f"shared shell {state} needs a concrete {field}")
+        if not next(r for r in marked if r["State ID"] == state)["Design"].startswith(prefix + " "):
+            fail(f"shared shell {state} needs an approved design reference in Frame Plan")
 
 
 def validate_changed_component_usage(workspace, reused_by_stage, project_root):

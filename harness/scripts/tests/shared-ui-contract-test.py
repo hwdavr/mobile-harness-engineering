@@ -13,6 +13,49 @@ spec.loader.exec_module(ui)
 
 
 class SharedStatesTest(unittest.TestCase):
+    def test_content_only_shared_shell_requires_real_reference_and_fixture(self):
+        with tempfile.TemporaryDirectory() as directory:
+            contract = Path(directory) / "UI_contract.md"
+            row = dict(zip(ui.STATE_COLUMNS, [
+                "Editor", "table-conflict", "UX/NotesApp.fig", "0:123", "screen-frame",
+                "design/mockup_recovery.png", "390x844", "primary-content; state-controls",
+                "Copy; View latest; read-only draft", "None — existing editor recovery shell",
+                "table_draft", "UI-01",
+            ]))
+            plan = (
+                "## Frame Plan\n"
+                "| State ID | Design | Also covers |\n"
+                "|---|---|---|\n"
+                "| table-conflict | Reused from shared shell editor-recovery 0:123 | table recovery |\n"
+            )
+            declaration = (
+                "## Shared Shell Reuse\n"
+                "| State ID | Shared implementation | Prior approval | Unchanged shell | Runtime fixture | Content assertions |\n"
+                "|---|---|---|---|---|---|\n"
+                "| table-conflict | Android ConflictDraft; iOS ConflictDraftView | 2027-01-01 approved recovery reference | "
+                "Same viewport, Copy and View latest controls and scrolling | table_draft | "
+                "Render table values; copy row-major text; View latest restores server version |\n"
+            )
+            contract.write_text(plan + declaration)
+            ui.validate_shared_shell_reuse(contract, [row])
+            contract.write_text(plan)
+            with self.assertRaisesRegex(ValueError, "requires a Shared Shell Reuse"):
+                ui.validate_shared_shell_reuse(contract, [row])
+            contract.write_text(plan + declaration.replace("table_draft | Render", "old_draft | Render"))
+            with self.assertRaisesRegex(ValueError, "runtime fixture differs"):
+                ui.validate_shared_shell_reuse(contract, [row])
+            contract.write_text(plan + declaration)
+            with self.assertRaisesRegex(ValueError, "approved full-screen reference"):
+                ui.validate_shared_shell_reuse(contract, [dict(row, **{"Design node ID": "Pending"})])
+            contract.write_text(plan + declaration.replace("2027-01-01 approved recovery reference", "not approved"))
+            with self.assertRaisesRegex(ValueError, "dated prior approval"):
+                ui.validate_shared_shell_reuse(contract, [row])
+            contract.write_text(plan + declaration.replace("Render table values; copy row-major text; View latest restores server version", "Pending"))
+            with self.assertRaisesRegex(ValueError, "concrete Content assertions"):
+                ui.validate_shared_shell_reuse(contract, [row])
+            contract.write_text(plan.replace("Reused from shared shell editor-recovery 0:123", "New frame"))
+            ui.validate_shared_shell_reuse(contract, [row])
+
     def test_shared_and_platform_states_are_selected_and_validated(self):
         with tempfile.TemporaryDirectory() as directory:
             contract = Path(directory) / "UI_contract.md"
