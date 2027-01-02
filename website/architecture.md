@@ -7,6 +7,8 @@ description: Understand the shared harness core, project context, workflow routi
 
 The harness is an engineering layer around an existing coding agent, not a new language model or a replacement for the agent's execution engine. The consuming project owns business requirements, app architecture, design and approvals; the framework contributes reusable procedures and verification.
 
+![Architecture: consuming project's intent and context feed the shared router, rules and coding agent; common gates and Android/iOS adapters produce review evidence](assets/diagrams/harness-architecture.png)
+
 ## Components
 
 | Component | Responsibility |

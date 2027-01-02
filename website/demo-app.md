@@ -13,6 +13,22 @@ The [Mobile Harness Demo App](https://github.com/hwdavr/mobile-harness-demo-app)
 | [NoteEditorAndroid](https://github.com/hwdavr/NoteEditorAndroid) | Android implementation with Kotlin and Jetpack Compose. |
 | [NoteEditorIOS](https://github.com/hwdavr/NoteEditorIOS) | iOS implementation with Swift and SwiftUI. |
 
+## Search screen design gallery
+
+These individual screen designs come from the [demo repository's UI design examples](https://github.com/hwdavr/mobile-harness-demo-app#ui-from-intent-to-verified-screens). They cover success, empty, loading and failed states. Each links to the full-resolution asset.
+
+| Search results | No matching notes |
+| --- | --- |
+| [![Approved home search results design](assets/ui/design-home-search-results.png)](assets/ui/design-home-search-results.png) | [![Approved empty search state design](assets/ui/design-home-search-no-matches.png)](assets/ui/design-home-search-no-matches.png) |
+| **Loading** | **Failure and retry** |
+| [![Approved loading state design](assets/ui/design-home-search-loading.png)](assets/ui/design-home-search-loading.png) | [![Approved search failure and retry design](assets/ui/design-home-search-failed.png)](assets/ui/design-home-search-failed.png) |
+
+### Design versus rendered iOS screen
+
+[![Side-by-side approved search failure design and rendered iOS app](assets/ui/compare-ios-home-search-failed.png)](assets/ui/compare-ios-home-search-failed.png)
+
+*Approved design on the left and rendered implementation on the right, as documented in the demo README.* See the [full editor and dark-mode verification boards](quality-gates.md#ui-verification-gallery).
+
 ## What to inspect
 
 - The demo's [UI design and verification examples](https://github.com/hwdavr/mobile-harness-demo-app#ui-from-intent-to-verified-screens) show how approved screen states and rendered results are compared.

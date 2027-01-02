@@ -7,6 +7,8 @@ description: Choose Fast, Standard or Rigorous harness workflows based on the sc
 
 Not every mobile change needs the same process. The harness routes work by scope, risk and uncertainty so that routine tasks can remain lightweight while high-impact changes receive stronger planning and verification.
 
+![Workflow routing: assess scope, risk and uncertainty, select Fast, Standard or Rigorous, then execute the checks required by that mode](assets/diagrams/risk-routing.png)
+
 ## Workflow choices
 
 | Mode | Examples | Typical workflow |
