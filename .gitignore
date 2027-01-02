@@ -30,3 +30,7 @@ __pycache__/
 
 # Behavioural eval run reports (harness/scripts/run-evals.py); cite them, don't commit them
 harness/evals/results/
+
+# Public documentation build and local environment
+/site/
+/.venv-docs/

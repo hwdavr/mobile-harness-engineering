@@ -12,6 +12,7 @@ Instead of optimizing only for code generation speed, the harness makes the agen
 approved requirements, engineering policies, and actual test evidence. It works alongside coding agents such as
 Codex and Claude Code rather than replacing their execution engines.
 
+**[Documentation website](https://hwdavr.github.io/mobile-harness-engineering/)** ·
 **[Working Android & iOS demo](https://github.com/hwdavr/mobile-harness-demo-app)** ·
 [Getting started](#getting-started) · [Risk-based workflows](#risk-based-development) ·
 [Verification](#deterministic-verification-and-mobile-testing) · [Harness evaluations](#continuous-improvement-and-evaluations)
