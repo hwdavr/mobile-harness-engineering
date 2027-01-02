@@ -210,12 +210,10 @@ def pre_decision(decision: str, reason: str) -> int:
     }})
 
 
-# --- pre-agent ----------------------------------------------------------------
+# --- subagent-start -----------------------------------------------------------
 
 RULE_ROLES = ("implementer", "tester", "evaluator")
-RULE_MARKER = "===== Project rules for this change ====="
 ALWAYS_RULES = ["ARCH", "IMPL", "TEST"]
-WORKSPACE = re.compile(r"\.scratch/(\d{4}-\d{2}-\d{2}-[A-Za-z0-9_-]+)")
 
 
 def active_rules(ws: Path) -> list[str]:
@@ -236,28 +234,31 @@ def active_rules(ws: Path) -> list[str]:
     return []
 
 
-def pre_agent(event: dict) -> int:
-    tool_input = event.get("tool_input") or {}
-    prompt = str(tool_input.get("prompt") or "")
-    if tool_input.get("subagent_type") not in RULE_ROLES or RULE_MARKER in prompt:
-        return 0
-    ids = []
-    for name in dict.fromkeys(WORKSPACE.findall(prompt)):
-        ids += active_rules(ROOT / ".scratch" / name)
-    source = "the change's Rule Applicability table" if ids else "the always-required rules; no table was found"
+def role_rules(platform: str, workspace: str = "") -> int:
+    """Print the rule files a role must read for a change, for `android`, `ios` or `both`."""
+    ids = active_rules(ROOT / ".scratch" / Path(workspace).name) if workspace else []
     ids = list(dict.fromkeys((ids or ALWAYS_RULES) + ["TEST-PRACTICES"]))
-    platforms = [p for p in PLATFORMS if re.search(rf"\b{p}\b", prompt, re.I)] or list(PLATFORMS)
     paths: list[str] = []
-    for platform in platforms:
-        code, out = run([sys.executable, "harness/scripts/resolve-rules.py", "--platform", platform, *ids], ROOT)
+    for name in PLATFORMS if platform == "both" else (platform,):
+        code, out = run([sys.executable, "harness/scripts/resolve-rules.py", "--platform", name, *ids], ROOT)
         if code:
-            return emit({"systemMessage": f"Rules were not added to the {tool_input['subagent_type']} brief: {out}"})
+            print(out, file=sys.stderr)
+            return code
         paths += [p for p in out.splitlines() if p not in paths]
-    rules = "\n\n".join(f"===== {p} =====\n\n{(ROOT / p).read_text(encoding='utf-8').strip()}" for p in paths)
-    brief = (f"{prompt}\n\n{RULE_MARKER}\nAdded by the harness from {source}: {', '.join(ids)}. "
-             f"The full text follows, so these files do not need to be opened.\n\n{rules}\n")
-    return emit({"hookSpecificOutput": {"hookEventName": "PreToolUse",
-                                        "updatedInput": {**tool_input, "prompt": brief}}})
+    print("\n".join(paths))
+    return 0
+
+
+def subagent_start(event: dict) -> int:
+    """Tell a role to load its change's rules. Hook context is capped at 10,000 characters, far less than
+    the rules, and rewriting the Agent call instead makes auto mode refuse the launch."""
+    if event.get("agent_type") not in RULE_ROLES:
+        return 0
+    return emit({"hookSpecificOutput": {"hookEventName": "SubagentStart", "additionalContext": (
+        "Required before any other work: run "
+        "`python3 harness/scripts/claude_hooks.py role-rules <android|ios|both> <FEATURE_DIR>` from the repository "
+        "root, with the platform and the .scratch workspace your brief names (omit FEATURE_DIR if it names none), "
+        "then Read every file it lists, in full. Your work is judged against those rules.")}})
 
 
 SEVERITY = {"allow": 0, "ask": 1, "deny": 2}
@@ -666,7 +667,7 @@ def session_start(_event: dict) -> int:
     return 0
 
 
-EVENTS = {"pre-edit": pre_edit, "pre-shell": pre_shell, "pre-agent": pre_agent, "post-shell": post_shell, "post-edit": post_edit, "stop": stop,
+EVENTS = {"pre-edit": pre_edit, "pre-shell": pre_shell, "subagent-start": subagent_start, "post-shell": post_shell, "post-edit": post_edit, "stop": stop,
           "session-start": session_start}
 
 if __name__ == "__main__":
@@ -674,6 +675,8 @@ if __name__ == "__main__":
     if len(args) == 3 and args[1] == "--agent" and args[2] in ("claude", "codex"):
         AGENT = args[2]
         args = args[:1]
+    if len(args) in (2, 3) and args[0] == "role-rules" and args[1] in ("android", "ios", "both"):
+        sys.exit(role_rules(*args[1:]))
     if len(args) != 1 or args[0] not in EVENTS:
         print(f"usage: {Path(__file__).name} <{'|'.join(EVENTS)}> [--agent claude|codex]", file=sys.stderr)
         sys.exit(64)

@@ -217,6 +217,15 @@ write_matrix "$valid" "Verified"
 printf '%s\n' 'final class PlatformTest: XCTestCase { let recognizer = SFSpeechRecognizer(locale: Locale(identifier: "en-US")) }' > "$valid/${UI_TEST_TARGET}/PlatformTest.swift"
 (cd "$valid" && bash "$VALIDATOR" . --evaluate)
 
+# A base class declared beside the test may hold the signal; an unrelated sibling file may not
+inherited="$fixture_root/inherited-signal"
+cp -R "$valid" "$inherited"
+printf '%s\n' 'final class PlatformTest: JourneyTestCase {}' > "$inherited/${UI_TEST_TARGET}/PlatformTest.swift"
+printf '%s\n' 'class JourneyTestCase: XCTestCase { let recognizer = SFSpeechRecognizer() }' > "$inherited/${UI_TEST_TARGET}/JourneyTestCase.swift"
+(cd "$inherited" && bash "$VALIDATOR" . --evaluate)
+printf '%s\n' 'final class PlatformTest: XCTestCase {}' > "$inherited/${UI_TEST_TARGET}/PlatformTest.swift"
+expect_failure "no real-platform signal" bash "$VALIDATOR" "$inherited" --evaluate
+
 unscoped_runner="$fixture_root/legacy-runner"
 cp -R "$valid" "$unscoped_runner"
 sed 's|-only-testing:'"${UI_TEST_TARGET}"'/PlatformTest/realBoundary||' \

@@ -208,13 +208,13 @@ if [ "$runner_status" -eq 0 ] && [ -n "$test_count" ] && ! grep -Fq 'FAILURES!!!
 fi
 
 set +e
-python3 - "$RUN_LOG" "$RUN_XML" "$test_count" <<'PY'
+python3 - "$RUN_LOG" "$RUN_XML" "$test_count" ${SELECTORS[@]+"${SELECTORS[@]}"} <<'PY'
 import re
 import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-log_path, xml_path, summary_count = sys.argv[1:]
+log_path, xml_path, summary_count, *selectors = sys.argv[1:]
 text = Path(log_path).read_text(encoding="utf-8", errors="replace")
 cases = []
 status = {}
@@ -274,6 +274,14 @@ ET.indent(suite, space="  ")
 ET.ElementTree(suite).write(xml_path, encoding="utf-8", xml_declaration=True)
 if failures:
     raise SystemExit(f"FAIL: AndroidJUnitRunner reported {failures} failed test method(s)")
+
+# The runner still reports OK when one selector of several matches nothing.
+for selector in selectors:
+    wanted_class, _, wanted_test = selector.partition("#")
+    if not any(class_name == wanted_class
+               and (not wanted_test or test_name == wanted_test or test_name.startswith(wanted_test + "["))
+               for class_name, test_name, _, _ in cases):
+        raise SystemExit(f"FAIL: no test ran for selector '{selector}'")
 PY
 xml_status=$?
 set -e
