@@ -51,7 +51,7 @@ need a visual reference and which are verified through behavior checks alone. Co
 empty, ready, error, selected, disabled, overlay, and keyboard outcomes where applicable.
 
 Group scenarios under one Screen States row when they share the viewport, layout and control model.
-Use one representative fixture in the row. In State Details, list the covered scenarios and
+Use one representative runtime fixture in the row; it need not match the artwork’s data values when the approved shared shell and content-flow rules are unchanged. In State Details, list the covered scenarios and
 UI-relevant invariants, their fixtures, and what each must verify. Treat wording, data values, and
 optional content governed by the same layout rules as shared cases by default. Record how optional
 content reflows and which controls stay reachable. Preserve every applicable behavior check,
@@ -138,7 +138,15 @@ A frame added or removed after the confirmation needs a new confirmation of the 
 #### Reuse approved design references
 
 For each affected state, check whether an existing approved reference covers its viewport,
-controls, and fixture. Record the prior approval and verify the source, frame ID and role,
+controls, and layout rules. For an unchanged shared shell (for example editor draft conflict/recovery),
+reuse its approved screen reference even when a new block type changes the runtime fixture. Inspect
+the actual shared component on every affected platform. Do not redraw the shell or duplicate the
+component for new data; record the content-specific rendering, copy, scrolling and recovery assertions
+in State Details and the Shared Shell Reuse declaration defined in the UI contract template. Reuse
+the content layout reference for the new block wherever possible. The runtime fixture must exercise
+the actual new content on each platform; retaining a prior visual reference does not waive runtime
+conformance or behavior tests. A change to the shell’s controls, accessibility presentation, viewport,
+overlays, or content-flow rules that the approved reference cannot cover requires its own design. Record the prior approval and verify the source, frame ID and role,
 exported PNG, layout, and reused components. Re-extract from the approved frame when its
 export or layout is stale, and verify that the frame still matches the approved state.
 Complete the inventory and run the full UX gate with those references. App captures can
